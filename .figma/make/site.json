@@ -1,0 +1,10 @@
+{
+  "description": "Generate SEO-friendly backlinks with customizable options and tiered plans to boost site discovery through public lookup pages and YouTube links.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

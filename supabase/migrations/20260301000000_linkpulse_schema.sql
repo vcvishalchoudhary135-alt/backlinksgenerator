@@ -1,21 +1,21 @@
--- LinkPulse core schema, policies, profile trigger, and starter templates.
+-- LinkPulse core schema, policies, and profile trigger.
+-- Tables are prefixed with lp_ because this database is shared with another app.
 create extension if not exists "pgcrypto";
 
-create table if not exists public.profiles (
+create table if not exists public.lp_profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   email text not null,
   plan text not null default 'free' check (plan in ('free', 'pro')),
   pro_until timestamptz,
   runs_today integer not null default 0 check (runs_today >= 0),
   last_run_date date,
-  stripe_customer_id text,
   created_at timestamptz not null default now()
 );
 
-create table if not exists public.templates (
+create table if not exists public.lp_templates (
   id uuid primary key default gen_random_uuid(),
   name text not null,
-  template text not null,
+  template text not null unique,
   category text not null check (category in ('stats', 'whois', 'seo', 'archive')),
   type text not null default 'website' check (type in ('website', 'youtube')),
   tier text not null default 'free' check (tier in ('free', 'pro')),
@@ -23,7 +23,7 @@ create table if not exists public.templates (
   created_at timestamptz not null default now()
 );
 
-create table if not exists public.runs (
+create table if not exists public.lp_runs (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
   target_url text not null,
@@ -32,45 +32,74 @@ create table if not exists public.runs (
   created_at timestamptz not null default now()
 );
 
-alter table public.profiles enable row level security;
-alter table public.templates enable row level security;
-alter table public.runs enable row level security;
+-- One row per Razorpay payment link; status moves created -> paid exactly once.
+create table if not exists public.lp_payments (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  razorpay_link_id text not null unique,
+  razorpay_payment_id text,
+  period text not null check (period in ('monthly', 'yearly')),
+  amount integer not null,
+  currency text not null,
+  status text not null default 'created' check (status in ('created', 'paid')),
+  created_at timestamptz not null default now(),
+  paid_at timestamptz
+);
 
-create policy "profiles_select_own" on public.profiles for select using (auth.uid() = id);
-create policy "profiles_update_own" on public.profiles for update using (auth.uid() = id) with check (auth.uid() = id);
-create policy "runs_select_own" on public.runs for select using (auth.uid() = user_id);
-create policy "runs_insert_own" on public.runs for insert with check (auth.uid() = user_id);
--- No browser-facing templates policy. Templates are read only by the service-role edge function.
+alter table public.lp_profiles enable row level security;
+alter table public.lp_templates enable row level security;
+alter table public.lp_runs enable row level security;
+alter table public.lp_payments enable row level security;
 
-create or replace function public.handle_new_user()
+-- Browser clients may only read their own rows. All writes go through the
+-- Next.js API using the service role, so plan and run limits can't be forged.
+create policy "lp_profiles_select_own" on public.lp_profiles for select using (auth.uid() = id);
+create policy "lp_runs_select_own" on public.lp_runs for select using (auth.uid() = user_id);
+create policy "lp_payments_select_own" on public.lp_payments for select using (auth.uid() = user_id);
+-- No browser-facing templates policy. Templates are read only by the server.
+
+create or replace function public.lp_handle_new_user()
 returns trigger language plpgsql security definer set search_path = public
 as $$
 begin
-  insert into public.profiles (id, email)
+  insert into public.lp_profiles (id, email)
   values (new.id, coalesce(new.email, ''))
   on conflict (id) do nothing;
   return new;
 end;
 $$;
 
-drop trigger if exists on_auth_user_created on auth.users;
-create trigger on_auth_user_created after insert on auth.users
-for each row execute procedure public.handle_new_user();
+drop trigger if exists lp_on_auth_user_created on auth.users;
+create trigger lp_on_auth_user_created after insert on auth.users
+for each row execute procedure public.lp_handle_new_user();
 
-insert into public.templates (name, template, category, type, tier, active)
-select * from (values
-  ('Example Site Stats', 'https://stats.example.com/lookup?url={{url}}&anchor={{keyword}}', 'stats', 'website', 'free', true),
-  ('Example Whois Lookup', 'https://whois.example.com/domain/{{host}}', 'whois', 'website', 'free', true),
-  ('Example SEO Report', 'https://seo.example.com/analyze?site={{url}}&keyword={{keyword}}', 'seo', 'website', 'free', true),
-  ('Example Archive', 'https://archive.example.com/save/{{url}}', 'archive', 'website', 'free', true),
-  ('Example Rank Check', 'https://rank.example.com/check/{{host}}', 'seo', 'website', 'free', true),
-  ('Example Web Snapshot', 'https://snapshot.example.com/?target={{url}}', 'archive', 'website', 'pro', true),
-  ('Example Link Metrics', 'https://links.example.com/metrics?domain={{host}}', 'stats', 'website', 'pro', true),
-  ('Example Domain Record', 'https://domain.example.com/record/{{host}}', 'whois', 'website', 'pro', true),
-  ('Example Video Stats', 'https://video-stats.example.com/watch/{{videoId}}', 'stats', 'youtube', 'pro', true),
-  ('Example Video SEO', 'https://video-seo.example.com/analyze?v={{videoId}}', 'seo', 'youtube', 'pro', true)
-) as seed(name, template, category, type, tier, active)
-where not exists (select 1 from public.templates);
+-- Users who signed up before this migration also need a profile.
+insert into public.lp_profiles (id, email)
+select id, coalesce(email, '') from auth.users
+on conflict (id) do nothing;
 
-create index if not exists runs_user_created_idx on public.runs(user_id, created_at desc);
-create index if not exists templates_access_idx on public.templates(active, type, tier);
+-- Atomically counts a run against today's limit. Returns the new count, or
+-- null when the limit is already reached.
+create or replace function public.lp_consume_run(p_user uuid, p_limit integer)
+returns integer language plpgsql security definer set search_path = public
+as $$
+declare
+  next_count integer;
+begin
+  update public.lp_profiles
+  set runs_today = case when last_run_date = current_date then runs_today + 1 else 1 end,
+      last_run_date = current_date
+  where id = p_user
+    and (last_run_date is distinct from current_date or runs_today < p_limit)
+  returning runs_today into next_count;
+  return next_count;
+end;
+$$;
+
+revoke execute on function public.lp_consume_run(uuid, integer) from public, anon, authenticated;
+revoke execute on function public.lp_handle_new_user() from public, anon, authenticated;
+
+create index if not exists lp_runs_user_created_idx on public.lp_runs(user_id, created_at desc);
+create index if not exists lp_runs_created_idx on public.lp_runs(created_at);
+create index if not exists lp_templates_access_idx on public.lp_templates(active, type, tier);
+create index if not exists lp_payments_user_idx on public.lp_payments(user_id);

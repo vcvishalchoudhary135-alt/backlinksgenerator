@@ -2,3 +2,9 @@
 node_modules/
 out/
 *.tsbuildinfo
+
+# local env files
+.env*.local
+.env
+template-check.json
+backlink-check.json

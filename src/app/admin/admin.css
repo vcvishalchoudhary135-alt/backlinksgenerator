@@ -1,0 +1,122 @@
+/* Admin dashboard. Builds on the tokens in src/index.css. */
+/* Chart marks use the brand accent; both steps pass the dataviz palette validator. */
+:root { --chart: #6047f5; --chart-hover: #4932cf; --track: #eeebfb; }
+:root[data-theme="dark"] { --chart: #8d7aff; --chart-hover: #a89bff; --track: #1f1a33; }
+
+.ad-page { min-height: 100vh; background: var(--canvas); color: var(--ink); }
+.ad-header { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 20px; padding: 12px 28px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.ad-brand { display: flex; align-items: center; gap: 10px; }
+.ad-brand > span { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; color: white; background: var(--blue); }
+.ad-brand strong { display: block; font-size: 15px; }
+.ad-brand small { color: var(--muted); font-size: 12px; }
+.ad-tabs { display: flex; gap: 4px; margin-left: 24px; }
+.ad-tabs button { border: 0; background: transparent; padding: 9px 14px; border-radius: 9px; font-size: 14px; font-weight: 600; color: var(--muted); cursor: pointer; }
+.ad-tabs button:hover { color: var(--ink); background: var(--canvas); }
+.ad-tabs button.active { color: var(--blue); background: var(--blue-soft); }
+.ad-header-actions { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+.ad-main { max-width: 1280px; margin: 0 auto; padding: 24px 28px 60px; display: grid; gap: 20px; }
+
+.ad-filters { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.ad-segmented { display: inline-flex; padding: 3px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.ad-segmented button { border: 0; background: transparent; padding: 7px 13px; border-radius: 8px; font-size: 13px; font-weight: 600; color: var(--muted); cursor: pointer; }
+.ad-segmented button.active { color: var(--ink); background: var(--canvas); box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+
+.ad-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.ad-tile { display: flex; gap: 14px; align-items: flex-start; padding: 18px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.ad-tile-icon { width: 38px; height: 38px; flex: none; border-radius: 10px; display: grid; place-items: center; color: var(--blue); background: var(--blue-soft); }
+.ad-tile-icon svg { width: 19px; height: 19px; }
+.ad-tile small { display: block; color: var(--muted); font-size: 13px; }
+.ad-tile strong { display: block; font-size: 28px; font-weight: 700; letter-spacing: -.5px; margin: 2px 0; }
+.ad-tile em { display: block; font-style: normal; color: var(--muted); font-size: 12px; }
+
+.ad-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.ad-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; min-width: 0; }
+.ad-card-head { margin-bottom: 12px; }
+.ad-card-head h2 { margin: 0; font-size: 16px; }
+.ad-card-head p { margin: 3px 0 0; color: var(--muted); font-size: 13px; }
+.ad-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.ad-row-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* Grid children default to min-width:auto, which lets a chart's measured width
+   hold its card open on narrow screens. */
+.ad-main > *, .ad-tiles > *, .ad-grid-2 > * { min-width: 0; }
+.ad-chart { position: relative; width: 100%; }
+.ad-chart svg { display: block; overflow: visible; }
+.ad-grid { stroke: var(--line); stroke-width: 1; }
+.ad-tick { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.ad-bar { fill: var(--chart); }
+.ad-bar.active { fill: var(--chart-hover); }
+.ad-tooltip { position: absolute; top: 0; width: 130px; pointer-events: none; padding: 8px 10px; border-radius: 8px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); display: grid; gap: 1px; }
+.ad-tooltip small, .ad-tooltip span { color: var(--muted); font-size: 11px; }
+.ad-tooltip strong { font-size: 15px; }
+.ad-link { border: 0; background: none; padding: 0; color: var(--blue); font-size: 12px; font-weight: 600; cursor: pointer; }
+.ad-link.danger { color: var(--danger); }
+.ad-chart > .ad-link { position: absolute; right: 0; top: -30px; }
+.ad-mini-table { max-height: 180px; overflow: auto; margin-top: 6px; }
+.ad-mini-table table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.ad-mini-table th, .ad-mini-table td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+
+.ad-barlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.ad-barlist li { display: grid; grid-template-columns: minmax(90px, 34%) 1fr auto; align-items: center; gap: 10px; font-size: 13px; }
+.ad-barlist-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ad-barlist-track { height: 10px; background: var(--track); border-radius: 0 4px 4px 0; }
+.ad-barlist-track i { display: block; height: 100%; min-width: 2px; background: var(--chart); border-radius: 0 4px 4px 0; }
+.ad-barlist-value { font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.ad-toolbar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+.ad-toolbar select, .ad-table select { border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; background: var(--surface); color: var(--ink); font-size: 13px; }
+.ad-table select { padding: 4px 8px; font-size: 12px; }
+.ad-search { flex: 1; min-width: 220px; display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 9px; padding: 0 10px; background: var(--surface); }
+.ad-search svg { width: 16px; color: var(--muted); }
+.ad-search input { flex: 1; border: 0; outline: 0; padding: 8px 0; background: transparent; color: var(--ink); font-size: 13px; }
+
+.ad-table-wrap { overflow-x: auto; }
+.ad-table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 760px; }
+/* Override the generic table styles in index.css (tiny uppercase type). */
+.ad-table th { text-align: left; font-size: 12px; font-weight: 600; text-transform: none; letter-spacing: 0; color: var(--muted); background: transparent; padding: 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.ad-table td { padding: 10px; border-bottom: 1px solid var(--line); vertical-align: top; font-size: 13px; color: var(--ink); }
+.ad-table td strong { display: block; font-weight: 600; font-size: 13px; }
+.ad-table td small { display: block; color: var(--muted); font-size: 11px; margin-top: 2px; max-width: none; }
+.ad-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.ad-table code { font-size: 11px; color: var(--muted); }
+.ad-table td small.ad-url { max-width: min(560px, 50vw); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ad-actions { white-space: nowrap; }
+.ad-actions > div { display: flex; gap: 10px; }
+.ad-plan { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; color: var(--muted); background: var(--canvas); border: 1px solid var(--line); }
+.ad-plan.pro { color: #8a5a00; background: var(--gold-soft); border-color: color-mix(in srgb, var(--gold) 40%, var(--line)); }
+:root[data-theme="dark"] .ad-plan.pro { color: #f1c35b; }
+.ad-status { font-size: 12px; font-weight: 600; }
+.ad-status.paid { color: var(--success); }
+.ad-status.created { color: var(--muted); }
+.ad-pager { display: flex; justify-content: flex-end; align-items: center; gap: 12px; margin-top: 14px; font-size: 13px; color: var(--muted); }
+
+.ad-notice, .ad-error { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 10px; font-size: 13px; border: 1px solid var(--line); background: var(--blue-soft); margin-bottom: 12px; }
+.ad-notice svg, .ad-error svg { width: 16px; flex: none; }
+.ad-notice code { overflow-wrap: anywhere; }
+.ad-error { color: var(--danger); background: color-mix(in srgb, var(--danger) 8%, var(--surface)); }
+.ad-empty { color: var(--muted); font-size: 13px; text-align: center; padding: 18px; }
+.ad-center { min-height: 60vh; display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--muted); }
+/* Admin login: deliberately plainer and darker-framed than the customer login. */
+.ad-login { min-height: 100vh; display: grid; place-items: center; padding: 20px 16px; background: var(--canvas); color: var(--ink); }
+.ad-login-card { width: min(400px, 100%); display: grid; gap: 14px; padding: 30px 28px; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); }
+.ad-login-icon { width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; color: white; background: var(--ink); }
+:root[data-theme="dark"] .ad-login-icon { color: var(--surface); }
+.ad-login-card h1 { margin: 4px 0 0; font-size: 22px; }
+.ad-login-card > p { margin: -6px 0 6px; color: var(--muted); font-size: 14px; }
+.ad-login-card label { display: grid; gap: 6px; font-size: 13px; font-weight: 600; }
+.ad-login-card input { border: 1px solid var(--line); border-radius: 10px; padding: 11px 12px; background: var(--surface); color: var(--ink); font-size: 14px; }
+.ad-login-card .ad-error { margin: 0; }
+.ad-login-card small { color: var(--muted); font-size: 12px; text-align: center; }
+.ad-login-card small a { color: var(--blue); font-weight: 600; }
+
+@media (max-width: 1000px) {
+  .ad-header { flex-wrap: wrap; padding: 12px 16px; }
+  .ad-tabs { order: 3; width: 100%; margin-left: 0; overflow-x: auto; }
+  .ad-main { padding: 18px 16px 48px; }
+  .ad-tiles { grid-template-columns: 1fr 1fr; }
+  .ad-grid-2 { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  .ad-tiles { grid-template-columns: 1fr; }
+  .ad-header-actions .button-ghost:not(.icon-button) { display: none; }
+}

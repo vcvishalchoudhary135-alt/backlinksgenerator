@@ -39,7 +39,6 @@ import {
   Square,
   Sun,
   Trash2,
-  Upload,
   UserRound,
   Users,
   Video as Youtube,
@@ -60,6 +59,7 @@ import {
 } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { api, supabase } from "../lib/supabase";
+import { BILLING_EMAIL, PRICE_MONTHLY, PRICE_YEARLY, SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_PHONE_HREF, YEARLY_SAVING } from "../lib/site";
 
 type LinkProps = Omit<ComponentProps<typeof NextLink>, "href"> & { to: string };
 
@@ -104,6 +104,7 @@ type Result = {
   id: number;
   url: string;
   domain: string;
+  rank: number | null;
   status: "sent" | "failed";
   time: string;
 };
@@ -169,62 +170,11 @@ function useAuth() {
   return useContext(AuthContext);
 }
 
-const seoByPath: Record<string, { title: string; description: string }> = {
-  "/": { title: "LinkPulse – Generate 100 Free Discovery Backlinks", description: "Generate up to 100 public discovery backlinks without signing up. Watch every destination load and export transparent results." },
-  "/platform": { title: "Backlink Discovery Platform | LinkPulse", description: "Explore LinkPulse URL validation, visible generation, live activity, run controls, and backlink reporting capabilities." },
-  "/solutions": { title: "Backlink Discovery Solutions | LinkPulse", description: "Transparent backlink discovery workflows for website launches, content updates, YouTube videos, and agency reporting." },
-  "/resources": { title: "SEO Discovery Resources | LinkPulse", description: "Practical guides for public lookup backlinks, transparent generation, YouTube discovery, and responsible SEO expectations." },
-  "/company": { title: "About LinkPulse | Transparent Backlink Discovery", description: "Learn why LinkPulse is built around visible automation, honest SEO claims, clear controls, and useful free access." },
-  "/about": { title: "About LinkPulse | Transparent Backlink Discovery", description: "Learn why LinkPulse is built around visible automation, honest SEO claims, clear controls, and useful free access." },
-  "/faq": { title: "LinkPulse Help Center and FAQ", description: "Answers about free backlink runs, Pro plans, YouTube mode, exports, privacy, billing, and responsible SEO expectations." },
-  "/contact": { title: "Contact LinkPulse", description: "Contact LinkPulse for product questions, billing support, refunds, template imports, and product feedback." },
-  "/privacy": { title: "Privacy Policy | LinkPulse", description: "Read how LinkPulse processes account information, guest browser data, run records, and subscription information." },
-  "/terms": { title: "Terms of Service | LinkPulse", description: "Review the LinkPulse terms for permitted use, subscriptions, availability, and backlink ranking expectations." },
-  "/refund-policy": { title: "7-Day Refund Policy | LinkPulse", description: "Review LinkPulse refund eligibility, cancellation guidance, and how to request a first-payment refund." },
-  "/pricing": { title: "LinkPulse Pricing – Free, Monthly and Yearly Pro", description: "Compare LinkPulse Free and Pro plans, including 500+ links, YouTube mode, unlimited runs, history, and faster generation." },
-  "/login": { title: "Sign In or Create an Account | LinkPulse", description: "Sign in to LinkPulse to access Pro backlink generation, account settings, subscriptions, and run history." },
-  "/generator": { title: "Free Backlink Generator | LinkPulse", description: "Generate up to 100 free public discovery backlinks with visible loading, instant controls, live progress, and CSV exports." },
-  "/history": { title: "Backlink Run History | LinkPulse", description: "Review completed LinkPulse Pro backlink generation runs and download prior reports." },
-  "/account": { title: "LinkPulse Account and Subscription", description: "Manage your LinkPulse account, plan, subscription, renewal date, and account controls." },
-  "/admin": { title: "LinkPulse Administration", description: "Manage LinkPulse templates, user plans, and product activity." },
-};
-
-function SeoManager() {
-  const location = useLocation();
-  useEffect(() => {
-    const seo = seoByPath[location.pathname] ?? { title: "LinkPulse", description: "Transparent public backlink discovery." };
-    document.title = seo.title;
-    const setMeta = (selector: string, attribute: string, value: string, content: string) => {
-      let element = document.head.querySelector<HTMLMetaElement>(selector);
-      if (!element) {
-        element = document.createElement("meta");
-        element.setAttribute(attribute, value);
-        document.head.appendChild(element);
-      }
-      element.content = content;
-    };
-    setMeta('meta[name="description"]', "name", "description", seo.description);
-    setMeta('meta[property="og:title"]', "property", "og:title", seo.title);
-    setMeta('meta[property="og:description"]', "property", "og:description", seo.description);
-    setMeta('meta[property="og:type"]', "property", "og:type", "website");
-    setMeta('meta[name="twitter:card"]', "name", "twitter:card", "summary_large_image");
-    setMeta('meta[name="robots"]', "name", "robots", location.pathname === "/admin" ? "noindex,nofollow" : "index,follow");
-    let canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
-    if (!canonical) {
-      canonical = document.createElement("link");
-      canonical.rel = "canonical";
-      document.head.appendChild(canonical);
-    }
-    canonical.href = `${window.location.origin}${location.pathname}`;
-  }, [location.pathname]);
-  return null;
-}
-
 function Logo() {
   return (
-    <Link className="logo" to="/" aria-label="LinkPulse home">
+    <Link className="logo" to="/" aria-label="Backlink Generator home">
       <span className="logo-mark"><Activity size={20} /></span>
-      <span>Link<span>Pulse</span></span>
+      <span>Backlink <span>Generator</span></span>
     </Link>
   );
 }
@@ -234,8 +184,7 @@ function BrandLockup() {
     <div className="brand-lockup">
       <Logo />
       <span className="google-compatibility">
-        <i aria-hidden="true">G</i>
-        Built for Google Search discovery
+        Free discovery backlinks · No signup
       </span>
     </div>
   );
@@ -294,10 +243,10 @@ function PublicHeader() {
     setActiveMenu("");
   }, [location.pathname]);
   const menus = [
-    { name: "Platform", summary: "Explore the complete LinkPulse workflow.", links: [["Platform overview", "/platform", "One workflow from URL to report"], ["URL intelligence", "/platform#capabilities", "Validate website and YouTube targets"], ["Visible generation", "/platform#workflow", "Watch each destination load"], ["Reports and exports", "/platform#reporting", "Search, copy, CSV, and TXT"], ["Run controls", "/platform#workflow", "Pause, resume, and stop instantly"], ["Speed and ordering", "/platform#capabilities", "Control pacing and shuffle links"], ["YouTube mode", "/solutions#youtube", "Pro video discovery workflows"], ["Template security", "/privacy", "Protected server-side delivery"]] },
-    { name: "Solutions", summary: "Discovery patterns for different growth teams.", links: [["New website launches", "/solutions#launch", "Build initial public discovery paths"], ["Content refreshes", "/solutions#refresh", "Repeat discovery after major changes"], ["YouTube discovery", "/solutions#youtube", "Validated Pro video workflows"], ["Agency reporting", "/solutions#agencies", "Clear client-ready run records"], ["SaaS teams", "/solutions#launch", "Support a new product launch"], ["E-commerce", "/solutions#refresh", "Refresh changing store pages"], ["Publishers", "/solutions#launch", "Support new editorial content"], ["Local business", "/solutions#refresh", "Refresh public business URLs"]] },
-    { name: "Resources", summary: "Learn responsible backlink discovery.", links: [["Resource center", "/resources", "Guides and product education"], ["SEO fundamentals", "/resources#seo", "Understand public lookup links"], ["Help center", "/faq", "Product and billing answers"], ["Pricing guide", "/pricing", "Compare Free and Pro"], ["Privacy guide", "/privacy", "Data processing and controls"], ["Refund guide", "/refund-policy", "Understand the seven-day policy"], ["Contact support", "/contact", "Ask a product or billing question"], ["Responsible use", "/terms", "Review service terms"]] },
-    { name: "Company", summary: "Learn how and why LinkPulse is built.", links: [["About LinkPulse", "/company", "Our approach and principles"], ["Contact", "/contact", "Product and billing support"], ["Privacy", "/privacy", "How information is processed"], ["Terms", "/terms", "Rules for responsible use"], ["Our principles", "/company#principles", "Transparency and user control"], ["Refund policy", "/refund-policy", "Seven-day first-payment policy"], ["Security model", "/privacy#security", "RLS and protected templates"], ["Help center", "/faq", "Common questions and answers"]] },
+    { name: "Platform", summary: "Explore the complete Backlink Generator workflow.", links: [["Platform overview", "/platform", "One workflow from URL to report"], ["URL intelligence", "/platform#capabilities", "Validate website and YouTube targets"], ["Visible generation", "/platform#workflow", "Watch each destination load"], ["Reports and exports", "/platform#reporting", "Search, copy, CSV, and TXT"], ["Run controls", "/platform#workflow", "Pause, resume, and stop instantly"], ["Speed and ordering", "/platform#capabilities", "Control pacing and shuffle links"], ["YouTube backlink generator", "/youtube-backlink-generator", "Pro video discovery workflows"], ["Template security", "/privacy", "Protected server-side delivery"]] },
+    { name: "Solutions", summary: "Discovery patterns for different growth teams.", links: [["New website launches", "/solutions#launch", "Build initial public discovery paths"], ["Content refreshes", "/solutions#refresh", "Repeat discovery after major changes"], ["YouTube discovery", "/youtube-backlink-generator", "Validated Pro video workflows"], ["Agency reporting", "/solutions#agencies", "Clear client-ready run records"], ["SaaS teams", "/solutions#launch", "Support a new product launch"], ["E-commerce", "/solutions#refresh", "Refresh changing store pages"], ["Publishers", "/solutions#launch", "Support new editorial content"], ["Local business", "/solutions#refresh", "Refresh public business URLs"]] },
+    { name: "Resources", summary: "Learn responsible backlink discovery.", links: [["Blog", "/blog", "Guides, comparisons and SEO basics"], ["Best free backlink generators", "/blog/best-free-backlink-generators", "Top 5 tools compared"], ["Help center", "/faq", "Product and billing answers"], ["Pricing guide", "/pricing", "Compare Free and Pro"], ["Privacy guide", "/privacy", "Data processing and controls"], ["Refund guide", "/refund-policy", "Understand the seven-day policy"], ["Contact support", "/contact", "Ask a product or billing question"], ["Responsible use", "/terms", "Review service terms"]] },
+    { name: "Company", summary: "Learn how and why Backlink Generator is built.", links: [["About Backlink Generator", "/company", "Our approach and principles"], ["Contact", "/contact", "Product and billing support"], ["Privacy", "/privacy", "How information is processed"], ["Terms", "/terms", "Rules for responsible use"], ["Our principles", "/company#principles", "Transparency and user control"], ["Refund policy", "/refund-policy", "Seven-day first-payment policy"], ["Security model", "/privacy#security", "RLS and protected templates"], ["Help center", "/faq", "Common questions and answers"]] },
   ];
   return (
     <header className="site-header">
@@ -309,7 +258,7 @@ function PublicHeader() {
         </div>
         <div className="urgency-bar">
           <strong><Clock3 /> Launch offer</strong>
-          <p>Save $49 with Pro Yearly and keep unlimited runs all year.</p>
+          <p>Save ₹{YEARLY_SAVING} with Pro Yearly and keep unlimited runs all year.</p>
           <Link to="/pricing">View yearly plan <ArrowRight /></Link>
         </div>
       </div>
@@ -318,6 +267,7 @@ function PublicHeader() {
         <nav className={open ? "nav-links open" : "nav-links"}>
           {menus.map(menu => <button key={menu.name} className={activeMenu === menu.name ? "active" : ""} onClick={() => setActiveMenu(activeMenu === menu.name ? "" : menu.name)} aria-expanded={activeMenu === menu.name}>{menu.name}<ChevronDown /></button>)}
           <NavLink to="/pricing">Pricing</NavLink>
+          <NavLink to="/blog">Blog</NavLink>
         </nav>
         <div className="nav-actions">
           <ThemeButton />
@@ -339,7 +289,7 @@ function PublicHeader() {
       </div>
       {activeMenu && <div className="mega-drawer">
         <div className="container">
-          <div className="mega-intro"><span>EXPLORE {activeMenu.toUpperCase()}</span><h2>{menus.find(menu => menu.name === activeMenu)?.summary}</h2><Link to={`/${activeMenu.toLowerCase()}`}>View all {activeMenu.toLowerCase()} <ArrowRight /></Link></div>
+          <div className="mega-intro"><span>EXPLORE {activeMenu.toUpperCase()}</span><h2>{menus.find(menu => menu.name === activeMenu)?.summary}</h2><Link to={activeMenu === "Resources" ? "/blog" : `/${activeMenu.toLowerCase()}`}>View all {activeMenu.toLowerCase()} <ArrowRight /></Link></div>
           <div className="mega-links">{menus.find(menu => menu.name === activeMenu)?.links.map(([label, href, description], index) => <Link to={href} key={label}><span>0{index + 1}</span><div><strong>{label}</strong><small>{description}</small></div><ArrowRight /></Link>)}</div>
           <div className="mega-promo"><span><Sparkles /></span><small>START WITHOUT SIGNING UP</small><strong>Generate your first 100 links free.</strong><Link className="button button-primary" to="/generator">Open generator</Link></div>
         </div>
@@ -362,22 +312,21 @@ function Footer() {
           <Link to="/generator">Generator</Link>
           <Link to="/platform">Platform</Link>
           <Link to="/pricing">Pricing</Link>
-          <Link to="/history">Run history</Link>
-          <Link to="/account">Account</Link>
           <Link to="/faq">FAQ</Link>
         </div>
         <div>
           <strong>Solutions</strong>
           <Link to="/solutions#launch">Website launches</Link>
           <Link to="/solutions#refresh">Content refreshes</Link>
-          <Link to="/solutions#youtube">YouTube discovery</Link>
+          <Link to="/youtube-backlink-generator">YouTube backlink generator</Link>
           <Link to="/solutions#agencies">Agency reporting</Link>
           <Link to="/platform#reporting">CSV reporting</Link>
         </div>
         <div>
           <strong>Resources</strong>
-          <Link to="/resources">Resource center</Link>
-          <Link to="/resources#seo">SEO fundamentals</Link>
+          <Link to="/blog">Blog</Link>
+          <Link to="/blog/best-free-backlink-generators">Best free backlink generators</Link>
+          <Link to="/blog/get-website-indexed-faster">Get indexed faster</Link>
           <Link to="/faq">Help center</Link>
           <Link to="/refund-policy">Refund help</Link>
           <Link to="/contact">Support</Link>
@@ -387,14 +336,15 @@ function Footer() {
           <Link to="/company">About</Link>
           <Link to="/contact">Contact</Link>
           <Link to="/company#principles">Principles</Link>
-          <a href="mailto:hello@linkpulse.app">Email us</a>
+          <a href={`mailto:${SUPPORT_EMAIL}`}>Email us</a>
+          <a href={SUPPORT_PHONE_HREF}>{SUPPORT_PHONE}</a>
         </div>
         <div>
           <strong>Compare</strong>
           <Link to="/pricing">Free plan</Link>
           <Link to="/pricing">Pro Monthly</Link>
           <Link to="/pricing">Pro Yearly</Link>
-          <Link to="/platform">Free vs Pro</Link>
+          <Link to="/pricing#compare">Free vs Pro</Link>
         </div>
         <div>
           <strong>Legal</strong>
@@ -409,14 +359,14 @@ function Footer() {
         <div className="trust-marks">
           <article><span><ShieldCheck /></span><strong>PRIVACY</strong><small>CONTROLS</small></article>
           <article><span><LockKeyhole /></span><strong>ROW LEVEL</strong><small>SECURITY</small></article>
-          <article><span><Crown /></span><strong>STRIPE-HOSTED</strong><small>BILLING</small></article>
+          <article><span><Crown /></span><strong>RAZORPAY-HOSTED</strong><small>BILLING</small></article>
           <article><span><MousePointerIcon /></span><strong>USER-INITIATED</strong><small>RUNS</small></article>
           <article><span><Activity /></span><strong>VISIBLE</strong><small>ACTIVITY</small></article>
         </div>
         <small className="trust-note">Safeguard indicators describe product architecture and are not third-party certification marks.</small>
       </div>
       <div className="container footer-bottom">
-        <span>© 2026 LinkPulse</span>
+        <span>© 2026 Backlink Generator</span>
         <span>Built for responsible site discovery</span>
       </div>
     </footer>
@@ -426,7 +376,6 @@ function Footer() {
 function Root({ children }: { children: ReactNode }) {
   return (
     <AuthProvider>
-      <SeoManager />
       {children}
     </AuthProvider>
   );
@@ -442,11 +391,20 @@ function MarketingLayout({ children }: { children: ReactNode }) {
   );
 }
 
+// Header, footer, and auth context for server-rendered marketing pages outside the catch-all route.
+export function MarketingShell({ children }: { children: ReactNode }) {
+  return (
+    <Root>
+      <MarketingLayout>{children}</MarketingLayout>
+    </Root>
+  );
+}
+
 const faqItems = [
   ["Will these backlinks improve my rankings?", "There are no ranking guarantees. Most links come from public lookup, stats, WHOIS, SEO, and archive pages and are nofollow. They can help crawlers discover a URL, but quality content and authoritative links matter more."],
-  ["Is this safe to use?", "LinkPulse loads one public lookup URL at a time and never hides activity. Use it as a discovery aid, not as a replacement for a thoughtful SEO strategy."],
+  ["Is this safe to use?", "Backlink Generator loads one public lookup URL at a time and never hides activity. Use it as a discovery aid, not as a replacement for a thoughtful SEO strategy."],
   ["What does the free plan include?", "Free accounts receive up to 100 website links per run, three runs per day, and CSV exports."],
-  ["Can I use YouTube URLs?", "YouTube mode is included with Pro. LinkPulse validates watch and youtu.be links, then uses the extracted video ID."],
+  ["Can I use YouTube URLs?", "YouTube mode is included with Pro. Backlink Generator validates watch and youtu.be links, then uses the extracted video ID."],
 ];
 
 const explorerStages = [
@@ -543,7 +501,7 @@ function Landing() {
         <div className="container hero-grid">
           <div className="hero-copy">
             <span className="eyebrow"><Sparkles size={15} /> DISCOVERY AUTOMATION, BUILT FOR CLARITY</span>
-            <h1>The simplest way to get your site <span>discovered.</span></h1>
+            <h1>Free Backlink Generator: get your site <span>discovered.</span></h1>
             <p>Generate 100 free discovery backlinks across public lookup platforms. No signup, no hidden tabs, and no black-box promises.</p>
             <form className="hero-form" onSubmit={startFromHero}>
               <div className="hero-input-grid">
@@ -601,23 +559,22 @@ function Landing() {
         </div>
       </section>
 
-      <section className="proof-strip" aria-label="LinkPulse use cases">
+      <section className="proof-strip" aria-label="Backlink Generator use cases">
         <div className="container">
           <span>Built for modern growth teams</span>
           <div><strong>SaaS</strong><strong>E-commerce</strong><strong>Agencies</strong><strong>Publishers</strong><strong>Local business</strong></div>
         </div>
       </section>
 
-      {profile?.plan !== "pro" && <section className="ad-section"><div className="ad ad-wide"><span>ADVERTISEMENT</span>728 × 90</div></section>}
 
       <section className="platform-section" id="platform">
         <div className="container">
           <div className="platform-heading">
-            <span className="eyebrow">THE LINKPULSE WORKFLOW</span>
+            <span className="eyebrow">THE BACKLINK GENERATOR WORKFLOW</span>
             <h2>One platform. Every stage of discovery.</h2>
             <p>Move from a raw URL to a clear, exportable backlink report with full visibility at every step.</p>
           </div>
-          <div className="lifecycle-tabs" role="tablist" aria-label="LinkPulse workflow stages">
+          <div className="lifecycle-tabs" role="tablist" aria-label="Backlink Generator workflow stages">
             {explorerStages.map((item, index) => (
               <button key={item.label} className={explorerTab === index ? "active" : ""} onClick={() => setExplorerTab(index)} role="tab" aria-selected={explorerTab === index}>
                 {index === 0 && <LayoutDashboard />}
@@ -643,7 +600,7 @@ function Landing() {
             <div className="product-mockup">
               <div className="mock-topbar">
                 <span className="mock-dots"><i /><i /><i /></span>
-                <strong>LinkPulse workspace</strong>
+                <strong>Backlink Generator workspace</strong>
                 <span className="mock-live"><i /> LIVE</span>
               </div>
               <div className="mock-body">
@@ -692,7 +649,7 @@ function Landing() {
 
       <section className="impact-section">
         <div className="container">
-          <div className="impact-heading"><span className="eyebrow">THE LINKPULSE IMPACT</span><h2>Built for clarity. Measured in outcomes.</h2><p>Transparent product limits, no inflated SEO claims, and a workflow you can inspect from start to finish.</p></div>
+          <div className="impact-heading"><span className="eyebrow">THE BACKLINK GENERATOR IMPACT</span><h2>Built for clarity. Measured in outcomes.</h2><p>Transparent product limits, no inflated SEO claims, and a workflow you can inspect from start to finish.</p></div>
           <div className="impact-grid">
             <article><strong>100</strong><span>free links per run</span><p>No signup required to start.</p></article>
             <article><strong>3×</strong><span>faster Pro speed</span><p>Move from 1.5s to 0.8s pacing.</p></article>
@@ -724,12 +681,12 @@ function Landing() {
         </div>
         <div className="container pricing-preview">
           <article className="price-card">
-            <Badge plan="free" /><h3>Free</h3><div className="price">$0 <small>forever</small></div>
+            <Badge plan="free" /><h3>Free</h3><div className="price">₹0 <small>forever</small></div>
             <ul><li><Check /> 100 links per run</li><li><Check /> 3 runs per day</li><li><Check /> Website URLs</li><li><Check /> CSV export</li></ul>
             <Link className="button button-secondary full" to="/generator">Start free</Link>
           </article>
           <article className="price-card featured">
-            <span className="popular">MOST POPULAR</span><Badge plan="pro" /><h3>Pro</h3><div className="price">$9 <small>/ month</small></div>
+            <span className="popular">MOST POPULAR</span><Badge plan="pro" /><h3>Pro</h3><div className="price">₹{PRICE_MONTHLY} <small>/ month</small></div>
             <ul><li><Check /> Full 500+ link library</li><li><Check /> Unlimited runs</li><li><Check /> YouTube mode</li><li><Check /> History and priority speed</li></ul>
             <Link className="button button-gold full" to="/pricing">Unlock Pro <Crown size={16} /></Link>
           </article>
@@ -738,7 +695,7 @@ function Landing() {
 
       <section className="section" id="faq">
         <div className="container faq-layout">
-          <div><span className="eyebrow">FAQ</span><h2>Questions, answered honestly.</h2><p>Backlinks should never be a black box. Here’s exactly what LinkPulse does.</p></div>
+          <div><span className="eyebrow">FAQ</span><h2>Questions, answered honestly.</h2><p>Backlinks should never be a black box. Here’s exactly what Backlink Generator does.</p></div>
           <div className="faq-list">
             {faqItems.map(([q, a], index) => <Faq key={q} q={q} a={a} initiallyOpen={index === 0} />)}
           </div>
@@ -747,11 +704,11 @@ function Landing() {
 
       <section className="resources-section" id="resources">
         <div className="container">
-          <div className="resources-heading"><div><span className="eyebrow">LATEST THINKING</span><h2>Practical guidance for responsible discovery.</h2></div><Link to="/resources">Explore all resources <ArrowRight /></Link></div>
+          <div className="resources-heading"><div><span className="eyebrow">FROM THE BLOG</span><h2>Practical guidance for responsible discovery.</h2></div><Link to="/blog">Read the blog <ArrowRight /></Link></div>
           <div className="resource-grid">
-            <article><span>GUIDE</span><div className="resource-art purple"><Link2 /></div><h3>What discovery backlinks can—and cannot—do for SEO</h3><Link to="/resources">Read the guide <ArrowRight /></Link></article>
-            <article><span>PLAYBOOK</span><div className="resource-art green"><Youtube /></div><h3>A transparent workflow for launching YouTube content</h3><Link to="/pricing">Explore YouTube Pro <ArrowRight /></Link></article>
-            <article><span>PRODUCT</span><div className="resource-art dark"><BarChart3 /></div><h3>How to read and export your LinkPulse run results</h3><Link to="/generator">Start a free run <ArrowRight /></Link></article>
+            <article><span>COMPARISON</span><div className="resource-art purple"><BarChart3 /></div><h3>Top 5 best free backlink generators in 2026</h3><Link to="/blog/best-free-backlink-generators">Read the comparison <ArrowRight /></Link></article>
+            <article><span>GUIDE</span><div className="resource-art green"><Link2 /></div><h3>What discovery backlinks can, and cannot, do for SEO</h3><Link to="/blog/what-are-discovery-backlinks">Read the guide <ArrowRight /></Link></article>
+            <article><span>COMPARISON</span><div className="resource-art dark"><Youtube /></div><h3>Top 3 YouTube backlink generators compared</h3><Link to="/blog/best-youtube-backlink-generators">Read the comparison <ArrowRight /></Link></article>
           </div>
         </div>
       </section>
@@ -763,19 +720,19 @@ function Landing() {
         </div>
       </section>
 
-      <button className="chat-widget" onClick={() => setChatOpen(!chatOpen)} aria-label="Open LinkPulse help">{chatOpen ? <X /> : <MessageCircle />}</button>
-      {chatOpen && <aside className="chat-popover"><div><span><Activity /></span><div><strong>LinkPulse help</strong><small>Usually replies instantly</small></div></div><p>Ready to create your first 100 discovery links?</p><Link className="button button-primary full" to="/generator">Open generator <ArrowRight /></Link><Link to="/faq" onClick={() => setChatOpen(false)}>Browse common questions</Link></aside>}
+      <button className="chat-widget" onClick={() => setChatOpen(!chatOpen)} aria-label="Open Backlink Generator help">{chatOpen ? <X /> : <MessageCircle />}</button>
+      {chatOpen && <aside className="chat-popover"><div><span><Activity /></span><div><strong>Backlink Generator help</strong><small>Quick answers and next steps</small></div></div><p>Ready to create your first 100 discovery links?</p><Link className="button button-primary full" to="/generator">Open generator <ArrowRight /></Link><Link to="/faq" onClick={() => setChatOpen(false)}>Browse common questions</Link></aside>}
     </>
   );
 }
 
+// Native disclosure keeps every answer in the server-rendered HTML for search engines.
 function Faq({ q, a, initiallyOpen = false }: { q: string; a: string; initiallyOpen?: boolean }) {
-  const [open, setOpen] = useState(initiallyOpen);
   return (
-    <div className="faq-item">
-      <button onClick={() => setOpen(!open)} aria-expanded={open}>{q}<ChevronDown className={open ? "rotate" : ""} /></button>
-      {open && <p>{a}</p>}
-    </div>
+    <details className="faq-item" open={initiallyOpen}>
+      <summary>{q}<ChevronDown /></summary>
+      <p>{a}</p>
+    </details>
   );
 }
 
@@ -808,7 +765,7 @@ function PlatformPage() {
   const stage = explorerStages[active];
   return (
     <div className="inner-page">
-      <InnerHero eyebrow="LINKPULSE PLATFORM" title="One transparent workflow from URL to report." description="Configure, run, monitor, and export public discovery links without hidden automation or inflated promises.">
+      <InnerHero eyebrow="BACKLINK GENERATOR PLATFORM" title="One transparent workflow from URL to report." description="Configure, run, monitor, and export public discovery links without hidden automation or inflated promises.">
         <Link className="button button-primary button-large" to="/generator">Start 100 links free <ArrowRight /></Link>
         <Link className="button button-secondary button-large" to="/pricing">Compare plans</Link>
       </InnerHero>
@@ -838,7 +795,7 @@ function PlatformPage() {
           </div>
           <div className="feature-showcase" id="reporting">
             <div><span>0{active + 1}</span><h3>{stage.title}</h3><p>{stage.body}</p><ul><li><CheckCircle2 /> {stage.feature}</li>{stage.items.map(item => <li key={item}><CheckCircle2 /> {item}</li>)}</ul><Link className="text-link" to="/generator">Try this workflow <ArrowRight /></Link></div>
-            <div className="showcase-visual"><div className="showcase-window"><div><i /><i /><i /><small>linkpulse.app</small></div><section><span><Activity /></span><h4>{stage.accent}</h4><p>{stage.body}</p><div className="showcase-progress"><i /></div><small>Ready to continue</small></section></div></div>
+            <div className="showcase-visual"><div className="showcase-window"><div><i /><i /><i /><small>backlinkgenerator.in</small></div><section><span><Activity /></span><h4>{stage.accent}</h4><p>{stage.body}</p><div className="showcase-progress"><i /></div><small>Ready to continue</small></section></div></div>
           </div>
         </div>
       </section>
@@ -850,7 +807,7 @@ function PlatformPage() {
 function SolutionsPage() {
   return (
     <div className="inner-page">
-      <InnerHero eyebrow="SOLUTIONS" title="Discovery workflows for every stage of growth." description="Whether a domain is brand new or an established content engine, LinkPulse keeps public lookup generation simple and observable.">
+      <InnerHero eyebrow="SOLUTIONS" title="Discovery workflows for every stage of growth." description="Whether a domain is brand new or an established content engine, Backlink Generator keeps public lookup generation simple and observable.">
         <Link className="button button-primary button-large" to="/generator">Start free <ArrowRight /></Link>
       </InnerHero>
       <section className="inner-section">
@@ -863,7 +820,7 @@ function SolutionsPage() {
           ].map(([number, title, body, benefits, Icon], index) => {
             const I = Icon as typeof Globe2;
             const ids = ["launch", "refresh", "youtube", "agencies"];
-            return <article className="solution-row" id={ids[index]} key={title as string}><div><span>{number as string}</span><h2>{title as string}</h2><p>{body as string}</p>{(benefits as string[]).map(item => <small key={item}><CheckCircle2 /> {item}</small>)}<Link className="text-link" to={index === 2 ? "/pricing" : "/generator"}>{index === 2 ? "Explore Pro" : "Try it free"} <ArrowRight /></Link></div><div className={`solution-visual tone-${index + 1}`}><span><I /></span><div><small>LINKPULSE WORKFLOW</small><strong>{title as string}</strong><p>{body as string}</p><i /></div></div></article>;
+            return <article className="solution-row" id={ids[index]} key={title as string}><div><span>{number as string}</span><h2>{title as string}</h2><p>{body as string}</p>{(benefits as string[]).map(item => <small key={item}><CheckCircle2 /> {item}</small>)}<Link className="text-link" to={index === 2 ? "/pricing" : "/generator"}>{index === 2 ? "Explore Pro" : "Try it free"} <ArrowRight /></Link></div><div className={`solution-visual tone-${index + 1}`}><span><I /></span><div><small>BACKLINK GENERATOR WORKFLOW</small><strong>{title as string}</strong><p>{body as string}</p><i /></div></div></article>;
           })}
         </div>
       </section>
@@ -872,51 +829,17 @@ function SolutionsPage() {
   );
 }
 
-const resourceItems = [
-  ["SEO FUNDAMENTALS", "What public discovery links actually do", "Learn how public lookup pages can support discovery without promising ranking improvements.", Link2],
-  ["GETTING STARTED", "Your first transparent backlink run", "A practical walkthrough of URL validation, visible loading, controls, and exports.", Play],
-  ["YOUTUBE", "Preparing a video URL for discovery", "Understand supported YouTube formats and how LinkPulse safely extracts a video ID.", Youtube],
-  ["REPORTING", "Reading your run results", "Interpret sent, failed, and remaining counters and export a useful report.", BarChart3],
-  ["STRATEGY", "Free versus Pro workflows", "Choose the right limits, speed, history, and template access for your needs.", Crown],
-  ["TRUST", "Why LinkPulse avoids ranking guarantees", "A clear explanation of nofollow mentions, public lookup pages, and responsible expectations.", ShieldCheck],
-];
-
-function ResourcesPage() {
-  const [filter, setFilter] = useState("ALL");
-  const categories = ["ALL", "SEO FUNDAMENTALS", "GETTING STARTED", "YOUTUBE", "REPORTING"];
-  const visible = filter === "ALL" ? resourceItems : resourceItems.filter(item => item[0] === filter);
-  return (
-    <div className="inner-page">
-      <InnerHero eyebrow="RESOURCE CENTER" title="Straightforward guidance for responsible discovery." description="Practical product education and honest SEO context, without shortcuts or ranking guarantees.">
-        <Link className="button button-primary button-large" to="/generator">Put it into practice <ArrowRight /></Link>
-      </InnerHero>
-      <section className="inner-section" id="seo">
-        <div className="container">
-          <div className="resource-filters">{categories.map(category => <button className={filter === category ? "active" : ""} onClick={() => setFilter(category)} key={category}>{category}</button>)}</div>
-          <div className="resource-library">
-            {visible.map(([category, title, body, Icon], index) => {
-              const I = Icon as typeof Link2;
-              return <article key={title as string}><div className={`library-art art-${(index % 3) + 1}`}><span>0{index + 1}</span><I /></div><small>{category as string}</small><h2>{title as string}</h2><p>{body as string}</p><Link to="/faq">Read article <ArrowRight /></Link></article>;
-            })}
-          </div>
-        </div>
-      </section>
-      <section className="newsletter-section"><div className="container"><div><span className="eyebrow">PRODUCT UPDATES</span><h2>Get clear, useful LinkPulse updates.</h2><p>Occasional product news and discovery guidance. No noise.</p></div><form onSubmit={event => event.preventDefault()}><input type="email" placeholder="you@company.com" required /><Button>Subscribe <ArrowRight /></Button></form></div></section>
-    </div>
-  );
-}
-
 function CompanyPage() {
   return (
     <div className="inner-page" id="about">
-      <InnerHero eyebrow="ABOUT LINKPULSE" title="Discovery automation should never be a black box." description="LinkPulse is built around a simple principle: users should understand what is loading, why it is loading, and what the result means.">
+      <InnerHero eyebrow="ABOUT BACKLINK GENERATOR" title="Discovery automation should never be a black box." description="Backlink Generator is built around a simple principle: users should understand what is loading, why it is loading, and what the result means.">
         <Link className="button button-primary button-large" to="/contact">Contact us <ArrowRight /></Link>
-        <Link className="button button-secondary button-large" to="/generator">Try LinkPulse</Link>
+        <Link className="button button-secondary button-large" to="/generator">Try Backlink Generator</Link>
       </InnerHero>
       <section className="inner-section">
         <div className="container company-story">
           <div><span className="eyebrow">OUR APPROACH</span><h2>Clear controls. Honest claims. Useful output.</h2></div>
-          <div><p>Many backlink tools hide activity behind vague progress states or overstate what generated links can accomplish. LinkPulse takes the opposite approach.</p><p>Every destination is shown as it loads. Runs begin only after a deliberate click. Free users can test the workflow without creating an account, and plan limits are explained before an upgrade.</p></div>
+          <div><p>Many backlink tools hide activity behind vague progress states or overstate what generated links can accomplish. Backlink Generator takes the opposite approach.</p><p>Every destination is shown as it loads. Runs begin only after a deliberate click. Free users can test the workflow without creating an account, and plan limits are explained before an upgrade.</p></div>
         </div>
       </section>
       <section className="inner-section soft" id="principles">
@@ -948,13 +871,13 @@ function MousePointerIcon() {
 function FaqPage() {
   return (
     <div className="inner-page">
-      <InnerHero eyebrow="HELP CENTER" title="Answers without the fine print." description="Understand LinkPulse plans, generation behavior, exports, and realistic SEO expectations." />
+      <InnerHero eyebrow="HELP CENTER" title="Answers without the fine print." description="Understand Backlink Generator plans, generation behavior, exports, and realistic SEO expectations." />
       <section className="inner-section">
         <div className="container faq-page-layout">
           <aside><strong>Browse topics</strong><a href="#product">Product</a><a href="#plans">Plans & billing</a><a href="#seo">SEO expectations</a><a href="#privacy">Privacy & control</a></aside>
           <div>
-            <section id="product"><span className="eyebrow">PRODUCT</span>{[faqItems[2], faqItems[3], ["Does LinkPulse run in the background?", "No. A run starts only after your click, and the current destination remains visible. Pause, resume, and stop controls respond immediately."], ["What can I export?", "Completed results can be copied or downloaded as CSV and TXT files."]].map(([q, a], index) => <Faq key={q} q={q} a={a} initiallyOpen={index === 0} />)}</section>
-            <section id="plans"><span className="eyebrow">PLANS & BILLING</span>{[["What is included for free?", "Free users get up to 100 website links per run, three runs each day, and CSV or TXT exports without signing up."], ["What does Pro unlock?", "Pro includes the full active template library, YouTube mode, unlimited runs, fast speed, history, and no ads."], ["What is the refund policy?", "First-time Pro purchases can be refunded when requested within seven days."]].map(([q, a]) => <Faq key={q} q={q} a={a} />)}</section>
+            <section id="product"><span className="eyebrow">PRODUCT</span>{[faqItems[2], faqItems[3], ["Does Backlink Generator run in the background?", "No. A run starts only after your click, and the current destination remains visible. Pause, resume, and stop controls respond immediately."], ["What can I export?", "Completed results can be copied or downloaded as CSV and TXT files."]].map(([q, a], index) => <Faq key={q} q={q} a={a} initiallyOpen={index === 0} />)}</section>
+            <section id="plans"><span className="eyebrow">PLANS & BILLING</span>{[["What is included for free?", "Free users get up to 100 website links per run, three runs each day, and CSV or TXT exports without signing up."], ["What does Pro unlock?", "Pro includes the full active template library, YouTube mode, unlimited runs, fast speed, and run history."], ["What is the refund policy?", "First-time Pro purchases can be refunded when requested within seven days."]].map(([q, a]) => <Faq key={q} q={q} a={a} />)}</section>
             <section id="seo"><span className="eyebrow">SEO EXPECTATIONS</span>{[faqItems[0], faqItems[1]].map(([q, a]) => <Faq key={q} q={q} a={a} />)}</section>
             <section id="privacy"><span className="eyebrow">PRIVACY & CONTROL</span>{[["Are raw templates exposed?", "No. The server returns only URL-filled templates allowed for the current plan."], ["What is stored for guest users?", "Guest settings and daily run counts are stored locally in the browser. Account history is saved only for signed-in users."]].map(([q, a]) => <Faq key={q} q={q} a={a} />)}</section>
           </div>
@@ -966,19 +889,33 @@ function FaqPage() {
 
 function ContactPage() {
   const [sent, setSent] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    setBusy(true); setError("");
+    try {
+      await api("/contact", { method: "POST", body: JSON.stringify(Object.fromEntries(new FormData(form))) });
+      form.reset();
+      setSent(true);
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not send your message."); }
+    finally { setBusy(false); }
+  };
   return (
     <div className="inner-page">
-      <InnerHero eyebrow="CONTACT" title="How can we help?" description="Ask a product question, request billing help, or share feedback with the LinkPulse team." />
+      <InnerHero eyebrow="CONTACT" title="How can we help?" description="Ask a product question, request billing help, or share feedback with the Backlink Generator team." />
       <section className="inner-section">
         <div className="container contact-layout">
-          <div className="contact-details"><span className="eyebrow">GET IN TOUCH</span><h2>Start a conversation.</h2><p>We aim to respond to product and billing questions within two business days.</p><article><span><MessageCircle /></span><div><strong>General support</strong><a href="mailto:hello@linkpulse.app">hello@linkpulse.app</a></div></article><article><span><Crown /></span><div><strong>Billing and refunds</strong><a href="mailto:billing@linkpulse.app">billing@linkpulse.app</a></div></article><small>Do not send passwords, payment card details, or other sensitive information.</small></div>
-          <form className="contact-form" onSubmit={event => { event.preventDefault(); setSent(true); }}>
-            {sent ? <div className="contact-success"><CheckCircle2 /><h3>Message ready</h3><p>This preview form does not transmit personal data. Email hello@linkpulse.app to contact the team.</p><Button variant="secondary" type="button" onClick={() => setSent(false)}>Send another</Button></div> : <>
-              <div className="form-two"><label>First name<input required placeholder="Alex" /></label><label>Last name<input required placeholder="Morgan" /></label></div>
-              <label>Work email<input type="email" required placeholder="alex@company.com" /></label>
-              <label>Topic<select defaultValue="Product question"><option>Product question</option><option>Billing and refund</option><option>Template import</option><option>Feedback</option></select></label>
-              <label>Message<textarea required placeholder="Tell us how we can help…" rows={6} /></label>
-              <Button className="full">Prepare message <ArrowRight /></Button>
+          <div className="contact-details"><span className="eyebrow">GET IN TOUCH</span><h2>Start a conversation.</h2><p>We aim to respond to product and billing questions within two business days.</p><article><span><MessageCircle /></span><div><strong>General support</strong><a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a></div></article><article><span><Crown /></span><div><strong>Billing and refunds</strong><a href={`mailto:${BILLING_EMAIL}`}>{BILLING_EMAIL}</a></div></article><article><span><Send /></span><div><strong>Phone / WhatsApp</strong><a href={SUPPORT_PHONE_HREF}>{SUPPORT_PHONE}</a></div></article><small>Do not send passwords, payment card details, or other sensitive information.</small></div>
+          <form className="contact-form" onSubmit={submit}>
+            {sent ? <div className="contact-success"><CheckCircle2 /><h3>Message sent</h3><p>Thanks for reaching out. We’ll reply to your email within two business days.</p><Button variant="secondary" type="button" onClick={() => setSent(false)}>Send another</Button></div> : <>
+              <div className="form-two"><label>First name<input name="firstName" required placeholder="Alex" /></label><label>Last name<input name="lastName" required placeholder="Morgan" /></label></div>
+              <label>Work email<input name="email" type="email" required placeholder="alex@company.com" /></label>
+              <label>Topic<select name="topic" defaultValue="Product question"><option>Product question</option><option>Billing and refund</option><option>Template import</option><option>Feedback</option></select></label>
+              <label>Message<textarea name="message" required placeholder="Tell us how we can help…" rows={6} /></label>
+              {error && <div className="form-message">{error}</div>}
+              <Button className="full" disabled={busy}>{busy && <LoaderCircle className="spin" />} Send message <ArrowRight /></Button>
             </>}
           </form>
         </div>
@@ -991,11 +928,11 @@ const legalCopy = {
   privacy: {
     eyebrow: "PRIVACY POLICY",
     title: "Privacy, explained clearly.",
-    intro: "This policy describes the information LinkPulse processes and the controls available to you.",
+    intro: "This policy describes the information Backlink Generator processes and the controls available to you.",
     sections: [
-      ["Information we process", "For signed-in accounts, LinkPulse processes an email address, plan status, run limits, and completed run records. Guest settings and run counts are stored locally in your browser."],
+      ["Information we process", "For signed-in accounts, Backlink Generator processes an email address, plan status, run limits, and completed run records. Guest settings and run counts are stored locally in your browser."],
       ["How information is used", "Information is used to authenticate accounts, enforce plan limits, deliver allowed templates, provide run history, and administer subscriptions."],
-      ["Service providers", "Supabase provides authentication and database infrastructure. Stripe provides subscription billing when configured. LinkPulse does not store complete payment-card details."],
+      ["Service providers", "Supabase provides authentication and database infrastructure. Razorpay processes Pro payments. Backlink Generator does not store complete payment-card details."],
       ["Your choices", "You can sign out, clear guest data through browser storage controls, export run results, or request account deletion through the account page or support."],
       ["Security", "Row Level Security restricts profile and run records to their owners. Raw templates are delivered only through protected server functions."],
     ],
@@ -1003,24 +940,24 @@ const legalCopy = {
   terms: {
     eyebrow: "TERMS OF SERVICE",
     title: "Fair terms for responsible use.",
-    intro: "By using LinkPulse, you agree to use the service lawfully and understand the limits of public discovery links.",
+    intro: "By using Backlink Generator, you agree to use the service lawfully and understand the limits of public discovery links.",
     sections: [
-      ["Permitted use", "You may use LinkPulse to submit URLs you own or are authorized to promote to supported public lookup destinations."],
+      ["Permitted use", "You may use Backlink Generator to submit URLs you own or are authorized to promote to supported public lookup destinations."],
       ["Prohibited use", "Do not use the service to target unlawful content, bypass access controls, disrupt third-party services, or misrepresent generated links."],
-      ["No ranking guarantee", "LinkPulse does not promise search-engine ranking improvements. Generated destinations are mostly public lookup pages and may use nofollow links."],
+      ["No ranking guarantee", "Backlink Generator does not promise search-engine ranking improvements. Generated destinations are mostly public lookup pages and may use nofollow links."],
       ["Availability", "Template availability, third-party page behavior, and successful iframe rendering can change without notice."],
-      ["Subscriptions", "Pro subscriptions renew according to the billing period selected at checkout until canceled through the customer portal."],
+      ["Pro passes", "Pro is a one-time payment for 30 or 365 days of access. It does not renew automatically; buy again to extend."],
     ],
   },
   refund: {
     eyebrow: "REFUND POLICY",
     title: "A straightforward seven-day policy.",
-    intro: "We want first-time Pro customers to have enough time to confirm that LinkPulse fits their workflow.",
+    intro: "We want first-time Pro customers to have enough time to confirm that Backlink Generator fits their workflow.",
     sections: [
-      ["Eligibility", "You may request a refund within seven calendar days of your first Pro payment. Renewal payments are generally not eligible unless required by law."],
-      ["How to request a refund", "Email billing@linkpulse.app from the address associated with your account and include the approximate payment date."],
-      ["Processing", "Approved refunds are returned to the original payment method. Bank processing times vary and are outside LinkPulse’s control."],
-      ["Subscription cancellation", "Canceling prevents future renewal but does not automatically refund an earlier charge. Submit a separate refund request when eligible."],
+      ["Eligibility", "You may request a refund within seven calendar days of your first Pro payment. Later Pro passes are generally not eligible unless required by law."],
+      ["How to request a refund", `Email ${BILLING_EMAIL} from the address associated with your account and include the approximate payment date.`],
+      ["Processing", "Approved refunds are returned to the original payment method. Bank processing times vary and are outside Backlink Generator’s control."],
+      ["No automatic renewal", "Pro passes do not renew, so there is nothing to cancel. Submit a refund request when eligible."],
     ],
   },
 };
@@ -1084,7 +1021,7 @@ function Login() {
           {error && <div className="form-message">{error}</div>}
           <Button className="full" disabled={busy}>{busy && <LoaderCircle className="spin" />} {signup ? "Create account" : "Sign in"} <ArrowRight size={17} /></Button>
         </form>
-        <p className="auth-switch">{signup ? "Already have an account?" : "New to LinkPulse?"} <button onClick={() => { setSignup(!signup); setError(""); }}>{signup ? "Sign in" : "Create one"}</button></p>
+        <p className="auth-switch">{signup ? "Already have an account?" : "New to Backlink Generator?"} <button onClick={() => { setSignup(!signup); setError(""); }}>{signup ? "Sign in" : "Create one"}</button></p>
         <small>By continuing, you agree to our Terms and Privacy Policy.</small>
       </div>
     </div>
@@ -1093,7 +1030,7 @@ function Login() {
 
 function RequireAuth({ children, pro = false }: { children: ReactNode; pro?: boolean }) {
   const { session, profile, loading } = useAuth();
-  if (loading) return <div className="page-loader"><LoaderCircle className="spin" /> Loading LinkPulse…</div>;
+  if (loading) return <div className="page-loader"><LoaderCircle className="spin" /> Loading Backlink Generator…</div>;
   if (!session) return <Navigate to="/login" replace />;
   if (pro && profile?.plan !== "pro") return <Navigate to="/pricing" replace />;
   return children;
@@ -1112,9 +1049,7 @@ function AppShell({ children }: { children: ReactNode }) {
           <NavLink to="/generator"><LayoutDashboard /> Generator</NavLink>
           <NavLink to="/history"><HistoryIcon /> History {profile?.plan !== "pro" && <LockKeyhole size={14} />}</NavLink>
           <NavLink to="/pricing"><Crown /> Upgrade to Pro</NavLink>
-          <NavLink to="/account"><UserRound /> Account</NavLink>
-          {profile?.email === (process.env.NEXT_PUBLIC_ADMIN_EMAIL || "admin@linkpulse.app") && <NavLink to="/admin"><ShieldCheck /> Admin</NavLink>}
-        </nav>
+          <NavLink to="/account"><UserRound /> Account</NavLink>        </nav>
         <div className="sidebar-upgrade">
           <span><Sparkles size={17} /></span><strong>Unlock every link</strong><p>500+ links, YouTube mode and unlimited runs.</p>
           <Link className="button button-gold full" to="/pricing">Upgrade to Pro</Link>
@@ -1154,10 +1089,12 @@ function Generator() {
   const [shuffle, setShuffle] = useState(true);
   const [status, setStatus] = useState<"idle" | "running" | "paused" | "finished">("idle");
   const [links, setLinks] = useState<string[]>([]);
+  const [ranks, setRanks] = useState<(number | null)[]>([]);
   const [results, setResults] = useState<Result[]>([]);
   const [error, setError] = useState("");
   const [elapsed, setElapsed] = useState(0);
   const [guestRuns, setGuestRuns] = useState(0);
+  const [available, setAvailable] = useState(0);
   const timer = useRef<number | null>(null);
   const started = useRef(0);
   const popup = useRef<Window | null>(null);
@@ -1208,12 +1145,15 @@ function Generator() {
     setError("");
     setResults([]);
     try {
-      const data = await api<{ links: string[] }>("/get-templates", {
+      const data = await api<{ links: string[]; ranks?: (number | null)[]; available: number }>("/get-templates", {
         method: "POST",
         body: JSON.stringify({ targetUrl: url, type, shuffle, keyword, siteCategory: category }),
       });
       if (!data.links.length) throw new Error("No active templates are available.");
       setLinks(data.links);
+      setRanks(data.ranks ?? []);
+      setAvailable(data.available);
+      if (session) refresh();
       if (!session) {
         const nextRuns = guestRuns + 1;
         setGuestRuns(nextRuns);
@@ -1246,11 +1186,11 @@ function Generator() {
       const next = links[results.length];
       if (mode === "tab") popup.current = window.open(next, "linkpulse-reusable-tab");
       const domain = new URL(next).hostname.replace("www.", "");
-      setResults(current => [...current, { id: current.length + 1, url: next, domain, status: "sent", time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }) }]);
+      setResults(current => [...current, { id: current.length + 1, url: next, domain, rank: ranks[current.length] ?? null, status: "sent", time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }) }]);
       setElapsed(Math.floor((Date.now() - started.current) / 1000));
     }, delay);
     return () => { if (timer.current) window.clearTimeout(timer.current); };
-  }, [status, results, links, speed, mode]);
+  }, [status, results, links, ranks, speed, mode]);
 
   useEffect(() => {
     if (status === "running" && links.length && results.length === links.length) {
@@ -1304,17 +1244,24 @@ function Generator() {
           <div className="stat-strip"><div><CheckCircle2 /><span>Sent<strong>{results.filter(r => r.status === "sent").length}</strong></span></div><div><XCircle /><span>Failed<strong>{results.filter(r => r.status === "failed").length}</strong></span></div><div><Clock3 /><span>Remaining<strong>{remaining}</strong></span></div></div>
           <div className="live-grid">
             <div className="preview-card"><div><span><span className="live-dot" /> LIVE PREVIEW</span><small>Now loading: {currentUrl ? new URL(currentUrl).hostname : "Waiting"}</small></div>{mode === "iframe" && currentUrl ? <iframe key={currentUrl} src={currentUrl} title="Currently loading backlink destination" sandbox="allow-scripts allow-same-origin" /> : <div className="tab-preview"><ExternalLink /><strong>Reusable tab mode</strong><span>URLs open in one browser tab after your click.</span></div>}</div>
-            <div className="log-card"><div className="log-head"><strong>Live activity</strong><span>{results.length} events</span></div><div className="log-list">{results.length === 0 && <div className="empty-log"><LoaderCircle className="spin" /> Waiting for the first link…</div>}{[...results].reverse().map(row => <div className="log-row" key={row.id}><span className={`status-icon ${row.status === "sent" ? "success" : "failed"}`}>{row.status === "sent" ? <Check /> : <X />}</span><div><strong>{row.domain}</strong><a href={row.url} target="_blank" rel="noreferrer">{row.url}</a></div><time>{row.time}</time></div>)}</div></div>
+            <div className="log-card"><div className="log-head"><strong>Live activity</strong><span>{results.length} events</span></div><div className="log-list">{results.length === 0 && <div className="empty-log"><LoaderCircle className="spin" /> Waiting for the first link…</div>}{[...results].reverse().map(row => <div className="log-row" key={row.id}><span className={`status-icon ${row.status === "sent" ? "success" : "failed"}`}>{row.status === "sent" ? <Check /> : <X />}</span><div><strong>{row.domain} <RankBadge rank={row.rank} /></strong><a href={row.url} target="_blank" rel="noreferrer">{row.url}</a></div><time>{row.time}</time></div>)}</div></div>
           </div>
         </section>
       )}
 
-      {status === "finished" && !pro && <div className="upgrade-banner"><span><Crown /></span><div><strong>You generated {results.length} of 540 available links</strong><p>Unlock the remaining {Math.max(540 - results.length, 0)} with Pro, plus YouTube mode and unlimited runs.</p></div><Link className="button button-gold" to="/pricing">Unlock all links <ArrowRight /></Link></div>}
+      {status === "finished" && !pro && <div className="upgrade-banner"><span><Crown /></span><div><strong>You generated {results.length} of {available} available links</strong><p>Unlock the remaining {Math.max(available - results.length, 0)} with Pro, plus YouTube mode and unlimited runs.</p></div><Link className="button button-gold" to="/pricing">Unlock all links <ArrowRight /></Link></div>}
 
-      {results.length > 0 && <Results results={results} showAd={!pro} />}
+      {results.length > 0 && <Results results={results} />}
       {status === "finished" && !pro && results.length >= 100 && <CompletionModal results={results} />}
     </div>
   );
+}
+
+// Tranco popularity rank of the link's domain; lower is stronger.
+function RankBadge({ rank }: { rank: number | null }) {
+  if (!rank) return <span className="rank-badge unranked" title="Not in the top 1 million sites">Unranked</span>;
+  const tier = rank <= 1000 ? "top" : rank <= 100_000 ? "high" : "mid";
+  return <span className={`rank-badge ${tier}`} title={`#${rank.toLocaleString()} most popular website (Tranco)`}>#{rank.toLocaleString()}</span>;
 }
 
 function formatTime(seconds: number) {
@@ -1323,12 +1270,12 @@ function formatTime(seconds: number) {
 
 function downloadResults(results: Result[], kind: "csv" | "txt") {
   const content = kind === "csv"
-    ? `status,domain,url,time\n${results.map(row => `${row.status},${row.domain},"${row.url}",${row.time}`).join("\n")}`
+    ? `status,rank,domain,url,time\n${results.map(row => `${row.status},${row.rank ?? ""},${row.domain},"${row.url}",${row.time}`).join("\n")}`
     : results.map(row => row.url).join("\n");
   const blob = new Blob([content], { type: "text/plain" });
   const anchor = document.createElement("a");
   anchor.href = URL.createObjectURL(blob);
-  anchor.download = `linkpulse-results.${kind}`;
+  anchor.download = `backlink-generator-results.${kind}`;
   anchor.click();
   URL.revokeObjectURL(anchor.href);
 }
@@ -1345,7 +1292,7 @@ function CompletionModal({ results }: { results: Result[] }) {
         <h2 id="completion-title">100 free backlinks created successfully!</h2>
         <p>Want 440+ more backlinks, YouTube video rank boosts, and 3× faster speed?</p>
         <div className="completion-summary"><span><CheckCircle2 /> 100 links sent</span><span><Clock3 /> Report ready</span></div>
-        <Link className="button button-gold button-large full" to="/pricing">Upgrade to Pro ($9/mo) <Crown /></Link>
+        <Link className="button button-gold button-large full" to="/pricing">Upgrade to Pro (₹{PRICE_MONTHLY}/mo) <Crown /></Link>
         <Button variant="secondary" className="full" onClick={() => downloadResults(results, "csv")}><Download /> Download free 100 CSV report</Button>
         <small>7-day refund policy on your first Pro payment.</small>
       </section>
@@ -1353,7 +1300,7 @@ function CompletionModal({ results }: { results: Result[] }) {
   );
 }
 
-function Results({ results, showAd }: { results: Result[]; showAd: boolean }) {
+function Results({ results }: { results: Result[] }) {
   const [query, setQuery] = useState("");
   const filtered = results.filter(r => r.domain.includes(query.toLowerCase()));
   const download = (kind: "csv" | "txt") => {
@@ -1365,18 +1312,18 @@ function Results({ results, showAd }: { results: Result[]; showAd: boolean }) {
       <div className="results-layout">
         <div className="results-table-wrap">
           <div className="table-search"><Search /><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search domains…" /></div>
-          <table><thead><tr><th>Status</th><th>Domain & URL</th><th>Time</th><th /></tr></thead><tbody>{filtered.map(row => <tr key={row.id}><td><span className="status-pill"><Check /> Sent</span></td><td><strong>{row.domain}</strong><a href={row.url} target="_blank" rel="noreferrer">{row.url}</a></td><td>{row.time}</td><td><Button variant="ghost" className="icon-button" onClick={() => navigator.clipboard.writeText(row.url)} aria-label={`Copy ${row.domain}`}><Copy /></Button></td></tr>)}</tbody></table>
+          <table><thead><tr><th>Status</th><th>Rank</th><th>Domain & URL</th><th>Time</th><th /></tr></thead><tbody>{filtered.map(row => <tr key={row.id}><td><span className="status-pill"><Check /> Sent</span></td><td><RankBadge rank={row.rank} /></td><td><strong>{row.domain}</strong><a href={row.url} target="_blank" rel="noreferrer">{row.url}</a></td><td>{row.time}</td><td><Button variant="ghost" className="icon-button" onClick={() => navigator.clipboard.writeText(row.url)} aria-label={`Copy ${row.domain}`}><Copy /></Button></td></tr>)}</tbody></table>
         </div>
-        {showAd && <div className="ad ad-square"><span>ADVERTISEMENT</span>300 × 250<small>Upgrade to Pro to remove ads</small></div>}
+
       </div>
     </section>
   );
 }
 
 const plans = [
-  { name: "Free", price: "$0", suffix: "forever", copy: "For trying LinkPulse and occasional discovery runs.", features: ["100 links per run", "3 runs per day", "Website URLs", "CSV and TXT export"], action: "Start free", period: "free" },
-  { name: "Pro Monthly", price: "$9", suffix: "/ month", copy: "Full access with the flexibility of monthly billing.", features: ["Full 500+ link list", "Unlimited runs", "YouTube backlinks", "Run history", "Priority speed", "No ads"], action: "Choose monthly", period: "monthly" },
-  { name: "Pro Yearly", price: "$59", suffix: "/ year", copy: "The best value for ongoing discovery workflows.", features: ["Everything in Pro", "Save $49 each year", "YouTube backlinks", "Run history", "Priority speed", "No ads"], action: "Choose yearly", period: "yearly" },
+  { name: "Free", price: "₹0", suffix: "forever", copy: "For trying Backlink Generator and occasional discovery runs.", features: ["100 links per run", "3 runs per day", "Website URLs", "CSV and TXT export"], action: "Start free", period: "free" },
+  { name: "Pro Monthly", price: `₹${PRICE_MONTHLY}`, suffix: "/ month", copy: "30 days of full Pro access for a one-time payment. No auto-renewal.", features: ["Full 500+ link list", "Unlimited runs", "YouTube backlinks", "Run history", "Priority speed"], action: "Choose monthly", period: "monthly" },
+  { name: "Pro Yearly", price: `₹${PRICE_YEARLY}`, suffix: "/ year", copy: "365 days of full Pro access for a one-time payment. The best value.", features: ["Everything in Pro", `Save ₹${YEARLY_SAVING} each year`, "YouTube backlinks", "Run history", "Priority speed"], action: "Choose yearly", period: "yearly" },
 ];
 
 function Pricing() {
@@ -1397,13 +1344,13 @@ function Pricing() {
   return (
     <div className="pricing-page">
       <section className="pricing-hero"><span className="eyebrow"><Crown /> PRICING</span><h1>A simple plan for every stage.</h1><p>Start free and upgrade when you need the full library, YouTube mode, and unlimited runs.</p></section>
-      {error && <div className="pricing-error">{error} Stripe can be enabled by adding the billing secrets in Supabase.</div>}
+      {error && <div className="pricing-error">{error}</div>}
       <div className="container plan-grid">
         {plans.map((plan, index) => <article className={`plan-card ${index === 1 ? "recommended" : ""}`} key={plan.name}>{index === 1 && <span className="recommended-label">MOST POPULAR</span>}<div className="plan-card-top"><Badge plan={index ? "pro" : "free"} /><h2>{plan.name}</h2><p>{plan.copy}</p></div><div className="price">{plan.price} <small>{plan.suffix}</small></div><Button variant={index ? "gold" : "secondary"} className="full" onClick={() => checkout(plan.period)} disabled={busy === plan.period}>{busy === plan.period && <LoaderCircle className="spin" />}{plan.action}</Button><ul>{plan.features.map(f => <li key={f}><CheckCircle2 /> {f}</li>)}</ul></article>)}
       </div>
       <p className="refund-note"><ShieldCheck /> 7-day refund policy. Contact us within seven days of your first payment.</p>
-      <section className="container comparison"><div><span className="eyebrow">COMPARE PLANS</span><h2>Everything you need to choose.</h2></div><table><thead><tr><th>Feature</th><th>Free</th><th>Pro</th></tr></thead><tbody>{[["Links per run", "100", "500+"], ["Daily runs", "3", "Unlimited"], ["Website mode", "Yes", "Yes"], ["YouTube mode", "—", "Yes"], ["Exports", "CSV / TXT", "CSV / TXT"], ["Run history", "—", "Yes"], ["Fast speed", "—", "Yes"], ["Ads", "2 placements", "None"]].map(row => <tr key={row[0]}>{row.map((cell, i) => <td key={cell}>{i > 0 && cell === "Yes" ? <CheckCircle2 className="check-cell" /> : cell}</td>)}</tr>)}</tbody></table></section>
-      <section className="honesty container"><ShieldCheck /><div><h3>A clear promise, not a ranking guarantee.</h3><p>LinkPulse links are mostly nofollow links from public lookup pages. They can help search engines discover a site, but they do not guarantee higher rankings.</p></div></section>
+      <section className="container comparison" id="compare"><div><span className="eyebrow">COMPARE PLANS</span><h2>Everything you need to choose.</h2></div><table><thead><tr><th>Feature</th><th>Free</th><th>Pro</th></tr></thead><tbody>{[["Links per run", "100", "500+"], ["Daily runs", "3", "Unlimited"], ["Website mode", "Yes", "Yes"], ["YouTube mode", "—", "Yes"], ["Exports", "CSV / TXT", "CSV / TXT"], ["Run history", "—", "Yes"], ["Fast speed", "—", "Yes"]].map(row => <tr key={row[0]}>{row.map((cell, i) => <td key={i}>{i > 0 && cell === "Yes" ? <CheckCircle2 className="check-cell" /> : cell}</td>)}</tr>)}</tbody></table></section>
+      <section className="honesty container"><ShieldCheck /><div><h3>A clear promise, not a ranking guarantee.</h3><p>Backlink Generator links are mostly nofollow links from public lookup pages. They can help search engines discover a site, but they do not guarantee higher rankings.</p></div></section>
     </div>
   );
 }
@@ -1418,48 +1365,22 @@ function HistoryPage() {
 }
 
 function Account() {
-  const { profile } = useAuth();
+  const { profile, refresh } = useAuth();
   const navigate = useNavigate();
   const [message, setMessage] = useState("");
-  const portal = async () => {
-    try { const { url } = await api<{ url: string }>("/create-portal", { method: "POST" }); window.location.href = url; }
-    catch (cause) { setMessage(cause instanceof Error ? cause.message : "Portal unavailable."); }
-  };
+  useEffect(() => {
+    const payment = new URLSearchParams(window.location.search).get("payment");
+    if (payment === "success") { setMessage("Payment received. Welcome to Backlink Generator Pro!"); refresh(); }
+    if (payment === "failed") setMessage("The payment was not completed. You have not been charged for Pro.");
+    if (payment) window.history.replaceState(null, "", "/account");
+  }, []);
   const signOut = async () => { await supabase.auth.signOut(); navigate("/"); };
   return (
     <div className="dashboard-stack"><div className="dashboard-intro"><div><h1>Account settings</h1><p>Manage your profile, plan, and account security.</p></div></div>
       {message && <div className="inline-error"><CircleHelp /> {message}</div>}
       <section className="panel account-section"><div><h2>Profile</h2><p>Your sign-in details.</p></div><div className="account-fields"><label>Email address<input value={profile?.email ?? ""} disabled /></label><Button variant="secondary" onClick={signOut}><LogOut /> Sign out</Button></div></section>
-      <section className="panel account-section"><div><h2>Subscription</h2><p>Manage billing and your current plan.</p></div><div className="subscription-box"><div><Badge plan={profile?.plan ?? "free"} /><strong>{profile?.plan === "pro" ? "LinkPulse Pro" : "LinkPulse Free"}</strong><span>{profile?.plan === "pro" && profile.pro_until ? `Renews ${new Date(profile.pro_until).toLocaleDateString()}` : "Upgrade any time"}</span></div>{profile?.plan === "pro" ? <Button variant="secondary" onClick={portal}>Manage subscription <ExternalLink /></Button> : <Link className="button button-gold" to="/pricing">Upgrade to Pro</Link>}</div></section>
+      <section className="panel account-section"><div><h2>Subscription</h2><p>Manage billing and your current plan.</p></div><div className="subscription-box"><div><Badge plan={profile?.plan ?? "free"} /><strong>{profile?.plan === "pro" ? "Backlink Generator Pro" : "Backlink Generator Free"}</strong><span>{profile?.plan === "pro" && profile.pro_until ? `Pro until ${new Date(profile.pro_until).toLocaleDateString()}` : "Upgrade any time"}</span></div>{profile?.plan === "pro" ? <Link className="button button-secondary" to="/pricing">Extend Pro</Link> : <Link className="button button-gold" to="/pricing">Upgrade to Pro</Link>}</div></section>
       <section className="panel account-section danger-zone"><div><h2>Delete account</h2><p>Permanently delete your account and run history.</p></div><Button variant="danger" onClick={() => setMessage("Please contact support to verify account deletion.")}><Trash2 /> Delete account</Button></section>
-    </div>
-  );
-}
-
-type Template = { id: string; name: string; template: string; category: string; type: string; tier: string; active: boolean };
-
-function Admin() {
-  const [templates, setTemplates] = useState<Template[]>([]);
-  const [stats, setStats] = useState({ users: 0, proUsers: 0, runsToday: 0 });
-  const [error, setError] = useState("");
-  const load = () => api<{ templates: Template[]; stats: typeof stats }>("/admin").then(data => { setTemplates(data.templates); setStats(data.stats); }).catch(e => setError(e.message));
-  useEffect(() => {
-    load();
-  }, []);
-  const toggle = async (template: Template, patch: Partial<Template>) => { await api(`/admin/templates/${template.id}`, { method: "PUT", body: JSON.stringify(patch) }); load(); };
-  const importFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0]; if (!file) return;
-    const text = await file.text();
-    try {
-      const rows = file.name.endsWith(".json") ? JSON.parse(text) : text.trim().split("\n").slice(1).map(line => { const [name, template, category, type, tier, active] = line.split(","); return { name, template, category, type, tier, active: active !== "false" }; });
-      await api("/admin/templates/import", { method: "POST", body: JSON.stringify({ templates: rows }) }); load();
-    } catch { setError("Could not parse that file. Check its JSON or CSV format."); }
-  };
-  const exportJson = () => { const blob = new Blob([JSON.stringify(templates, null, 2)], { type: "application/json" }); const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "linkpulse-templates.json"; a.click(); };
-  return (
-    <div className="dashboard-stack"><div className="dashboard-intro"><div><h1>Admin overview</h1><p>Manage templates and monitor product activity.</p></div><div className="admin-actions"><label className="button button-secondary"><Upload /> Import JSON / CSV<input type="file" accept=".json,.csv" onChange={importFile} hidden /></label><Button variant="secondary" onClick={exportJson}><Download /> Export JSON</Button></div></div>{error && <div className="inline-error"><CircleHelp /> {error}</div>}
-      <div className="admin-stats"><article><span><Users /></span><div><small>Total users</small><strong>{stats.users}</strong></div></article><article><span><Crown /></span><div><small>Pro users</small><strong>{stats.proUsers}</strong></div></article><article><span><Activity /></span><div><small>Runs today</small><strong>{stats.runsToday}</strong></div></article><article><span><BarChart3 /></span><div><small>Revenue</small><strong>—</strong></div></article></div>
-      <section className="panel admin-table"><div className="results-head"><div><h2>Templates</h2><p>{templates.length} lookup templates in the library.</p></div></div><div className="table-scroll"><table><thead><tr><th>Name</th><th>Category</th><th>Type</th><th>Tier</th><th>Active</th></tr></thead><tbody>{templates.map(t => <tr key={t.id}><td><strong>{t.name}</strong><small>{t.template}</small></td><td>{t.category}</td><td>{t.type}</td><td><select value={t.tier} onChange={e => toggle(t, { tier: e.target.value })}><option value="free">Free</option><option value="pro">Pro</option></select></td><td><label className="mini-toggle"><input type="checkbox" checked={t.active} onChange={e => toggle(t, { active: e.target.checked })} /><i /></label></td></tr>)}</tbody></table></div></section>
     </div>
   );
 }
@@ -1477,9 +1398,7 @@ export default function SiteApp() {
     case "/": page = <Landing />; break;
     case "/platform": page = <PlatformPage />; break;
     case "/solutions": page = <SolutionsPage />; break;
-    case "/resources": page = <ResourcesPage />; break;
-    case "/company":
-    case "/about": page = <CompanyPage />; break;
+    case "/company": page = <CompanyPage />; break;
     case "/faq": page = <FaqPage />; break;
     case "/contact": page = <ContactPage />; break;
     case "/privacy": page = <LegalPage type="privacy" />; break;
@@ -1490,7 +1409,6 @@ export default function SiteApp() {
     case "/generator": page = <Generator />; layout = "app"; break;
     case "/history": page = <RequireAuth pro><HistoryPage /></RequireAuth>; layout = "app"; break;
     case "/account": page = <RequireAuth><Account /></RequireAuth>; layout = "app"; break;
-    case "/admin": page = <RequireAuth><Admin /></RequireAuth>; layout = "app"; break;
     default: page = <NotFound />; layout = "standalone";
   }
 

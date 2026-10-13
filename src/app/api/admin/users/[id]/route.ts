@@ -1,0 +1,29 @@
+import { db, fail, HttpError, requireAdmin } from "../../../../../lib/server/supabase-admin";
+
+// Grant Pro for N days (extending any remaining time) or revoke it.
+export async function PUT(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  try {
+    await requireAdmin(request);
+    const { id } = await params;
+    const body = await request.json().catch(() => ({}));
+    const { data: profile, error } = await db().from("lp_profiles").select("plan, pro_until").eq("id", id).maybeSingle();
+    if (error) throw error;
+    if (!profile) throw new HttpError(404, "User not found.");
+
+    let patch: { plan: string; pro_until: string | null };
+    if (body.action === "grant") {
+      const days = Math.min(3650, Math.max(1, Math.floor(Number(body.days) || 30)));
+      const currentEnd = profile.plan === "pro" && profile.pro_until ? new Date(profile.pro_until).getTime() : 0;
+      patch = { plan: "pro", pro_until: new Date(Math.max(Date.now(), currentEnd) + days * 86_400_000).toISOString() };
+    } else if (body.action === "revoke") {
+      patch = { plan: "free", pro_until: null };
+    } else {
+      throw new HttpError(400, "Use action 'grant' or 'revoke'.");
+    }
+    const { data, error: updateError } = await db().from("lp_profiles").update(patch).eq("id", id).select().single();
+    if (updateError) throw updateError;
+    return Response.json({ profile: data });
+  } catch (cause) {
+    return fail(cause);
+  }
+}

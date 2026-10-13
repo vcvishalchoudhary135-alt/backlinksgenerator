@@ -1,0 +1,447 @@
+"use client";
+
+import NextLink from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  Activity,
+  ArrowLeft,
+  BarChart3,
+  CircleHelp,
+  Crown,
+  Download,
+  LoaderCircle,
+  LogOut,
+  Moon,
+  RefreshCw,
+  Search,
+  Sun,
+  Upload,
+  UserPlus,
+  Users,
+  Wallet,
+  Zap,
+} from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import type { ChangeEvent, ReactNode } from "react";
+import { adminApi, adminSupabase } from "../../lib/supabase";
+import { BarList, ColumnChart, compact, shortDate } from "./charts";
+
+type Stats = {
+  days: number;
+  currency: string;
+  usageTracked: boolean;
+  kpis: {
+    totalUsers: number; newUsers: number; proUsers: number; freeUsers: number; activeUsers: number;
+    runs: number; guestRuns: number | null; links: number; revenue: number; revenueAllTime: number; payingUsers: number;
+  };
+  daily: { date: string; signups: number; runs: number; links: number; guestRuns: number; revenue: number }[];
+  users: AdminUser[];
+  payments: { id: string; email: string; period: string; amount: number; currency: string; status: string; razorpay_payment_id: string | null; created_at: string; paid_at: string | null }[];
+  topTargets: { host: string; runs: number }[];
+};
+
+type AdminUser = {
+  id: string; email: string; plan: "free" | "pro"; pro_until: string | null; created_at: string;
+  last_sign_in_at: string | null; provider: string; runs_today: number; runs_total: number;
+  runs_window: number; links_total: number; last_run_at: string | null; paid_total: number;
+};
+
+type Template = { id: string; name: string; template: string; category: string; type: string; tier: string; active: boolean; domain_rank?: number | null };
+
+const TABS = ["Overview", "Users", "Payments", "Templates"] as const;
+type Tab = (typeof TABS)[number];
+
+export default function AdminDashboard() {
+  const router = useRouter();
+  const [state, setState] = useState<"loading" | "ready">("loading");
+  const [tab, setTab] = useState<Tab>("Overview");
+  const [days, setDays] = useState(30);
+  const [stats, setStats] = useState<Stats | null>(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const load = async (range = days) => {
+    setBusy(true);
+    setError("");
+    try {
+      setStats(await adminApi<Stats>(`/admin/stats?days=${range}`));
+      setState("ready");
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : "Could not load the dashboard.";
+      // Not signed in to the admin session, or not the admin: back to the admin login.
+      if (/admin access|sign in/i.test(message)) return signOut();
+      setError(message);
+      setState("ready");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const signOut = async () => {
+    await adminSupabase.auth.signOut();
+    router.replace("/admin/login");
+  };
+
+  useEffect(() => {
+    try { document.documentElement.dataset.theme = localStorage.getItem("linkpulse-theme") === "dark" ? "dark" : "light"; } catch { /* storage blocked */ }
+    adminSupabase.auth.getSession().then(({ data }) => (data.session ? load() : router.replace("/admin/login")));
+  }, []);
+
+  if (state === "loading") return <div className="ad-center"><LoaderCircle className="spin" /> Loading admin dashboard…</div>;
+
+  return (
+    <div className="ad-page">
+      <header className="ad-header">
+        <div className="ad-brand"><span><Activity size={18} /></span><div><strong>Backlink Generator Admin</strong><small>Users, plans and usage</small></div></div>
+        <nav className="ad-tabs" role="tablist">
+          {TABS.map(name => <button key={name} role="tab" aria-selected={tab === name} className={tab === name ? "active" : ""} onClick={() => setTab(name)}>{name}</button>)}
+        </nav>
+        <div className="ad-header-actions">
+          <ThemeToggle />
+          <NextLink className="button button-ghost" href="/"><ArrowLeft /> View site</NextLink>
+          <button className="button button-secondary" onClick={signOut}><LogOut /> Sign out</button>
+        </div>
+      </header>
+
+      <main className="ad-main">
+        {tab !== "Templates" && (
+          <div className="ad-filters">
+            <div className="ad-segmented" role="group" aria-label="Date range">
+              {[7, 30, 90].map(range => <button key={range} className={days === range ? "active" : ""} onClick={() => { setDays(range); load(range); }}>Last {range} days</button>)}
+            </div>
+            <button className="button button-secondary" onClick={() => load()} disabled={busy}><RefreshCw className={busy ? "spin" : ""} /> Refresh</button>
+          </div>
+        )}
+        {error && <div className="ad-error"><CircleHelp /> {error}</div>}
+        {stats && tab === "Overview" && <Overview stats={stats} />}
+        {stats && tab === "Users" && <UsersTab stats={stats} reload={() => load()} />}
+        {stats && tab === "Payments" && <PaymentsTab stats={stats} />}
+        {tab === "Templates" && <TemplatesTab />}
+      </main>
+    </div>
+  );
+}
+
+function ThemeToggle() {
+  const [dark, setDark] = useState(false);
+  useEffect(() => setDark(document.documentElement.dataset.theme === "dark"), []);
+  const toggle = () => {
+    const next = !dark;
+    setDark(next);
+    document.documentElement.dataset.theme = next ? "dark" : "light";
+    try { localStorage.setItem("linkpulse-theme", next ? "dark" : "light"); } catch { /* storage blocked */ }
+  };
+  return <button className="button button-ghost icon-button" onClick={toggle} aria-label={`Use ${dark ? "light" : "dark"} theme`}>{dark ? <Sun /> : <Moon />}</button>;
+}
+
+function money(value: number, currency: string) {
+  return new Intl.NumberFormat("en", { style: "currency", currency, maximumFractionDigits: value % 1 ? 2 : 0 }).format(value);
+}
+
+function Tile({ icon, label, value, note }: { icon: ReactNode; label: string; value: string; note?: string }) {
+  return (
+    <article className="ad-tile">
+      <span className="ad-tile-icon">{icon}</span>
+      <div><small>{label}</small><strong>{value}</strong>{note && <em>{note}</em>}</div>
+    </article>
+  );
+}
+
+function Overview({ stats }: { stats: Stats }) {
+  const { kpis, currency, days } = stats;
+  const series = (key: keyof Stats["daily"][number]) => stats.daily.map(d => ({ date: d.date, value: Number(d[key]) }));
+  const conversion = kpis.totalUsers ? Math.round((kpis.proUsers / kpis.totalUsers) * 1000) / 10 : 0;
+  return (
+    <>
+      <section className="ad-tiles">
+        <Tile icon={<Users />} label="Total users" value={kpis.totalUsers.toLocaleString()} note={`+${kpis.newUsers} in ${days} days`} />
+        <Tile icon={<Crown />} label="Pro users" value={kpis.proUsers.toLocaleString()} note={`${conversion}% of users · ${kpis.freeUsers} free`} />
+        <Tile icon={<UserPlus />} label="Active users" value={kpis.activeUsers.toLocaleString()} note={`signed in, last ${days} days`} />
+        <Tile icon={<Wallet />} label="Revenue" value={money(kpis.revenue, currency)} note={`${money(kpis.revenueAllTime, currency)} all time · ${kpis.payingUsers} paying`} />
+        <Tile icon={<Zap />} label="Runs" value={kpis.runs.toLocaleString()} note={kpis.guestRuns === null ? "guest runs not tracked yet" : `${kpis.guestRuns.toLocaleString()} by guests`} />
+        <Tile icon={<BarChart3 />} label="Links generated" value={compact(kpis.links)} note={`last ${days} days`} />
+      </section>
+
+      {!stats.usageTracked && (
+        <div className="ad-notice"><CircleHelp /> Guest usage isn’t tracked yet. Run <code>supabase/migrations/20261005000000_linkpulse_usage.sql</code> in the Supabase SQL editor; runs are counted from saved signed-in runs until then.</div>
+      )}
+
+      <section className="ad-grid-2">
+        <ChartCard title="New users" subtitle="Sign-ups per day"><ColumnChart data={series("signups")} label="New users" /></ChartCard>
+        <ChartCard title="Runs" subtitle={stats.usageTracked ? "Generator runs started per day, guests included" : "Completed signed-in runs per day"}><ColumnChart data={series("runs")} label="Runs" /></ChartCard>
+        <ChartCard title="Links generated" subtitle="Backlinks handed out per day"><ColumnChart data={series("links")} label="Links" format={compact} /></ChartCard>
+        <ChartCard title="Revenue" subtitle={`Paid Pro passes per day (${currency})`}><ColumnChart data={series("revenue")} label="Revenue" format={v => money(v, currency)} /></ChartCard>
+      </section>
+
+      <section className="ad-grid-2">
+        <ChartCard title="Plan mix" subtitle="Current plan of every account">
+          <BarList rows={[{ label: "Free", value: kpis.freeUsers }, { label: "Pro", value: kpis.proUsers }]} empty="No users yet." />
+        </ChartCard>
+        <ChartCard title="Most promoted sites" subtitle={`Target websites with the most runs, last ${days} days`}>
+          <BarList rows={stats.topTargets.map(t => ({ label: t.host, value: t.runs }))} empty="No runs in this period." />
+        </ChartCard>
+      </section>
+
+      <ChartCard title="Most active users" subtitle={`By runs in the last ${days} days`}>
+        <BarList rows={[...stats.users].filter(u => u.runs_window > 0).sort((a, b) => b.runs_window - a.runs_window).slice(0, 8).map(u => ({ label: u.email, value: u.runs_window }))} empty="No signed-in runs in this period." />
+      </ChartCard>
+    </>
+  );
+}
+
+function ChartCard({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
+  return <section className="ad-card"><div className="ad-card-head"><h2>{title}</h2><p>{subtitle}</p></div>{children}</section>;
+}
+
+function date(value: string | null) {
+  return value ? new Date(value).toLocaleDateString("en", { day: "numeric", month: "short", year: "numeric" }) : "—";
+}
+
+function relative(value: string | null) {
+  if (!value) return "Never";
+  const minutes = Math.round((Date.now() - new Date(value).getTime()) / 60000);
+  if (minutes < 60) return `${Math.max(1, minutes)}m ago`;
+  if (minutes < 1440) return `${Math.round(minutes / 60)}h ago`;
+  return `${Math.round(minutes / 1440)}d ago`;
+}
+
+function downloadCsv(name: string, rows: Record<string, unknown>[]) {
+  if (!rows.length) return;
+  const headers = Object.keys(rows[0]);
+  const cell = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const csv = [headers.join(","), ...rows.map(r => headers.map(h => cell(r[h])).join(","))].join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function UsersTab({ stats, reload }: { stats: Stats; reload: () => void }) {
+  const [query, setQuery] = useState("");
+  const [plan, setPlan] = useState("all");
+  const [sort, setSort] = useState("newest");
+  const [page, setPage] = useState(0);
+  const [working, setWorking] = useState("");
+  const [message, setMessage] = useState("");
+  const PAGE = 50;
+
+  const rows = useMemo(() => {
+    const list = stats.users.filter(u => (plan === "all" || u.plan === plan) && u.email.toLowerCase().includes(query.toLowerCase()));
+    const by: Record<string, (a: AdminUser, b: AdminUser) => number> = {
+      newest: (a, b) => b.created_at.localeCompare(a.created_at),
+      active: (a, b) => (b.last_sign_in_at ?? "").localeCompare(a.last_sign_in_at ?? ""),
+      runs: (a, b) => b.runs_total - a.runs_total,
+      paid: (a, b) => b.paid_total - a.paid_total,
+    };
+    return list.sort(by[sort]);
+  }, [stats.users, query, plan, sort]);
+
+  const change = async (user: AdminUser, action: "grant" | "revoke", days?: number) => {
+    const confirmText = action === "grant" ? `Give ${user.email} ${days} days of Pro?` : `Remove Pro from ${user.email}?`;
+    if (!window.confirm(confirmText)) return;
+    setWorking(user.id); setMessage("");
+    try {
+      await adminApi(`/admin/users/${user.id}`, { method: "PUT", body: JSON.stringify({ action, days }) });
+      setMessage(action === "grant" ? `${user.email} now has Pro.` : `${user.email} is back on Free.`);
+      reload();
+    } catch (cause) { setMessage(cause instanceof Error ? cause.message : "Update failed."); }
+    finally { setWorking(""); }
+  };
+
+  const visible = rows.slice(page * PAGE, page * PAGE + PAGE);
+  return (
+    <section className="ad-card">
+      <div className="ad-card-head ad-row">
+        <div><h2>Users</h2><p>{rows.length.toLocaleString()} of {stats.users.length.toLocaleString()} accounts</p></div>
+        <button className="button button-secondary" onClick={() => downloadCsv("linkpulse-users.csv", rows)}><Download /> Export CSV</button>
+      </div>
+      <div className="ad-toolbar">
+        <label className="ad-search"><Search /><input value={query} onChange={e => { setQuery(e.target.value); setPage(0); }} placeholder="Search email…" /></label>
+        <select value={plan} onChange={e => { setPlan(e.target.value); setPage(0); }} aria-label="Plan"><option value="all">All plans</option><option value="free">Free</option><option value="pro">Pro</option></select>
+        <select value={sort} onChange={e => setSort(e.target.value)} aria-label="Sort"><option value="newest">Newest first</option><option value="active">Last signed in</option><option value="runs">Most runs</option><option value="paid">Most paid</option></select>
+      </div>
+      {message && <div className="ad-notice">{message}</div>}
+      <div className="ad-table-wrap">
+        <table className="ad-table">
+          <thead><tr><th>User</th><th>Plan</th><th className="num">Runs today</th><th className="num">Runs ({stats.days}d)</th><th className="num">Total runs</th><th className="num">Links</th><th className="num">Paid</th><th>Joined</th><th>Last sign-in</th><th /></tr></thead>
+          <tbody>
+            {visible.map(u => (
+              <tr key={u.id}>
+                <td><strong>{u.email}</strong><small>{u.provider}</small></td>
+                <td><span className={`ad-plan ${u.plan}`}>{u.plan === "pro" ? <Crown size={11} /> : null}{u.plan.toUpperCase()}</span>{u.plan === "pro" && <small>until {date(u.pro_until)}</small>}</td>
+                <td className="num">{u.plan === "pro" ? "∞" : `${u.runs_today}/3`}</td>
+                <td className="num">{u.runs_window}</td>
+                <td className="num">{u.runs_total}</td>
+                <td className="num">{u.links_total.toLocaleString()}</td>
+                <td className="num">{u.paid_total ? money(u.paid_total, stats.currency) : "—"}</td>
+                <td>{date(u.created_at)}</td>
+                <td>{relative(u.last_sign_in_at)}</td>
+                <td className="ad-actions">
+                  {working === u.id ? <LoaderCircle className="spin" /> : <div>
+                    <button className="ad-link" onClick={() => change(u, "grant", 30)}>+30d Pro</button>
+                    <button className="ad-link" onClick={() => change(u, "grant", 365)}>+1y</button>
+                    {u.plan === "pro" && <button className="ad-link danger" onClick={() => change(u, "revoke")}>Revoke</button>}
+                  </div>}
+                </td>
+              </tr>
+            ))}
+            {!visible.length && <tr><td colSpan={10} className="ad-empty">No users match.</td></tr>}
+          </tbody>
+        </table>
+      </div>
+      <Pager page={page} total={rows.length} size={PAGE} onPage={setPage} />
+    </section>
+  );
+}
+
+function Pager({ page, total, size, onPage }: { page: number; total: number; size: number; onPage: (page: number) => void }) {
+  const pages = Math.ceil(total / size);
+  if (pages <= 1) return null;
+  return (
+    <div className="ad-pager">
+      <button className="button button-secondary" disabled={page === 0} onClick={() => onPage(page - 1)}>Previous</button>
+      <span>Page {page + 1} of {pages}</span>
+      <button className="button button-secondary" disabled={page >= pages - 1} onClick={() => onPage(page + 1)}>Next</button>
+    </div>
+  );
+}
+
+function PaymentsTab({ stats }: { stats: Stats }) {
+  const paid = stats.payments.filter(p => p.status === "paid");
+  return (
+    <section className="ad-card">
+      <div className="ad-card-head ad-row">
+        <div><h2>Payments</h2><p>{paid.length} paid · {stats.payments.length - paid.length} checkouts not completed (latest 200)</p></div>
+        <button className="button button-secondary" onClick={() => downloadCsv("linkpulse-payments.csv", stats.payments)}><Download /> Export CSV</button>
+      </div>
+      <div className="ad-table-wrap">
+        <table className="ad-table">
+          <thead><tr><th>User</th><th>Plan</th><th className="num">Amount</th><th>Status</th><th>Started</th><th>Paid</th><th>Razorpay payment</th></tr></thead>
+          <tbody>
+            {stats.payments.map(p => (
+              <tr key={p.id}>
+                <td><strong>{p.email}</strong></td>
+                <td>Pro {p.period}</td>
+                <td className="num">{money(p.amount / 100, p.currency)}</td>
+                <td><span className={`ad-status ${p.status}`}>{p.status === "paid" ? "Paid" : "Not paid"}</span></td>
+                <td>{date(p.created_at)}</td>
+                <td>{date(p.paid_at)}</td>
+                <td><code>{p.razorpay_payment_id ?? "—"}</code></td>
+              </tr>
+            ))}
+            {!stats.payments.length && <tr><td colSpan={7} className="ad-empty">No checkouts yet.</td></tr>}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
+type TemplatePage = { templates: Template[]; total: number; all: number; active: number };
+
+// Pages, search and filters run on the server, so only 100 rows load at a time.
+function TemplatesTab() {
+  const [data, setData] = useState<TemplatePage | null>(null);
+  const [query, setQuery] = useState("");
+  const [search, setSearch] = useState("");
+  const [type, setType] = useState("all");
+  const [status, setStatus] = useState("active");
+  const [page, setPage] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [message, setMessage] = useState("");
+  const PAGE = 100;
+
+  const url = (pageNumber: number, size: number) =>
+    `/admin/templates?page=${pageNumber}&size=${size}&type=${type}&status=${status}&q=${encodeURIComponent(search)}`;
+
+  const load = () => {
+    setLoading(true);
+    return adminApi<TemplatePage>(url(page, PAGE))
+      .then(setData)
+      .catch(e => setMessage(e.message))
+      .finally(() => setLoading(false));
+  };
+
+  // Wait for typing to pause before searching.
+  useEffect(() => {
+    const timer = setTimeout(() => { setSearch(query.trim()); setPage(0); }, 300);
+    return () => clearTimeout(timer);
+  }, [query]);
+  useEffect(() => { load(); }, [page, type, status, search]);
+
+  const update = async (template: Template, patch: Partial<Template>) => {
+    setData(current => current && { ...current, templates: current.templates.map(t => (t.id === template.id ? { ...t, ...patch } : t)) });
+    try { await adminApi(`/admin/templates/${template.id}`, { method: "PUT", body: JSON.stringify(patch) }); }
+    catch (cause) { setMessage(cause instanceof Error ? cause.message : "Update failed."); load(); }
+  };
+
+  const importFile = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const rows = file.name.endsWith(".json") ? JSON.parse(text) : text.trim().split("\n").slice(1).map(line => {
+        const [name, template, category, kind, tier, active] = line.split(",");
+        return { name, template, category, type: kind, tier, active: active !== "false" };
+      });
+      const result = await adminApi<{ imported: number }>("/admin/templates/import", { method: "POST", body: JSON.stringify({ templates: rows }) });
+      setMessage(`Imported ${result.imported} templates.`);
+      load();
+    } catch (cause) { setMessage(cause instanceof Error && cause.message !== "Something went wrong" ? cause.message : "Could not import that file. Check its JSON or CSV format."); }
+    event.target.value = "";
+  };
+
+  // Export everything matching the current filters, 1,000 rows per request.
+  const exportCsv = async () => {
+    setMessage("Preparing export…");
+    try {
+      const rows: Template[] = [];
+      for (let p = 0; ; p++) {
+        const chunk = await adminApi<TemplatePage>(url(p, 1000));
+        rows.push(...chunk.templates);
+        if (rows.length >= chunk.total || !chunk.templates.length) break;
+      }
+      downloadCsv("linkpulse-templates.csv", rows);
+      setMessage(`Exported ${rows.length.toLocaleString()} templates.`);
+    } catch (cause) { setMessage(cause instanceof Error ? cause.message : "Export failed."); }
+  };
+
+  if (!data) return <div className="ad-center"><LoaderCircle className="spin" /> Loading templates…</div>;
+  return (
+    <section className="ad-card">
+      <div className="ad-card-head ad-row">
+        <div><h2>Templates</h2><p>{data.active.toLocaleString()} active of {data.all.toLocaleString()} · {data.total.toLocaleString()} match</p></div>
+        <div className="ad-row-actions">
+          <label className="button button-secondary"><Upload /> Import JSON / CSV<input type="file" accept=".json,.csv" onChange={importFile} hidden /></label>
+          <button className="button button-secondary" onClick={exportCsv}><Download /> Export CSV</button>
+        </div>
+      </div>
+      <div className="ad-toolbar">
+        <label className="ad-search"><Search /><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search site or URL…" />{loading && <LoaderCircle className="spin" />}</label>
+        <select value={type} onChange={e => { setType(e.target.value); setPage(0); }} aria-label="Type"><option value="all">All types</option><option value="website">Website</option><option value="youtube">YouTube</option></select>
+        <select value={status} onChange={e => { setStatus(e.target.value); setPage(0); }} aria-label="Status"><option value="active">Active</option><option value="inactive">Inactive</option><option value="all">All</option></select>
+      </div>
+      {message && <div className="ad-notice">{message}</div>}
+      <div className="ad-table-wrap">
+        <table className="ad-table">
+          <thead><tr><th className="num">Rank</th><th>Site</th><th>Category</th><th>Type</th><th>Tier</th><th>Active</th></tr></thead>
+          <tbody>
+            {data.templates.map(t => (
+              <tr key={t.id}>
+                <td className="num">{t.domain_rank ? `#${t.domain_rank.toLocaleString()}` : "—"}</td>
+                <td><strong>{t.name}</strong><small className="ad-url">{t.template}</small></td>
+                <td>{t.category}</td>
+                <td>{t.type}</td>
+                <td><select value={t.tier} onChange={e => update(t, { tier: e.target.value })} aria-label={`Tier for ${t.name}`}><option value="free">Free</option><option value="pro">Pro</option></select></td>
+                <td><label className="mini-toggle"><input type="checkbox" checked={t.active} onChange={e => update(t, { active: e.target.checked })} aria-label={`${t.name} active`} /><i /></label></td>
+              </tr>
+            ))}
+            {!data.templates.length && <tr><td colSpan={6} className="ad-empty">No templates match.</td></tr>}
+          </tbody>
+        </table>
+      </div>
+      <Pager page={page} total={data.total} size={PAGE} onPage={setPage} />
+    </section>
+  );
+}

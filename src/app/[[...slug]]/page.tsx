@@ -1,43 +1,102 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import SiteApp from "../routes";
+import { PRICE_MONTHLY, PRICE_YEARLY, SITE_NAME, SITE_URL, SUPPORT_EMAIL, SUPPORT_PHONE } from "../../lib/site";
 
-const seo: Record<string, { title: string; description: string; noIndex?: boolean }> = {
-  "/": { title: "Generate 100 Free Discovery Backlinks", description: "Generate up to 100 public discovery backlinks without signing up. Watch every destination load and export transparent results." },
-  "/platform": { title: "Backlink Discovery Platform", description: "Explore URL validation, visible generation, live activity, run controls, and backlink reporting." },
-  "/solutions": { title: "Backlink Discovery Solutions", description: "Discovery workflows for website launches, content updates, YouTube videos, and agency reporting." },
-  "/resources": { title: "SEO Discovery Resources", description: "Practical guides for public lookup backlinks, transparent generation, and responsible SEO." },
-  "/company": { title: "About LinkPulse", description: "Learn why LinkPulse is built around visible automation, honest claims, and clear controls." },
-  "/about": { title: "About LinkPulse", description: "Learn why LinkPulse is built around visible automation, honest claims, and clear controls." },
-  "/faq": { title: "Help Center and FAQ", description: "Answers about backlink runs, plans, YouTube mode, exports, privacy, and billing." },
-  "/contact": { title: "Contact", description: "Contact LinkPulse for product questions, billing support, refunds, and feedback." },
-  "/privacy": { title: "Privacy Policy", description: "How LinkPulse processes account information, guest data, and run records." },
-  "/terms": { title: "Terms of Service", description: "LinkPulse terms for responsible use, subscriptions, and service availability." },
-  "/refund-policy": { title: "7-Day Refund Policy", description: "LinkPulse refund eligibility, cancellation guidance, and request instructions." },
-  "/pricing": { title: "Pricing", description: "Compare LinkPulse Free, Pro Monthly, and Pro Yearly plans." },
-  "/login": { title: "Sign In or Create an Account", description: "Sign in to access Pro generation, subscriptions, and run history.", noIndex: true },
-  "/generator": { title: "Free Backlink Generator", description: "Generate up to 100 free public discovery backlinks with visible loading and CSV exports." },
-  "/history": { title: "Backlink Run History", description: "Review completed Pro backlink runs and prior reports.", noIndex: true },
-  "/account": { title: "Account and Subscription", description: "Manage your LinkPulse account and subscription.", noIndex: true },
-  "/admin": { title: "Administration", description: "Manage LinkPulse templates and product activity.", noIndex: true },
+type PageSeo = { title: string; description: string; crumb?: string; noIndex?: boolean };
+
+const seo: Record<string, PageSeo> = {
+  "/": { title: "Free Backlink Generator – Create 100 Backlinks Instantly", description: "Generate 100 free backlinks in minutes with no signup. Watch every link load live, then export a CSV report. Honest, transparent, no ranking hype." },
+  "/generator": { title: "Backlink Generator Tool – Run 100 Free Backlinks Online", crumb: "Generator", description: "Paste your URL and run up to 100 free discovery backlinks online. Choose speed and order, watch each link load, then copy or download the results." },
+  "/pricing": { title: `Backlink Generator Pricing – Free & Pro from ₹${PRICE_MONTHLY}`, crumb: "Pricing", description: `Start free with 100 backlinks per run. Pro (₹${PRICE_MONTHLY}/month or ₹${PRICE_YEARLY}/year) unlocks 500+ backlink sources, YouTube backlinks, unlimited runs and run history.` },
+  "/platform": { title: "How Our Backlink Generator Works – Features & Reports", crumb: "Platform", description: "See how the backlink generator validates your URL, loads each public lookup page visibly, gives you pause and stop controls, and exports CSV reports." },
+  "/solutions": { title: "Backlinks for New Websites, Agencies & YouTube Videos", crumb: "Solutions", description: "Discovery backlink workflows for new website launches, content updates, YouTube videos and agency client reporting." },
+  "/company": { title: "About Backlink Generator – A Transparent Backlink Tool", crumb: "About", description: "Why Backlink Generator shows every link it loads, makes no ranking promises, and keeps a genuinely useful free plan." },
+  "/faq": { title: "Backlink Generator FAQ – Plans, Safety & Results", crumb: "FAQ", description: "Are free backlinks safe? Do they improve rankings? Answers about runs, Pro plans, YouTube mode, exports, privacy and refunds." },
+  "/contact": { title: `Contact ${SITE_NAME} – Support & Billing Help`, crumb: "Contact", description: `Contact Backlink Generator by email or phone (${SUPPORT_PHONE}) for product questions, billing support, refunds and feedback.` },
+  "/privacy": { title: `Privacy Policy | ${SITE_NAME}`, crumb: "Privacy Policy", description: "How Backlink Generator processes account information, guest browser data, run records and payment information." },
+  "/terms": { title: `Terms of Service | ${SITE_NAME}`, crumb: "Terms of Service", description: "Backlink Generator terms for permitted use, Pro passes, availability and backlink ranking expectations." },
+  "/refund-policy": { title: `7-Day Refund Policy | ${SITE_NAME}`, crumb: "Refund Policy", description: "Backlink Generator refund eligibility for first-time Pro payments and how to request a refund." },
+  "/login": { title: `Sign In or Create an Account | ${SITE_NAME}`, description: "Sign in to access Pro generation, Pro passes, and run history.", noIndex: true },
+  "/history": { title: `Backlink Run History | ${SITE_NAME}`, description: "Review completed Pro backlink runs and prior reports.", noIndex: true },
+  "/account": { title: `Account and Subscription | ${SITE_NAME}`, description: "Manage your Backlink Generator account and Pro pass.", noIndex: true },
 };
 
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ slug?: string[] }>;
-}): Promise<Metadata> {
+const shareImage = { url: "/opengraph-image", width: 1200, height: 630, alt: `${SITE_NAME} – create 100 free discovery backlinks` };
+
+async function resolvePath(params: Promise<{ slug?: string[] }>) {
   const { slug } = await params;
   const path = slug?.length ? `/${slug.join("/")}` : "/";
-  const page = seo[path] ?? { title: "Page Not Found", description: "The requested LinkPulse page could not be found.", noIndex: true };
+  const page = seo[path];
+  if (!page) notFound();
+  return { path, page };
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ slug?: string[] }> }): Promise<Metadata> {
+  const { path, page } = await resolvePath(params);
   return {
-    title: page.title,
+    title: { absolute: page.title },
     description: page.description,
     alternates: { canonical: path },
-    openGraph: { title: page.title, description: page.description, url: path },
+    openGraph: { type: "website", siteName: SITE_NAME, locale: "en_IN", title: page.title, description: page.description, url: path, images: [shareImage] },
+    twitter: { card: "summary_large_image", title: page.title, description: page.description, images: [shareImage.url] },
     robots: page.noIndex ? { index: false, follow: false } : { index: true, follow: true },
   };
 }
 
-export default function Page() {
-  return <SiteApp />;
+const organization = {
+  "@type": "Organization",
+  "@id": `${SITE_URL}/#organization`,
+  name: SITE_NAME,
+  url: SITE_URL,
+  logo: `${SITE_URL}/apple-icon`,
+  email: SUPPORT_EMAIL,
+  telephone: SUPPORT_PHONE,
+  contactPoint: { "@type": "ContactPoint", contactType: "customer support", email: SUPPORT_EMAIL, telephone: SUPPORT_PHONE, areaServed: "IN", availableLanguage: ["en"] },
+};
+
+function structuredData(path: string, page: PageSeo) {
+  const url = path === "/" ? SITE_URL : `${SITE_URL}${path}`;
+  if (path === "/") {
+    return {
+      "@context": "https://schema.org",
+      "@graph": [
+        organization,
+        { "@type": "WebSite", "@id": `${SITE_URL}/#website`, url: SITE_URL, name: SITE_NAME, inLanguage: "en-IN", publisher: { "@id": `${SITE_URL}/#organization` } },
+        {
+          "@type": "WebApplication",
+          name: SITE_NAME,
+          url: SITE_URL,
+          description: page.description,
+          applicationCategory: "BusinessApplication",
+          operatingSystem: "Web browser",
+          publisher: { "@id": `${SITE_URL}/#organization` },
+          offers: [
+            { "@type": "Offer", name: "Free", price: "0", priceCurrency: "INR" },
+            { "@type": "Offer", name: "Pro Monthly (30 days)", price: String(PRICE_MONTHLY), priceCurrency: "INR" },
+            { "@type": "Offer", name: "Pro Yearly (365 days)", price: String(PRICE_YEARLY), priceCurrency: "INR" },
+          ],
+        },
+      ],
+    };
+  }
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL },
+      { "@type": "ListItem", position: 2, name: page.crumb, item: url },
+    ],
+  };
+}
+
+export default async function Page({ params }: { params: Promise<{ slug?: string[] }> }) {
+  const { path, page } = await resolvePath(params);
+  const jsonLd = page.noIndex || (path !== "/" && !page.crumb) ? null : structuredData(path, page);
+  return (
+    <>
+      {jsonLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />}
+      <SiteApp />
+    </>
+  );
 }

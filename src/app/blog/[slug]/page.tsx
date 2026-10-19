@@ -23,8 +23,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description: post.description,
     alternates: { canonical: url },
     authors: [{ name: BLOG_AUTHOR }],
-    openGraph: { type: "article", siteName: SITE_NAME, locale: "en_IN", title: post.title, description: post.description, url, publishedTime: post.published, modifiedTime: post.updated, images: ["/opengraph-image"] },
-    twitter: { card: "summary_large_image", title: post.title, description: post.description, images: ["/opengraph-image"] },
+    openGraph: { type: "article", siteName: SITE_NAME, locale: "en_IN", title: post.title, description: post.description, url, publishedTime: post.published, modifiedTime: post.updated },
+    twitter: { card: "summary_large_image", title: post.title, description: post.description },
   };
 }
 
@@ -46,7 +46,7 @@ export default async function BlogPost({ params }: Props) {
         mainEntityOfPage: url,
         datePublished: post.published,
         dateModified: post.updated,
-        image: `${SITE_URL}/opengraph-image`,
+        image: `${url}/opengraph-image`,
         inLanguage: "en-IN",
         author: { "@type": "Organization", name: BLOG_AUTHOR, url: SITE_URL },
         publisher: { "@id": `${SITE_URL}/#organization`, "@type": "Organization", name: SITE_NAME, logo: { "@type": "ImageObject", url: `${SITE_URL}/apple-icon` } },

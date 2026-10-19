@@ -7,9 +7,12 @@ export const SUPPORT_PHONE = "+91 98055 59015";
 export const SUPPORT_PHONE_HREF = "tel:+919805559015";
 
 // Pro pass prices shown on the site; the charged amounts come from RZP_PRICE_* (in paise).
-export const PRICE_MONTHLY = 99;
-export const PRICE_YEARLY = 999;
+export const PRICE_MONTHLY = 199;
+export const PRICE_YEARLY = 1499;
 export const YEARLY_SAVING = PRICE_MONTHLY * 12 - PRICE_YEARLY;
+
+// Bump this when the main pages change in a meaningful way; it feeds the sitemap lastmod.
+export const SITE_LAST_UPDATED = "2026-10-19";
 
 // Public, indexable pages. Keep in sync with the routes in src/app/routes.tsx.
 export const INDEXABLE_PATHS = [

@@ -92,6 +92,13 @@ Free is not the risk; manipulation is. Links you earn with useful content or rea
 
 ### How long do backlinks take to affect rankings?
 It varies. Search engines first need to crawl the linking page, and rankings depend on many factors besides links. Think in months, not days.
+
+## Related reading
+
+- [Backlinks for a new website](/blog/backlinks-for-new-website)
+- [Link building for ecommerce stores](/blog/ecommerce-link-building)
+- [Backlinks for bloggers](/blog/backlinks-for-bloggers)
+- [Web 2.0 backlinks explained](/blog/web-2-0-backlinks)
 `,
   },
   {
@@ -307,7 +314,7 @@ No. Search operators, a free broken link browser extension and the Wayback Machi
   },
   {
     slug: "digital-pr-for-small-business",
-    title: "Digital PR for Small Businesses: Earn Backlinks from News Sites",
+    title: "Digital PR for Small Businesses: Earn News Site Backlinks",
     description: "How small businesses can use digital PR to earn backlinks from news sites: story angles, pitching journalists, expert comments and a ready-to-use pitch email.",
     category: "Link Building",
     published: "2026-10-13",
@@ -495,6 +502,11 @@ They should be as close to identical as possible. Minor formatting differences a
 
 ### Should I use a citation building service?
 Only if it submits manually to relevant, reputable sites and gives you the logins. Avoid bulk services that promise hundreds of listings.
+
+## Related reading
+
+- [Best SEO tools for small businesses in India](/blog/best-seo-tools-for-small-business-india)
+- [Best free business listing sites in India](/blog/best-free-business-listing-sites-india)
 `,
   },
   {
@@ -600,6 +612,12 @@ It can rank for very specific, low-competition searches with strong content. For
 
 ### Is a backlink generator safe for a new site?
 A generator that submits your URL to public lookup pages is low risk, because those pages exist for every domain. Treat it as a discovery step, not as your link building strategy.
+
+## Related reading
+
+- [How to get a new website indexed faster](/blog/get-website-indexed-faster)
+- [How to use a free backlink generator safely](/blog/how-to-use-a-backlink-generator)
+- [Free backlink strategies that work](/blog/free-backlink-strategies)
 `,
   },
   {

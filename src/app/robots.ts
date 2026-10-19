@@ -6,9 +6,10 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: ["/api/", "/admin", "/account", "/history", "/login"],
+      // Private pages (/admin, /account, /history, /login) are left crawlable on purpose:
+      // they carry a noindex tag, which Google can only read if it is allowed to fetch the page.
+      disallow: ["/api/"],
     },
     sitemap: `${SITE_URL}/sitemap.xml`,
-    host: SITE_URL,
   };
 }

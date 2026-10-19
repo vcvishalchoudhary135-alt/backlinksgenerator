@@ -81,6 +81,10 @@ Not always. Pages can rank for specific, low-competition searches with few or no
 
 ### How can I see who links to my website?
 Use the Links report in Google Search Console, which is free for verified site owners. Our guide on [checking your backlinks for free](/blog/how-to-check-backlinks-free) walks through it and other free tools.
+
+## Related reading
+
+- [Types of backlinks explained](/blog/types-of-backlinks)
 `,
   },
   {

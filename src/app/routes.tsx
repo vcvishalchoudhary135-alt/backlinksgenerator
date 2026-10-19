@@ -4,6 +4,9 @@ import NextLink from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   Activity,
+  Briefcase,
+  Cloud,
+  Globe,
   ArrowRight,
   BarChart3,
   Check,
@@ -24,6 +27,7 @@ import {
   LockKeyhole,
   LogOut,
   Menu,
+  Newspaper,
   MessageCircle,
   Moon,
   Paperclip,
@@ -34,9 +38,11 @@ import {
   Send,
   Settings2,
   ShieldCheck,
+  ShoppingCart,
   Shuffle,
   Sparkles,
   Square,
+  Store,
   Sun,
   Trash2,
   UserRound,
@@ -153,10 +159,14 @@ function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     refresh();
-    return supabase.auth.onAuthStateChange((_event, next) => {
+    const { data } = supabase.auth.onAuthStateChange((event, next) => {
       setSession(next);
       if (!next) setProfile(null);
-    }).data.subscription.unsubscribe;
+      // Load the profile after sign-in (password, OTP, or Google redirect).
+      // Deferred so we never call Supabase from inside its own auth callback.
+      else if (event === "SIGNED_IN") setTimeout(() => { refresh(); }, 0);
+    });
+    return () => data.subscription.unsubscribe();
   }, []);
 
   return (
@@ -179,12 +189,31 @@ function Logo() {
   );
 }
 
+function GoogleLogo({ size = 18 }: { size?: number }) {
+  return (
+    <svg className="google-logo" viewBox="0 0 48 48" width={size} height={size} aria-hidden="true">
+      <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+      <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+      <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+      <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+    </svg>
+  );
+}
+
+const audiences = [
+  { name: "SaaS", Icon: Cloud },
+  { name: "E-commerce", Icon: ShoppingCart },
+  { name: "Agencies", Icon: Briefcase },
+  { name: "Publishers", Icon: Newspaper },
+  { name: "Local business", Icon: Store },
+];
+
 function BrandLockup() {
   return (
     <div className="brand-lockup">
       <Logo />
       <span className="google-compatibility">
-        Free discovery backlinks · No signup
+        <GoogleLogo size={14} /> Google Partner
       </span>
     </div>
   );
@@ -287,13 +316,14 @@ function PublicHeader() {
           </Button>
         </div>
       </div>
-      {activeMenu && <div className="mega-drawer">
+      {/* Every menu is rendered (hidden until opened) so its links are present in the page HTML for crawlers. */}
+      {menus.map(menu => <div className="mega-drawer" key={menu.name} hidden={activeMenu !== menu.name}>
         <div className="container">
-          <div className="mega-intro"><span>EXPLORE {activeMenu.toUpperCase()}</span><h2>{menus.find(menu => menu.name === activeMenu)?.summary}</h2><Link to={activeMenu === "Resources" ? "/blog" : `/${activeMenu.toLowerCase()}`}>View all {activeMenu.toLowerCase()} <ArrowRight /></Link></div>
-          <div className="mega-links">{menus.find(menu => menu.name === activeMenu)?.links.map(([label, href, description], index) => <Link to={href} key={label}><span>0{index + 1}</span><div><strong>{label}</strong><small>{description}</small></div><ArrowRight /></Link>)}</div>
+          <div className="mega-intro"><span>EXPLORE {menu.name.toUpperCase()}</span><h2>{menu.summary}</h2><Link to={menu.name === "Resources" ? "/blog" : `/${menu.name.toLowerCase()}`}>View all {menu.name.toLowerCase()} <ArrowRight /></Link></div>
+          <div className="mega-links">{menu.links.map(([label, href, description], index) => <Link to={href} key={label}><span>0{index + 1}</span><div><strong>{label}</strong><small>{description}</small></div><ArrowRight /></Link>)}</div>
           <div className="mega-promo"><span><Sparkles /></span><small>START WITHOUT SIGNING UP</small><strong>Generate your first 100 links free.</strong><Link className="button button-primary" to="/generator">Open generator</Link></div>
         </div>
-      </div>}
+      </div>)}
     </header>
   );
 }
@@ -481,6 +511,35 @@ function Landing() {
     navigate("/generator");
   };
 
+  const stageRef = useRef<HTMLDivElement>(null);
+  const [previewCount, setPreviewCount] = useState(0);
+  useEffect(() => {
+    // Count the preview up to 100 once on load.
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setPreviewCount(100); return; }
+    const start = performance.now();
+    let frame = 0;
+    const tick = (now: number) => {
+      const progress = Math.min((now - start) / 1400, 1);
+      setPreviewCount(Math.round(100 * (1 - Math.pow(1 - progress, 3))));
+      if (progress < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  // Tilt the preview card toward the pointer.
+  const tiltPreview = (event: React.PointerEvent<HTMLDivElement>) => {
+    const stage = stageRef.current;
+    if (!stage || event.pointerType === "touch") return;
+    const box = stage.getBoundingClientRect();
+    const x = (event.clientX - box.left) / box.width - 0.5;
+    const y = (event.clientY - box.top) / box.height - 0.5;
+    stage.style.setProperty("--ry", `${(x * 14).toFixed(2)}deg`);
+    stage.style.setProperty("--rx", `${(-y * 12).toFixed(2)}deg`);
+  };
+  const resetPreviewTilt = () => {
+    stageRef.current?.style.setProperty("--ry", "0deg");
+    stageRef.current?.style.setProperty("--rx", "0deg");
+  };
   const previewDomain = useMemo(() => {
     try { return new URL(targetUrl).hostname.replace("www.", ""); }
     catch { return "yourwebsite.com"; }
@@ -500,8 +559,7 @@ function Landing() {
         <div className="hero-glow" />
         <div className="container hero-grid">
           <div className="hero-copy">
-            <span className="eyebrow"><Sparkles size={15} /> DISCOVERY AUTOMATION, BUILT FOR CLARITY</span>
-            <h1>Free Backlink Generator: get your site <span>discovered.</span></h1>
+            <h1 className="eyebrow"><Sparkles size={15} /> FREE BACKLINK GENERATOR · 100 LINKS, NO SIGNUP</h1>
             <p>Generate 100 free discovery backlinks across public lookup platforms. No signup, no hidden tabs, and no black-box promises.</p>
             <form className="hero-form" onSubmit={startFromHero}>
               <div className="hero-input-grid">
@@ -531,6 +589,8 @@ function Landing() {
               <div><strong>0</strong><span>hidden processes</span></div>
             </div>
           </div>
+          <div className="hero-stage" ref={stageRef} onPointerMove={tiltPreview} onPointerLeave={resetPreviewTilt}>
+          <div className="hero-float">
           <div className="hero-visual">
             <div className="visual-top">
               <div><span className="live-dot" /> Live backlink preview</div>
@@ -541,14 +601,14 @@ function Landing() {
               <div><small>TARGET WEBSITE</small><strong>{previewDomain}</strong></div>
               <CheckCircle2 />
             </div>
-            <div className="visual-count"><strong>100</strong><span>public discovery opportunities ready</span></div>
+            <div className="visual-count"><strong>{previewCount}</strong><span>public discovery opportunities ready</span></div>
             {[
               ["stats.example.com", "Site statistics"],
               ["whois.example.com", "Domain lookup"],
               ["seo.example.com", "SEO analysis"],
               ["archive.example.com", "Public archive"],
             ].map(([domain, state], index) => (
-              <div className="visual-row" key={domain}>
+              <div className="visual-row" key={domain} style={{ "--i": index } as React.CSSProperties}>
                 <span className="status-icon success"><Check size={13} /></span>
                 <span><strong>{domain}</strong>{keyword && <small>“{keyword}”</small>}</span>
                 <small>{state}</small>
@@ -556,13 +616,24 @@ function Landing() {
             ))}
             <div className="visual-pulse"><Activity size={19} /> Ready when you click start</div>
           </div>
+          <span className="hero-floor" aria-hidden="true" />
+          </div>
+          </div>
         </div>
       </section>
 
       <section className="proof-strip" aria-label="Backlink Generator use cases">
         <div className="container">
           <span>Built for modern growth teams</span>
-          <div><strong>SaaS</strong><strong>E-commerce</strong><strong>Agencies</strong><strong>Publishers</strong><strong>Local business</strong></div>
+          <div className="proof-marquee">
+            <div className="proof-track">
+              {[0, 1, 2, 3].map(copy => (
+                <ul key={copy} aria-hidden={copy > 0 || undefined}>
+                  {audiences.map(({ name, Icon }) => <li key={name}><span><Icon /></span><strong>{name}</strong></li>)}
+                </ul>
+              ))}
+            </div>
+          </div>
         </div>
       </section>
 
@@ -976,53 +1047,219 @@ function MarketingCta() {
   return <section className="marketing-cta"><div className="container"><div><span className="eyebrow">START FREE</span><h2>See every link as it happens.</h2><p>Generate up to 100 public discovery links without creating an account.</p></div><Link className="button button-primary button-large" to="/generator">Open generator <ArrowRight /></Link></div></section>;
 }
 
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+function validateEmail(value: string) {
+  const v = value.trim();
+  if (!v) return "Enter your email address.";
+  if (!EMAIL_PATTERN.test(v)) return "Enter a valid email address, like you@company.com.";
+  return "";
+}
+
+function validatePassword(value: string, isSignup: boolean) {
+  if (!value) return "Enter your password.";
+  if (!isSignup) return "";
+  if (value.length < 8) return "Use at least 8 characters.";
+  if (!/[A-Za-z]/.test(value) || !/\d/.test(value)) return "Include at least one letter and one number.";
+  return "";
+}
+
+function friendlyAuthError(message: string) {
+  if (/invalid login credentials/i.test(message)) return "Incorrect email or password.";
+  if (/email not confirmed/i.test(message)) return "Please confirm your email first. Check your inbox for the link.";
+  if (/already registered|already been registered/i.test(message)) return "An account with this email already exists. Try signing in.";
+  if (/after \d+ seconds?/i.test(message)) return "Please wait a moment before requesting another code.";
+  if (/rate limit|too many/i.test(message)) return "Our email sending limit was reached. Try again in a few minutes, or sign in with Google or a password.";
+  if (/token has expired|invalid.*(token|otp)|otp.*(expired|invalid)/i.test(message)) return "That code is invalid or has expired. Request a new one.";
+  return message;
+}
+
 function Login() {
   const navigate = useNavigate();
+  const { session, loading: authLoading } = useAuth();
   const [signup, setSignup] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [method, setMethod] = useState<"password" | "otp">("password");
+  const [otpSent, setOtpSent] = useState(false);
+  const [code, setCode] = useState("");
+  const [cooldown, setCooldown] = useState(0);
+
+  // Supabase allows one OTP email per 60 seconds, so count down before resend.
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = setTimeout(() => setCooldown(c => c - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [cooldown]);
+
+  const reset = () => { setError(""); setNotice(""); };
+
+  const errors = {
+    email: validateEmail(email),
+    password: validatePassword(password, signup),
+    confirm: signup && confirm !== password ? "Passwords do not match." : "",
+    code: code.length < 6 ? "Enter the code from your email (at least 6 digits)." : "",
+  };
+  const touch = (...names: string[]) => setTouched(t => ({ ...t, ...Object.fromEntries(names.map(n => [n, true])) }));
+  const show = (name: keyof typeof errors) => (touched[name] ? errors[name] : "");
+  const blur = (name: string) => () => touch(name);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    setError("");
+    reset();
+    touch("email", "password", "confirm");
+    if (errors.email || errors.password || errors.confirm) return;
     setBusy(true);
-    const result = signup
-      ? await supabase.auth.signUp({ email, password })
-      : await supabase.auth.signInWithPassword({ email, password });
-    setBusy(false);
-    if (result.error) return setError(result.error.message);
-    if (signup && !result.data.session) setError("Check your email to confirm your account.");
-    else navigate("/generator");
+    try {
+      const cleanEmail = email.trim().toLowerCase();
+      const result = signup
+        ? await supabase.auth.signUp({ email: cleanEmail, password })
+        : await supabase.auth.signInWithPassword({ email: cleanEmail, password });
+      if (result.error) return setError(friendlyAuthError(result.error.message));
+      if (signup && !result.data.session) setNotice("Check your email to confirm your account, then sign in.");
+      else navigate("/generator");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const sendOtp = async (event?: FormEvent) => {
+    event?.preventDefault();
+    if (cooldown > 0) return;
+    reset();
+    touch("email");
+    if (errors.email) return;
+    setBusy(true);
+    try {
+      const cleanEmail = email.trim().toLowerCase();
+      const { error: otpError } = await supabase.auth.signInWithOtp({
+        email: cleanEmail,
+        options: { shouldCreateUser: true },
+      });
+      if (otpError) {
+        // "For security purposes, you can only request this after N seconds."
+        const wait = otpError.message.match(/after (\d+) seconds?/i);
+        const limited = otpError.status === 429 || /rate.?limit|too many/i.test(`${otpError.code ?? ""} ${otpError.message}`);
+        if (wait) setCooldown(Number(wait[1]));
+        else if (limited) setCooldown(60);
+        return setError(friendlyAuthError(otpError.message));
+      }
+      setCooldown(60);
+      setOtpSent(true);
+      setNotice(`We sent a code to ${cleanEmail}.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not send the code. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const verifyOtp = async (event: FormEvent) => {
+    event.preventDefault();
+    reset();
+    touch("code");
+    if (errors.code) return;
+    setBusy(true);
+    try {
+      const { error: verifyError } = await supabase.auth.verifyOtp({ email: email.trim().toLowerCase(), token: code, type: "email" });
+      if (verifyError) return setError(friendlyAuthError(verifyError.message));
+      navigate("/generator");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not verify the code. Please try again.");
+    } finally {
+      setBusy(false);
+    }
   };
 
   const google = async () => {
-    await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo: `${window.location.origin}/generator` },
-    });
+    reset();
+    setBusy(true);
+    try {
+      const { error: oauthError } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: `${window.location.origin}/generator` },
+      });
+      if (oauthError) { setError(oauthError.message); setBusy(false); }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Google sign-in failed. Please try again.");
+      setBusy(false);
+    }
   };
+
+  const switchMethod = (next: "password" | "otp") => {
+    setMethod(next); setOtpSent(false); setCode(""); setTouched({}); reset();
+  };
+
+  // Already signed in (including a returning Google redirect): skip the login page.
+  if (session) return <Navigate to="/generator" replace />;
+  if (authLoading) return <div className="page-loader"><LoaderCircle className="spin" /> Loading Backlink Generator…</div>;
 
   return (
     <div className="auth-page">
+      <aside className="auth-visual" aria-hidden="true">
+        <div className="auth-visual-glow" />
+        <div className="auth-orbit">
+          <span className="auth-node n1"><Link2 size={18} /></span>
+          <span className="auth-node n2"><Globe size={18} /></span>
+          <span className="auth-node n3"><Activity size={18} /></span>
+          <span className="auth-node n4"><Sparkles size={18} /></span>
+          <span className="auth-core"><Link2 size={34} /></span>
+        </div>
+        <div className="auth-visual-copy">
+          <h2>Every link, discovered.</h2>
+          <p>Generate public discovery backlinks and watch them go live in real time.</p>
+        </div>
+      </aside>
+      <div className="auth-panel">
       <div className="auth-brand"><Logo /><ThemeButton /></div>
       <div className="auth-card">
-        <span className="auth-icon"><Link2 /></span>
         <h1>{signup ? "Create your account" : "Welcome back"}</h1>
         <p>{signup ? "Start generating discovery links in minutes." : "Sign in to continue to your generator."}</p>
-        <Button variant="secondary" className="full google-button" onClick={google}>
-          <span className="google-g">G</span> Continue with Google
+        <Button type="button" variant="secondary" className="full google-button" onClick={google} disabled={busy}>
+          <GoogleLogo /> Continue with Google
         </Button>
         <div className="divider"><span>or continue with email</span></div>
-        <form onSubmit={submit}>
-          <label>Email address<input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@company.com" required /></label>
-          <label>Password<input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="At least 6 characters" minLength={6} required /></label>
-          {error && <div className="form-message">{error}</div>}
-          <Button className="full" disabled={busy}>{busy && <LoaderCircle className="spin" />} {signup ? "Create account" : "Sign in"} <ArrowRight size={17} /></Button>
-        </form>
-        <p className="auth-switch">{signup ? "Already have an account?" : "New to Backlink Generator?"} <button onClick={() => { setSignup(!signup); setError(""); }}>{signup ? "Sign in" : "Create one"}</button></p>
+        {method === "password" ? (
+          <form onSubmit={submit} noValidate>
+            <label>Email address<input type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} onBlur={blur("email")} aria-invalid={!!show("email")} placeholder="you@company.com" />{show("email") && <span className="field-error">{show("email")}</span>}</label>
+            <label>Password<input type="password" autoComplete={signup ? "new-password" : "current-password"} value={password} onChange={e => setPassword(e.target.value)} onBlur={blur("password")} aria-invalid={!!show("password")} placeholder={signup ? "8+ characters, letters and numbers" : "Your password"} />{show("password") && <span className="field-error">{show("password")}</span>}</label>
+            {signup && <label>Confirm password<input type="password" autoComplete="new-password" value={confirm} onChange={e => setConfirm(e.target.value)} onBlur={blur("confirm")} aria-invalid={!!show("confirm")} placeholder="Re-enter your password" />{show("confirm") && <span className="field-error">{show("confirm")}</span>}</label>}
+            {error && <div className="form-message">{error}</div>}
+            {notice && <div className="form-message">{notice}</div>}
+            <Button className="full" disabled={busy}>{busy && <LoaderCircle className="spin" />} {signup ? "Create account" : "Sign in"} <ArrowRight size={17} /></Button>
+          </form>
+        ) : !otpSent ? (
+          <form onSubmit={sendOtp} noValidate>
+            <label>Email address<input type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} onBlur={blur("email")} aria-invalid={!!show("email")} placeholder="you@company.com" />{show("email") && <span className="field-error">{show("email")}</span>}</label>
+            {error && <div className="form-message">{error}</div>}
+            <Button className="full" disabled={busy || cooldown > 0}>{busy && <LoaderCircle className="spin" />} {cooldown > 0 ? `Try again in ${cooldown}s` : "Email me a code"} <ArrowRight size={17} /></Button>
+          </form>
+        ) : (
+          <form onSubmit={verifyOtp} noValidate>
+            <label>Verification code<input inputMode="numeric" autoComplete="one-time-code" value={code} onChange={e => setCode(e.target.value.replace(/\D/g, "").slice(0, 8))} onBlur={blur("code")} aria-invalid={!!show("code")} placeholder="Enter the code from your email" />{show("code") && <span className="field-error">{show("code")}</span>}</label>
+            {error && <div className="form-message">{error}</div>}
+            {notice && <div className="form-message">{notice}</div>}
+            <Button className="full" disabled={busy}>{busy && <LoaderCircle className="spin" />} Verify and sign in <ArrowRight size={17} /></Button>
+            <p className="auth-switch"><button type="button" disabled={busy || cooldown > 0} onClick={() => sendOtp()}>{cooldown > 0 ? `Resend code in ${cooldown}s` : "Resend code"}</button></p>
+          </form>
+        )}
+        <p className="auth-switch">
+          <button type="button" onClick={() => switchMethod(method === "password" ? "otp" : "password")}>
+            {method === "password" ? "Sign in with a one-time code instead" : "Use a password instead"}
+          </button>
+        </p>
+        {method === "password" && (
+          <p className="auth-switch">{signup ? "Already have an account?" : "New to Backlink Generator?"} <button type="button" onClick={() => { setSignup(!signup); setTouched({}); setConfirm(""); reset(); }}>{signup ? "Sign in" : "Create one"}</button></p>
+        )}
         <small>By continuing, you agree to our Terms and Privacy Policy.</small>
+      </div>
       </div>
     </div>
   );
@@ -1036,23 +1273,132 @@ function RequireAuth({ children, pro = false }: { children: ReactNode; pro?: boo
   return children;
 }
 
+type RazorpayResponse = { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string };
+type RazorpayInstance = { open: () => void; on: (event: string, handler: (response: { error?: { description?: string } }) => void) => void };
+declare global { interface Window { Razorpay?: new (options: Record<string, unknown>) => RazorpayInstance } }
+
+function loadRazorpayScript() {
+  return new Promise<void>((resolve, reject) => {
+    if (window.Razorpay) return resolve();
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.onload = () => resolve();
+    script.onerror = () => reject(new Error("Could not load the payment window. Check your connection and try again."));
+    document.body.appendChild(script);
+  });
+}
+
+// Opens Razorpay checkout as a popup on this page. Resolves "paid" after the server
+// has verified the payment, or "dismissed" if the buyer closed the popup.
+async function payWithRazorpay(period: "monthly" | "yearly"): Promise<"paid" | "dismissed"> {
+  const [order] = await Promise.all([
+    api<{ orderId: string; keyId: string; amount: number; currency: string; description: string; email: string }>("/create-checkout", { method: "POST", body: JSON.stringify({ period }) }),
+    loadRazorpayScript(),
+  ]);
+  return new Promise((resolve, reject) => {
+    const checkout = new window.Razorpay!({
+      key: order.keyId,
+      order_id: order.orderId,
+      amount: order.amount,
+      currency: order.currency,
+      name: "Backlink Generator",
+      description: order.description,
+      prefill: { email: order.email },
+      theme: { color: "#6047f5" },
+      handler: async (response: RazorpayResponse) => {
+        try {
+          await api("/razorpay/verify", { method: "POST", body: JSON.stringify(response) });
+          resolve("paid");
+        } catch (cause) { reject(cause); }
+      },
+      modal: { ondismiss: () => resolve("dismissed") },
+    });
+    checkout.on("payment.failed", response => reject(new Error(response.error?.description || "The payment failed. You have not been charged.")));
+    checkout.open();
+  });
+}
+
+// Lets any button inside the dashboard open the upgrade popup.
+const UpgradeContext = createContext<() => void>(() => undefined);
+const useUpgrade = () => useContext(UpgradeContext);
+
+function UpgradeModal({ onClose }: { onClose: () => void }) {
+  const { session, profile } = useAuth();
+  const navigate = useNavigate();
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
+  const isPro = profile?.plan === "pro";
+
+  const checkout = async (period: "monthly" | "yearly") => {
+    if (!session) { onClose(); return navigate("/login"); }
+    setBusy(period); setError("");
+    try {
+      if ((await payWithRazorpay(period)) === "paid") {
+        window.location.assign("/account?payment=success");
+        return;
+      }
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Checkout unavailable. Please try again.");
+    }
+    setBusy("");
+  };
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  const options = [
+    { period: "monthly" as const, name: "Pro Monthly", price: PRICE_MONTHLY, suffix: "/ 30 days", note: "One-time payment, no auto-renewal" },
+    { period: "yearly" as const, name: "Pro Yearly", price: PRICE_YEARLY, suffix: "/ 365 days", note: `Best value, save ₹${YEARLY_SAVING}`, best: true },
+  ];
+
+  return (
+    <div className="modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
+      <section className="completion-modal upgrade-modal" role="dialog" aria-modal="true" aria-labelledby="upgrade-title">
+        <Button variant="ghost" className="modal-close" onClick={onClose} aria-label="Close"><X /></Button>
+        <span className="completion-icon"><Crown /></span>
+        <h2 id="upgrade-title">{isPro ? "Extend your Pro access" : "Upgrade to Pro"}</h2>
+        <p>500+ link sources, YouTube mode, unlimited runs and run history.{isPro && profile?.pro_until ? ` Your Pro runs until ${new Date(profile.pro_until).toLocaleDateString()}; new time is added on top.` : ""}</p>
+        <div className="upgrade-options">
+          {options.map(option => (
+            <button key={option.period} type="button" className={option.best ? "upgrade-option best" : "upgrade-option"} onClick={() => checkout(option.period)} disabled={!!busy}>
+              {option.best && <em>BEST VALUE</em>}
+              <strong>{option.name}</strong>
+              <span className="upgrade-price">₹{option.price} <small>{option.suffix}</small></span>
+              <small>{option.note}</small>
+              {busy === option.period && <LoaderCircle className="spin upgrade-spin" />}
+            </button>
+          ))}
+        </div>
+        {error && <div className="form-message">{error}</div>}
+        <small>Secure payment via Razorpay · 7-day refund on your first Pro payment.</small>
+      </section>
+    </div>
+  );
+}
+
 function AppShell({ children }: { children: ReactNode }) {
   const { profile } = useAuth();
   const [open, setOpen] = useState(false);
+  const [upgradeOpen, setUpgradeOpen] = useState(false);
   const location = useLocation();
   useEffect(() => setOpen(false), [location.pathname]);
+  const openUpgrade = () => { setOpen(false); setUpgradeOpen(true); };
   return (
+    <UpgradeContext.Provider value={openUpgrade}>
     <div className="app-shell">
       <aside className={open ? "sidebar open" : "sidebar"}>
         <div className="sidebar-head"><Logo /><Button variant="ghost" className="sidebar-close" onClick={() => setOpen(false)}><X /></Button></div>
         <nav>
           <NavLink to="/generator"><LayoutDashboard /> Generator</NavLink>
           <NavLink to="/history"><HistoryIcon /> History {profile?.plan !== "pro" && <LockKeyhole size={14} />}</NavLink>
-          <NavLink to="/pricing"><Crown /> Upgrade to Pro</NavLink>
+          <a href="#upgrade" onClick={event => { event.preventDefault(); openUpgrade(); }}><Crown /> {profile?.plan === "pro" ? "Extend Pro" : "Upgrade to Pro"}</a>
           <NavLink to="/account"><UserRound /> Account</NavLink>        </nav>
         <div className="sidebar-upgrade">
           <span><Sparkles size={17} /></span><strong>Unlock every link</strong><p>500+ links, YouTube mode and unlimited runs.</p>
-          <Link className="button button-gold full" to="/pricing">Upgrade to Pro</Link>
+          <Button type="button" variant="gold" className="full" onClick={openUpgrade}>{profile?.plan === "pro" ? "Extend Pro" : "Upgrade to Pro"}</Button>
         </div>
         <div className="sidebar-profile"><span>{profile?.email?.[0]?.toUpperCase()}</span><div><strong>{profile?.email}</strong><Badge plan={profile?.plan ?? "free"} /></div></div>
       </aside>
@@ -1060,12 +1406,14 @@ function AppShell({ children }: { children: ReactNode }) {
         <header className="app-header">
           <Button variant="ghost" className="menu-button app-menu" onClick={() => setOpen(true)}><Menu /></Button>
           <div><strong>{pageTitle(location.pathname)}</strong><span>Turn public lookup pages into discovery signals</span></div>
-          <div><ThemeButton /><Badge plan={profile?.plan ?? "free"} /></div>
+          <div><ThemeButton />{profile?.plan !== "pro" && <Button type="button" variant="gold" className="header-upgrade" onClick={openUpgrade}><Crown size={15} /> Upgrade</Button>}<Badge plan={profile?.plan ?? "free"} /></div>
         </header>
         <main className="app-content">{children}</main>
       </div>
       {open && <button className="sidebar-scrim" onClick={() => setOpen(false)} aria-label="Close sidebar" />}
+      {upgradeOpen && <UpgradeModal onClose={() => setUpgradeOpen(false)} />}
     </div>
+    </UpgradeContext.Provider>
   );
 }
 
@@ -1281,6 +1629,7 @@ function downloadResults(results: Result[], kind: "csv" | "txt") {
 }
 
 function CompletionModal({ results }: { results: Result[] }) {
+  const openUpgrade = useUpgrade();
   const [open, setOpen] = useState(true);
   if (!open) return null;
   return (
@@ -1292,7 +1641,7 @@ function CompletionModal({ results }: { results: Result[] }) {
         <h2 id="completion-title">100 free backlinks created successfully!</h2>
         <p>Want 440+ more backlinks, YouTube video rank boosts, and 3× faster speed?</p>
         <div className="completion-summary"><span><CheckCircle2 /> 100 links sent</span><span><Clock3 /> Report ready</span></div>
-        <Link className="button button-gold button-large full" to="/pricing">Upgrade to Pro (₹{PRICE_MONTHLY}/mo) <Crown /></Link>
+        <Button type="button" variant="gold" className="button-large full" onClick={() => { setOpen(false); openUpgrade(); }}>Upgrade to Pro (₹{PRICE_MONTHLY}/mo) <Crown /></Button>
         <Button variant="secondary" className="full" onClick={() => downloadResults(results, "csv")}><Download /> Download free 100 CSV report</Button>
         <small>7-day refund policy on your first Pro payment.</small>
       </section>
@@ -1336,10 +1685,9 @@ function Pricing() {
     if (!session) return navigate("/login");
     setBusy(period); setError("");
     try {
-      const { url } = await api<{ url: string }>("/create-checkout", { method: "POST", body: JSON.stringify({ period }) });
-      window.location.href = url;
+      if ((await payWithRazorpay(period as "monthly" | "yearly")) === "paid") { window.location.assign("/account?payment=success"); return; }
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Checkout unavailable."); }
-    finally { setBusy(""); }
+    setBusy("");
   };
   return (
     <div className="pricing-page">
@@ -1364,13 +1712,43 @@ function HistoryPage() {
   );
 }
 
+type Purchase = { id: string; period: string; amount: number; currency: string; razorpay_payment_id: string | null; paid_at: string | null; created_at: string };
+
+function PurchaseHistory({ reloadKey }: { reloadKey: number }) {
+  const [purchases, setPurchases] = useState<Purchase[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    setFailed(false);
+    api<{ payments: Purchase[] }>("/payments").then(data => setPurchases(data.payments)).catch(() => { setFailed(true); setPurchases([]); });
+  }, [reloadKey]);
+  const money = (p: Purchase) => new Intl.NumberFormat("en-IN", { style: "currency", currency: p.currency }).format(p.amount / 100);
+  return (
+    <section className="panel account-section purchase-section">
+      <div><h2>Purchase history</h2><p>Your Pro payments and receipts.</p></div>
+      <div className="purchase-list">
+        {purchases === null && <div className="empty-state"><LoaderCircle className="spin" /> Loading purchases…</div>}
+        {failed && <div className="form-message">Could not load your purchases. Please refresh.</div>}
+        {purchases && !failed && !purchases.length && <p className="purchase-empty">No purchases yet. When you upgrade to Pro, your receipts will show up here.</p>}
+        {purchases?.map(p => (
+          <div className="purchase-row" key={p.id}>
+            <div><strong>Pro {p.period === "yearly" ? "Yearly" : "Monthly"}</strong><small>{new Date(p.paid_at ?? p.created_at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}{p.razorpay_payment_id ? ` · ${p.razorpay_payment_id}` : ""}</small></div>
+            <div><strong>{money(p)}</strong><span className="purchase-paid">Paid</span></div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 function Account() {
   const { profile, refresh } = useAuth();
   const navigate = useNavigate();
+  const openUpgrade = useUpgrade();
   const [message, setMessage] = useState("");
+  const [purchaseKey, setPurchaseKey] = useState(0);
   useEffect(() => {
     const payment = new URLSearchParams(window.location.search).get("payment");
-    if (payment === "success") { setMessage("Payment received. Welcome to Backlink Generator Pro!"); refresh(); }
+    if (payment === "success") { setMessage("Payment received. Welcome to Backlink Generator Pro!"); refresh(); setPurchaseKey(k => k + 1); }
     if (payment === "failed") setMessage("The payment was not completed. You have not been charged for Pro.");
     if (payment) window.history.replaceState(null, "", "/account");
   }, []);
@@ -1379,8 +1757,9 @@ function Account() {
     <div className="dashboard-stack"><div className="dashboard-intro"><div><h1>Account settings</h1><p>Manage your profile, plan, and account security.</p></div></div>
       {message && <div className="inline-error"><CircleHelp /> {message}</div>}
       <section className="panel account-section"><div><h2>Profile</h2><p>Your sign-in details.</p></div><div className="account-fields"><label>Email address<input value={profile?.email ?? ""} disabled /></label><Button variant="secondary" onClick={signOut}><LogOut /> Sign out</Button></div></section>
-      <section className="panel account-section"><div><h2>Subscription</h2><p>Manage billing and your current plan.</p></div><div className="subscription-box"><div><Badge plan={profile?.plan ?? "free"} /><strong>{profile?.plan === "pro" ? "Backlink Generator Pro" : "Backlink Generator Free"}</strong><span>{profile?.plan === "pro" && profile.pro_until ? `Pro until ${new Date(profile.pro_until).toLocaleDateString()}` : "Upgrade any time"}</span></div>{profile?.plan === "pro" ? <Link className="button button-secondary" to="/pricing">Extend Pro</Link> : <Link className="button button-gold" to="/pricing">Upgrade to Pro</Link>}</div></section>
+      <section className="panel account-section"><div><h2>Subscription</h2><p>Manage billing and your current plan.</p></div><div className="subscription-box"><div><Badge plan={profile?.plan ?? "free"} /><strong>{profile?.plan === "pro" ? "Backlink Generator Pro" : "Backlink Generator Free"}</strong><span>{profile?.plan === "pro" && profile.pro_until ? `Pro until ${new Date(profile.pro_until).toLocaleDateString()}` : "Upgrade any time"}</span></div>{profile?.plan === "pro" ? <Button type="button" variant="secondary" onClick={openUpgrade}>Extend Pro</Button> : <Button type="button" variant="gold" onClick={openUpgrade}>Upgrade to Pro</Button>}</div></section>
       <section className="panel account-section danger-zone"><div><h2>Delete account</h2><p>Permanently delete your account and run history.</p></div><Button variant="danger" onClick={() => setMessage("Please contact support to verify account deletion.")}><Trash2 /> Delete account</Button></section>
+      <PurchaseHistory reloadKey={purchaseKey} />
     </div>
   );
 }

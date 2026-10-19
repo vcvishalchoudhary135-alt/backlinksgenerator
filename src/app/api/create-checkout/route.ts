@@ -1,8 +1,10 @@
 import { randomUUID } from "node:crypto";
-import { createPaymentLink, planPrice } from "../../../lib/server/razorpay";
+import { createOrder, planPrice } from "../../../lib/server/razorpay";
 import type { Period } from "../../../lib/server/razorpay";
 import { db, fail, HttpError, requireUser } from "../../../lib/server/supabase-admin";
 
+// Creates a Razorpay order for the checkout popup. The amount always comes from the
+// server-side price list, never from the browser.
 export async function POST(request: Request) {
   try {
     const user = await requireUser(request);
@@ -10,33 +12,30 @@ export async function POST(request: Request) {
     if (body.period !== "monthly" && body.period !== "yearly") throw new HttpError(400, "Choose a monthly or yearly plan.");
     const period = body.period as Period;
     const { amount, currency } = planPrice(period);
-    const origin = process.env.APP_URL || new URL(request.url).origin;
-    const referenceId = randomUUID().replace(/-/g, "");
+    const description = `Backlink Generator Pro ${period === "monthly" ? "Monthly (30 days)" : "Yearly (365 days)"}`;
 
-    let link;
+    let order;
     try {
-      link = await createPaymentLink({
+      order = await createOrder({
         amount,
         currency,
-        referenceId,
-        description: `Backlink Generator Pro ${period === "monthly" ? "Monthly (30 days)" : "Yearly (365 days)"}`,
-        email: user.email ?? "",
-        callbackUrl: `${origin}/api/razorpay/callback`,
+        receipt: randomUUID().replace(/-/g, "").slice(0, 40),
         notes: { user_id: user.id, period },
       });
     } catch (cause) {
       throw new HttpError(502, cause instanceof Error ? cause.message : "Checkout unavailable.");
     }
 
+    // The order id goes in razorpay_link_id, which holds whichever Razorpay id identifies the payment.
     const { error } = await db().from("lp_payments").insert({
       user_id: user.id,
-      razorpay_link_id: link.id,
+      razorpay_link_id: order.orderId,
       period,
       amount,
       currency,
     });
     if (error) throw error;
-    return Response.json({ url: link.short_url });
+    return Response.json({ orderId: order.orderId, keyId: order.keyId, amount, currency, description, email: user.email ?? "" });
   } catch (cause) {
     return fail(cause);
   }

@@ -218,6 +218,12 @@ Search Console shows a sample of the links Google has processed, and it can take
 
 ### Can I check a competitor's backlinks for free?
 Yes, with limits. The Ahrefs Free Backlink Checker, Moz Link Explorer, Semrush's free account, Ubersuggest and Bing Webmaster Tools all allow some competitor lookups.
+
+## Related reading
+
+- [Best free SEO tools](/blog/best-free-seo-tools)
+- [Best website indexing tools](/blog/best-website-indexing-tools)
+- [How to check backlinks for free](/blog/how-to-check-backlinks-free)
 `,
   },
   {
@@ -246,7 +252,7 @@ This guide picks the tools that matter most for that goal, grouped by job, with 
 | Keyword ideas | Google Keyword Planner, Google Trends | Free |
 | Second search engine | Bing Webmaster Tools and Bing Places | Free |
 | Technical check | Screaming Frog SEO Spider | Free version up to 500 URLs |
-| Discovery backlinks | Backlink Generator | Free plan, Pro from ₹99 |
+| Discovery backlinks | Backlink Generator | Free plan, Pro from ₹199 |
 | Competitor research | Ahrefs, Semrush, Moz | Paid, with limited free options |
 
 ## 1. Google Business Profile: the most important free tool
@@ -281,7 +287,7 @@ The free version crawls up to 500 URLs, which covers almost every small business
 
 A new business website usually has zero links pointing to it, so search engines have few paths to find it. [Backlink Generator](/generator) submits your URL to public lookup pages (site statistics, WHOIS, SEO analysis and archives) that then mention your domain. The free plan gives 100 backlinks per run and 3 runs a day without signup, with a live panel showing every link and a CSV or TXT export.
 
-Pro costs ₹99 for 30 days or ₹999 for 365 days as a one-time payment with no auto-renewal, and adds 500+ sources, unlimited runs, run history and faster speed. See [pricing](/pricing) for details.
+Pro costs ₹199 for 30 days or ₹1,499 for 365 days as a one-time payment with no auto-renewal, and adds 500+ sources, unlimited runs, run history and faster speed. See [pricing](/pricing) for details.
 
 Be realistic: these are mostly nofollow discovery mentions. They help a new site get found; they do not guarantee rankings. Real local authority comes from citations, reviews and links from local partners, which our guide to [local citations in India](/blog/local-citations-india) explains.
 
@@ -379,7 +385,7 @@ Thumbnails drive click-through rate, and click-through rate decides how many peo
 
 When you publish a video you also want it discovered outside YouTube. [Backlink Generator's YouTube mode](/youtube-backlink-generator) submits your watch or youtu.be link to public lookup pages so they mention the video URL. Every link loads visibly in a live panel, you can pause or stop at any time, and you can export the full list as CSV or TXT.
 
-YouTube mode is part of Pro, which costs ₹99 for 30 days or ₹999 for 365 days as a one-time payment, with no auto-renewal. These links are discovery mentions, mostly nofollow. They do not guarantee views or rankings; watch time and click-through rate matter far more. Our article on [whether YouTube backlinks work](/blog/do-youtube-backlinks-work) explains the evidence honestly.
+YouTube mode is part of Pro, which costs ₹199 for 30 days or ₹1,499 for 365 days as a one-time payment, with no auto-renewal. These links are discovery mentions, mostly nofollow. They do not guarantee views or rankings; watch time and click-through rate matter far more. Our article on [whether YouTube backlinks work](/blog/do-youtube-backlinks-work) explains the evidence honestly.
 
 **Best for:** adding a discovery step to your publishing checklist.
 
@@ -406,11 +412,16 @@ Both are reputable and overlap heavily. vidIQ is often preferred for research an
 
 ### Do tags still matter on YouTube?
 YouTube says tags play a minimal role in discovery and are mainly useful for common misspellings. Titles, thumbnails, descriptions and viewer satisfaction matter far more.
+
+## Related reading
+
+- [Top 3 YouTube backlink generators](/blog/best-youtube-backlink-generators)
+- [YouTube video SEO guide](/blog/youtube-video-seo-guide)
 `,
   },
   {
     slug: "backlink-generator-vs-manual-link-building",
-    title: "Backlink Generator vs Manual Link Building: Which Should You Use?",
+    title: "Backlink Generator vs Manual Link Building: Which to Use?",
     description: "Backlink generator or manual link building? We compare speed, link quality, cost and risk, and show how to combine both for a new website without wasting time.",
     category: "Comparison",
     published: "2026-10-13",
@@ -485,6 +496,12 @@ Tools that submit your URL to public statistics, WHOIS and analysis pages are lo
 
 ### How many manual links does a small site need?
 There is no fixed number. It depends on your competitors. Our guide on [how many backlinks you need to rank](/blog/how-many-backlinks-to-rank) shows how to estimate it.
+
+## Related reading
+
+- [What are discovery backlinks?](/blog/what-are-discovery-backlinks)
+- [How to use a free backlink generator safely](/blog/how-to-use-a-backlink-generator)
+- [Free vs paid backlinks](/blog/free-vs-paid-backlinks)
 `,
   },
   {
@@ -544,7 +561,7 @@ Read [free backlink strategies](/blog/free-backlink-strategies) for step-by-step
 
 [Backlink Generator](/generator) is free to start: 100 backlinks per run, 3 runs per day, no signup. It submits your URL to public pages such as site statistics, WHOIS, SEO analysis and archives, which then mention your domain. These pages exist for nearly every domain, so this is not a link scheme. Most of the links are nofollow, and their job is discovery, not authority. They do not guarantee rankings.
 
-The Pro plan is a payment for software features (more sources, YouTube mode, unlimited runs, run history), not for links that pass ranking credit. It costs ₹99 for 30 days or ₹999 for 365 days, one-time, with no auto-renewal.
+The Pro plan is a payment for software features (more sources, YouTube mode, unlimited runs, run history), not for links that pass ranking credit. It costs ₹199 for 30 days or ₹1,499 for 365 days, one-time, with no auto-renewal.
 
 ## A safe link building budget
 
@@ -714,7 +731,7 @@ Before the alternatives, credit where it is due. The SmallSEOTools Backlink Make
 - **Pause, resume or stop** at any moment, choose slow or normal speed, and shuffle the order.
 - **Tranco popularity rank** shown for each linking domain, so you can see which links come from well-known sites.
 - **CSV and TXT export** or copy all links in one click, useful for client reports.
-- **Pro for heavier use:** 500+ sources, [YouTube backlinks](/youtube-backlink-generator) for watch and youtu.be links, unlimited runs, run history and fast speed. It costs ₹99 for 30 days or ₹999 for 365 days, one-time, with no auto-renewal and a 7-day refund on your first payment.
+- **Pro for heavier use:** 500+ sources, [YouTube backlinks](/youtube-backlink-generator) for watch and youtu.be links, unlimited runs, run history and fast speed. It costs ₹199 for 30 days or ₹1,499 for 365 days, one-time, with no auto-renewal and a 7-day refund on your first payment.
 
 As with any generator, most links are nofollow discovery mentions. They help crawlers find a new domain or page; they do not guarantee rankings.
 

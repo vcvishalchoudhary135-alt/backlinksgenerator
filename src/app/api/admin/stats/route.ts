@@ -1,4 +1,5 @@
 import { db, fail, requireAdmin, selectAll } from "../../../../lib/server/supabase-admin";
+import { paymentMode } from "../../../../lib/server/razorpay";
 
 type RunRow = { user_id: string; links_total: number; links_success: number; target_url: string; created_at: string };
 type UsageRow = { user_id: string | null; plan: string; links: number; target_host: string | null; created_at: string };
@@ -121,6 +122,7 @@ export async function GET(request: Request) {
     return Response.json({
       days,
       currency,
+      paymentMode: paymentMode(),
       usageTracked: usage !== null,
       kpis: {
         totalUsers: users.length,

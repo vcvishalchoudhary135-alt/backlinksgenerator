@@ -29,6 +29,7 @@ import { BarList, ColumnChart, compact, shortDate } from "./charts";
 type Stats = {
   days: number;
   currency: string;
+  paymentMode: "live" | "test" | "unconfigured";
   usageTracked: boolean;
   kpis: {
     totalUsers: number; newUsers: number; proUsers: number; freeUsers: number; activeUsers: number;
@@ -97,6 +98,7 @@ export default function AdminDashboard() {
           {TABS.map(name => <button key={name} role="tab" aria-selected={tab === name} className={tab === name ? "active" : ""} onClick={() => setTab(name)}>{name}</button>)}
         </nav>
         <div className="ad-header-actions">
+          {stats && <PaymentModeBadge mode={stats.paymentMode} />}
           <ThemeToggle />
           <NextLink className="button button-ghost" href="/"><ArrowLeft /> View site</NextLink>
           <button className="button button-secondary" onClick={signOut}><LogOut /> Sign out</button>
@@ -187,6 +189,17 @@ function Overview({ stats }: { stats: Stats }) {
       </ChartCard>
     </>
   );
+}
+
+const MODE_LABELS = {
+  live: ["Payments: LIVE", "Razorpay is in live mode. Real money is being charged."],
+  test: ["Payments: TEST", "Razorpay is in test mode. No real money is charged."],
+  unconfigured: ["Payments: not set up", "Razorpay keys are missing or not recognised, so checkout will fail."],
+} as const;
+
+function PaymentModeBadge({ mode }: { mode: Stats["paymentMode"] }) {
+  const [label, hint] = MODE_LABELS[mode];
+  return <span className={`ad-mode ad-mode-${mode}`} title={hint}><i />{label}</span>;
 }
 
 function ChartCard({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {

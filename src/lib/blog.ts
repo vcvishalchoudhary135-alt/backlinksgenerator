@@ -50,7 +50,7 @@ We compared five popular free tools on the things that actually matter when you 
 - **Quality signal on every link.** Each result shows the Tranco popularity rank of the linking domain, so you can see at a glance which links come from well-known sites.
 - **Exports you can keep.** Download a CSV or TXT report, or copy all links in one click.
 - **Honest about results.** Most links are nofollow mentions on public lookup pages. They help discovery; they do not guarantee rankings, and we say so plainly.
-- **Affordable Pro plan for India.** Pro costs ₹99 for 30 days or ₹999 for 365 days (one-time payment, no auto-renewal) and unlocks 500+ sources, [YouTube backlinks](/youtube-backlink-generator), unlimited runs, run history and faster speed. There is a 7-day refund policy on your first payment.
+- **Affordable Pro plan for India.** Pro costs ₹199 for 30 days or ₹1,499 for 365 days (one-time payment, no auto-renewal) and unlocks 500+ sources, [YouTube backlinks](/youtube-backlink-generator), unlimited runs, run history and faster speed. There is a 7-day refund policy on your first payment.
 
 **Best for:** new websites, bloggers, small businesses and agencies who want fast, transparent discovery links with a report they can share.
 
@@ -107,6 +107,12 @@ Not on its own. Discovery backlinks mainly help crawlers find your pages. Rankin
 
 ### How often should I run a backlink generator?
 After launching a new site, after a redesign or URL change, or when you publish an important page. Running it every day adds little value.
+
+## Related reading
+
+- [SmallSEOTools backlink maker alternatives](/blog/smallseotools-backlink-maker-alternatives)
+- [What are discovery backlinks?](/blog/what-are-discovery-backlinks)
+- [Backlink generator vs manual link building](/blog/backlink-generator-vs-manual-link-building)
 `,
   },
   {
@@ -128,7 +134,7 @@ We compared three YouTube backlink generators on what they produce, what they co
 
 | Tool | Price | Signup | What you get | Live view | Export |
 |---|---|---|---|---|---|
-| Backlink Generator (YouTube mode) | Pro, ₹99 for 30 days | Yes, Pro account | Video ID submitted across the full Pro library | Yes | CSV and TXT, plus run history |
+| Backlink Generator (YouTube mode) | Pro, ₹199 for 30 days | Yes, Pro account | Video ID submitted across the full Pro library | Yes | CSV and TXT, plus run history |
 | Lenostube YouTube Backlink Generator | Free | No | Backlinks and embeds for your video, copyable list | Not stated | Copy list |
 | SmallSEOTools YouTube Backlink Generator | Free | Not stated | Automated backlinks for a video URL | Not stated | Not stated |
 
@@ -142,7 +148,7 @@ We compared three YouTube backlink generators on what they produce, what they co
 - **You watch every link load.** Each destination appears in a live panel with pause, resume and stop controls.
 - **Fast Pro speed.** Runs move at 0.8 seconds per link.
 - **Reports and history.** Export CSV or TXT and find past runs in your history, which is useful for agencies reporting to clients.
-- **Same account for websites and videos.** One Pro plan covers your site and your channel: ₹99 for 30 days or ₹999 for 365 days, with a 7-day refund on the first payment.
+- **Same account for websites and videos.** One Pro plan covers your site and your channel: ₹199 for 30 days or ₹1,499 for 365 days, with a 7-day refund on the first payment.
 
 **Best for:** creators and agencies who promote videos regularly and want a record of every run.
 
@@ -164,6 +170,33 @@ SmallSEOTools includes a YouTube backlink generator designed to automate creatin
 
 YouTube ranks videos mainly on watch time, engagement, relevance and click-through rate. Generated backlinks will not change those numbers directly. What they can do is help search engines discover the video page, and occasionally send a small number of visitors. For real growth, embed your video in a relevant blog post, share it where your audience already is, and write a clear title, description and chapters.
 
+## How to choose a YouTube backlink generator
+
+Ignore the marketing and check five things before you paste a video link into any tool:
+
+1. **What it actually submits to.** A good tool says it requests public lookup and video information pages. Be wary of any tool that will not explain where your links go.
+2. **Whether you can see the result.** A live view or a full list of what was created lets you check the work. A single "done" message tells you nothing.
+3. **Limits and cost.** Free tools often cap how often you can run. Check whether a paid plan is a one-time payment or a subscription that renews.
+4. **Reports.** If you promote videos for clients, an exportable report saves hours.
+5. **Honesty about results.** Any tool promising "rank #1 on YouTube" is selling hope. The honest claim is better discovery, nothing more.
+
+## What to do after you run one
+
+A backlink generator is one small step. A sensible routine after publishing a video:
+
+1. Run the generator once for the new video.
+2. [Embed the video in a relevant blog post](/blog/youtube-video-seo-guide) on your own site, with a short written summary.
+3. Share it where your audience already spends time. See our guide to [promoting a YouTube video for free](/blog/promote-youtube-video-free).
+4. After a week, open YouTube Studio, then Analytics, then Traffic source, and look at External. This shows whether any of your promotion sent real viewers.
+
+## What to avoid
+
+- **Services that sell views, likes, comments or subscribers.** They break YouTube's policies and can put your channel at risk.
+- **Tools that post spam comments** or create mass profile links with your video URL.
+- **Guaranteed ranking claims.** If the result cannot be promised, the promise is the red flag.
+
+For the full picture on what these links do, read [do YouTube backlinks work?](/blog/do-youtube-backlinks-work) and our list of the [best YouTube SEO tools](/blog/best-youtube-seo-tools). You can try the tool itself on the [YouTube backlink generator](/youtube-backlink-generator) page, or see the [Pro pricing](/pricing).
+
 ## FAQ
 
 ### Is a YouTube backlink generator safe for my channel?
@@ -171,6 +204,12 @@ Submitting a video URL to public lookup pages does not touch your channel or acc
 
 ### Which YouTube links are supported?
 Backlink Generator accepts youtube.com/watch?v= links and youtu.be short links.
+
+### How many YouTube backlinks do I need?
+There is no magic number. A few well-placed links, such as an embed on your own site and a share in a relevant community, usually do more than hundreds of automated mentions.
+
+### How long until I see any effect?
+Discovery links can help a video get found within days, but views depend on the video itself. Check YouTube Studio after a week or two rather than expecting an instant jump.
 `,
   },
   {
@@ -223,6 +262,36 @@ Then move on to the work that compounds: content, internal links, Google Search 
 
 [Backlink Generator](/generator) creates 100 free discovery backlinks without an account and shows every page as it loads, so you know exactly what was created. You can export the full list as CSV for your records.
 
+## What a discovery backlink looks like in practice
+
+Imagine you run a site called example-bakery.com. A website-statistics service has a page for that domain. The page shows an estimated traffic figure, the site title, the server location and a link to example-bakery.com. Nobody at the statistics service chose to write about your bakery. The page exists because the lookup was requested.
+
+That is why these links are called discovery backlinks rather than editorial links. They record that your domain exists and is reachable. They do not say your bakery is good.
+
+## How search engines treat them
+
+- **Most are nofollow.** Google treats nofollow as a hint, so these links rarely pass ranking credit. Our guide to [dofollow vs nofollow backlinks](/blog/dofollow-vs-nofollow-backlinks) explains why that is normal.
+- **They are discovery signals.** The value is in giving crawlers extra paths to your domain, not in authority.
+- **Quality varies by source.** A mention on a page that crawlers visit often is more useful than one on a page nobody visits.
+
+## Good tool or risky tool?
+
+| Sign | Good tool | Risky tool |
+|---|---|---|
+| Method | Requests public lookup pages | Posts comments, spins articles, makes fake profiles |
+| Transparency | Shows what it created | Hides the list |
+| Claims | Honest about limits | Promises rankings or "10,000 links" |
+| Volume | Tens or hundreds of public pages | Thousands of low-quality pages |
+| Account access | Needs only a URL | Asks for logins or passwords |
+
+## What to do after you run one
+
+1. Check that your site is indexable. Read the [robots.txt guide](/blog/robots-txt-guide) if you are unsure.
+2. Submit a sitemap in Search Console, covered in our [Search Console guide](/blog/google-search-console-guide).
+3. Follow the full [indexing checklist](/blog/get-website-indexed-faster) for a new site.
+4. Start earning real links. See the [types of backlinks](/blog/types-of-backlinks) and the comparison of a [backlink generator vs manual link building](/blog/backlink-generator-vs-manual-link-building).
+5. If you want to try a generator, read [how to use one safely](/blog/how-to-use-a-backlink-generator) first, or compare the [best free backlink generators](/blog/best-free-backlink-generators).
+
 ## FAQ
 
 ### Are discovery backlinks spam?
@@ -230,11 +299,17 @@ No. They are pages that exist for every domain and are generated on request. The
 
 ### Are discovery backlinks dofollow?
 Most are nofollow. Read [dofollow vs nofollow backlinks](/blog/dofollow-vs-nofollow-backlinks) to understand why that is fine for their purpose.
+
+### How many discovery backlinks do I need?
+Once is usually enough for a new site or after a big change. Repeating the same run daily adds almost nothing.
+
+### How long until Google notices them?
+It varies from a few days to a few weeks. Crawl speed depends on the site, not the tool, and no one can promise a date.
 `,
   },
   {
     slug: "dofollow-vs-nofollow-backlinks",
-    title: "Dofollow vs Nofollow Backlinks: What Actually Matters for SEO",
+    title: "Dofollow vs Nofollow Backlinks: What Matters for SEO",
     description: "Dofollow vs nofollow backlinks explained simply: how Google treats each, why nofollow links still help, and how to build a natural link profile.",
     category: "SEO Basics",
     published: "2026-10-13",
@@ -277,6 +352,42 @@ Right-click the link, choose Inspect, and look for a rel attribute on the link t
 3. Use discovery backlinks, such as those made by our [free backlink generator](/), to help new pages get found.
 4. Never buy dofollow links to manipulate rankings; it breaks Google's spam policies.
 
+## How Google treats each link attribute
+
+Google describes three rel values that tell it how a link was created:
+
+| Attribute | Meant for | How Google uses it |
+|---|---|---|
+| (none) | Normal editorial links | Can pass ranking signals |
+| rel="nofollow" | Links you do not want to vouch for | A hint, may still be used for discovery |
+| rel="sponsored" | Paid placements and affiliate links | A hint that the link was paid for |
+| rel="ugc" | Comments, forums and other user content | A hint that the link came from users |
+
+The key idea is that these are hints. Google decides how much weight each link gets, and a nofollow link from a trusted page can still be useful.
+
+## Myths worth dropping
+
+- **"Nofollow links are worthless."** They still help discovery and can send real visitors.
+- **"More dofollow links is always better."** Quality and relevance matter far more than the attribute. One relevant editorial link beats dozens of irrelevant ones.
+- **"A natural profile is all dofollow."** The opposite is true. Real sites collect a mix, and an all-dofollow profile can look manufactured.
+- **"Nofollow links can hurt me."** They do not. The links that cause trouble are paid or manipulative dofollow links. See [toxic backlinks and the disavow tool](/blog/toxic-backlinks-disavow).
+
+## Which links to expect from where
+
+- **Editorial articles and resource pages:** usually followed, and the hardest to earn.
+- **Social profiles, forums and comments:** usually nofollow or ugc.
+- **Directories and citations:** mixed. See [local citations in India](/blog/local-citations-india).
+- **Lookup and statistics pages:** usually nofollow, the kind created by [discovery backlinks](/blog/what-are-discovery-backlinks).
+
+## How to audit your own profile
+
+1. Open the Links report in Google Search Console to see who links to you.
+2. Run a [free backlink checker](/blog/best-free-backlink-checkers) and sort by follow type. Our walkthrough on [how to check backlinks for free](/blog/how-to-check-backlinks-free) shows each step.
+3. Look at the mix. If it is mostly nofollow from lookup pages, put your effort into earning editorial links.
+4. Review your [anchor text](/blog/anchor-text-best-practices) for over-optimised phrases.
+
+For a wider view of link types, see [types of backlinks](/blog/types-of-backlinks) and what makes a [high-quality backlink](/blog/high-quality-backlinks).
+
 ## FAQ
 
 ### Are Backlink Generator's links dofollow?
@@ -288,7 +399,7 @@ No. Nofollow links are a normal part of every website's profile.
   },
   {
     slug: "get-website-indexed-faster",
-    title: "How to Get a New Website Indexed by Google Faster (2026 Checklist)",
+    title: "Get a New Website Indexed by Google Faster (2026 Checklist)",
     description: "A step-by-step checklist to get a new website indexed by Google faster: Search Console, sitemaps, internal links, discovery backlinks and common blockers.",
     category: "Guide",
     published: "2026-10-13",
@@ -340,6 +451,38 @@ Sites that add helpful pages regularly get crawled more often. Focus on answerin
 | Excluded by noindex tag | A noindex tag is present | Remove the tag if the page should rank |
 | Duplicate without user-selected canonical | Google sees it as a copy | Add a canonical tag or merge pages |
 | Soft 404 | The page looks empty or missing | Add real content or return a 404 |
+
+## A realistic timeline
+
+| When | What usually happens |
+|---|---|
+| Day 0 to 1 | You verify Search Console, submit the sitemap and request indexing for key pages |
+| Days 2 to 7 | Google may crawl the home page and a few key pages. Some may appear in Search Console as discovered |
+| Weeks 2 to 4 | More pages are crawled and indexed if the site is linked well and the content is useful |
+| After a month | Pages still missing usually have a quality or technical reason. Check each status |
+
+These are typical patterns, not promises. Google decides when and whether to index each page.
+
+## Before you request indexing
+
+Requesting indexing for a weak page rarely helps. Check each page first:
+
+- The page has unique, useful content that answers a real question.
+- It loads quickly on mobile and works without errors.
+- It is linked from at least one other important page.
+- It has a self-referencing canonical tag and no accidental noindex.
+
+## Mistakes that slow indexing
+
+- **Leaving a staging noindex tag in place** after launch.
+- **Blocking the whole site in robots.txt** by accident. Our [robots.txt guide](/blog/robots-txt-guide) shows safe rules.
+- **Submitting a sitemap full of redirected or broken URLs.** The [XML sitemap guide](/blog/xml-sitemap-guide) explains what to include.
+- **Publishing dozens of near-identical pages,** which Google may skip.
+- **Having no links to new pages,** so crawlers never find them.
+
+## Go deeper
+
+If a specific page is stuck, use the [page not indexed fix](/blog/page-not-indexed-fix) guide. For a full launch plan, follow the [new website SEO checklist](/blog/new-website-seo-checklist) and the advice on [backlinks for a new website](/blog/backlinks-for-new-website). To compare tools that help, see the [best website indexing tools](/blog/best-website-indexing-tools), and learn the basics of [Google Search Console](/blog/google-search-console-guide).
 
 ## FAQ
 
@@ -397,13 +540,47 @@ After a week or two, look at Google Search Console and a backlink checker to see
 - Avoid tools that post comments, create fake profiles or spin content.
 - Do not run the same URL every day; once after each meaningful change is enough.
 
+## Before you start
+
+A generator creates mentions of your URL. It cannot fix a site that Google cannot crawl. Spend two minutes checking:
+
+- The site is live over https and the page loads without errors.
+- The page is not set to noindex and is not blocked in robots.txt.
+- A sitemap exists and is submitted in Search Console.
+- You own the site or have permission to promote it.
+
+If any of these fail, fix them first. Our guide to [getting a website indexed faster](/blog/get-website-indexed-faster) covers each one.
+
+## How to read your results
+
+When a run finishes, each destination shows as **Sent** or **Failed** in the live activity log. Sent means the tool requested that public page for your URL. Failed means that page could not be completed, which can happen when a site is slow, unavailable or changes its pages. A few failures are normal. Third-party sites change without notice, so results vary between runs.
+
+## Troubleshooting
+
+| Problem | What to try |
+|---|---|
+| Many destinations fail | Check your URL for typos and that the site loads. Try the other loading mode and run again later |
+| Nothing seems to load | Check your connection and that your browser is not blocking the page |
+| The run stopped early | You may have paused or stopped it. Start a new run, or resume if it is paused |
+| Free runs used up | Free accounts get 3 runs a day. Wait until tomorrow or see the [Pro plan](/pricing) |
+
+## What to do next
+
+A generator is the first step, not the last. Learn what these links are in [what are discovery backlinks](/blog/what-are-discovery-backlinks), compare options in the [best free backlink generators](/blog/best-free-backlink-generators), and see when to add real outreach in [backlink generator vs manual link building](/blog/backlink-generator-vs-manual-link-building). If you promote videos, read the [YouTube backlink generator](/youtube-backlink-generator) page too.
+
 ## FAQ
 
 ### Do I need an account?
-No. Backlink Generator gives you 100 free links per run and 3 runs per day without signing up. A Pro pass (₹99 for 30 days) unlocks 500+ sources, YouTube mode and run history.
+No. Backlink Generator gives you 100 free links per run and 3 runs per day without signing up. A Pro pass (₹199 for 30 days) unlocks 500+ sources, YouTube mode and run history.
 
 ### Can I use it for client websites?
 Yes, as long as the client has authorised it. The CSV export makes a simple client report.
+
+### Why did some links fail?
+Third-party pages can be slow, unavailable or change without notice. A few failures are normal, so run again later if many fail.
+
+### How often should I run it?
+After a launch, a redesign or an important new page. Running the same URL every day adds almost nothing.
 `,
   },
 ];

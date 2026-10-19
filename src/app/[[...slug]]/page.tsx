@@ -24,6 +24,13 @@ const seo: Record<string, PageSeo> = {
 
 const shareImage = { url: "/opengraph-image", width: 1200, height: 630, alt: `${SITE_NAME} – create 100 free discovery backlinks` };
 
+// Pre-render every known page so they are served as static HTML. Anything else is a 404.
+export const dynamicParams = false;
+
+export function generateStaticParams() {
+  return [{ slug: [] }, ...Object.keys(seo).filter(path => path !== "/").map(path => ({ slug: path.slice(1).split("/") }))];
+}
+
 async function resolvePath(params: Promise<{ slug?: string[] }>) {
   const { slug } = await params;
   const path = slug?.length ? `/${slug.join("/")}` : "/";

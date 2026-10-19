@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { db } from "./supabase-admin";
 import { mailConfigured, sendMail } from "./mail";
+import { receiptEmail } from "./email-templates";
 
 export type Period = "monthly" | "yearly";
 
@@ -9,8 +10,17 @@ export const PLAN_DAYS: Record<Period, number> = { monthly: 30, yearly: 365 };
 // Amounts are in the smallest currency unit (paise for INR).
 export function planPrice(period: Period) {
   const currency = (process.env.RZP_CURRENCY || "INR").toUpperCase();
-  const amount = Number(period === "monthly" ? process.env.RZP_PRICE_MONTHLY || 9900 : process.env.RZP_PRICE_YEARLY || 99900);
+  const amount = Number(period === "monthly" ? process.env.RZP_PRICE_MONTHLY || 19900 : process.env.RZP_PRICE_YEARLY || 149900);
   return { amount, currency };
+}
+
+// Razorpay key IDs start with rzp_live_ or rzp_test_, which decides whether real money moves.
+export function paymentMode(): "live" | "test" | "unconfigured" {
+  const id = process.env.RZP_KEY_ID || "";
+  if (!id || !process.env.RZP_KEY_SECRET) return "unconfigured";
+  if (id.startsWith("rzp_live_")) return "live";
+  if (id.startsWith("rzp_test_")) return "test";
+  return "unconfigured";
 }
 
 function credentials() {
@@ -55,6 +65,28 @@ export async function createPaymentLink(input: {
   return body as { id: string; short_url: string };
 }
 
+// Creates a Razorpay order for the in-page checkout popup (Standard Checkout).
+export async function createOrder(input: { amount: number; currency: string; receipt: string; notes: Record<string, string> }) {
+  const { id, secret } = credentials();
+  const response = await fetch("https://api.razorpay.com/v1/orders", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Basic ${Buffer.from(`${id}:${secret}`).toString("base64")}`,
+    },
+    body: JSON.stringify({ amount: input.amount, currency: input.currency, receipt: input.receipt, notes: input.notes }),
+  });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(body?.error?.description || "Razorpay could not create the order.");
+  return { orderId: body.id as string, keyId: id };
+}
+
+// The checkout popup returns order_id|payment_id signed with the key secret.
+export function verifyCheckoutSignature(params: { orderId: string; paymentId: string; signature: string }) {
+  const expected = createHmac("sha256", credentials().secret).update(`${params.orderId}|${params.paymentId}`).digest("hex");
+  return safeEqual(expected, params.signature);
+}
+
 function safeEqual(expected: string, received: string) {
   const a = Buffer.from(expected);
   const b = Buffer.from(received);
@@ -74,8 +106,9 @@ export function verifyWebhookSignature(rawBody: string, signature: string) {
   return safeEqual(expected, signature);
 }
 
-// Marks a payment link paid and extends Pro. Safe to call more than once
-// (callback and webhook both fire): only the first call changes anything.
+// Marks a payment (payment link id or checkout order id, both stored in razorpay_link_id)
+// paid and extends Pro. Safe to call more than once (verify call and webhook can both
+// fire): only the first call changes anything.
 export async function activatePayment(linkId: string, paymentId: string) {
   const { data: payment, error } = await db()
     .from("lp_payments")
@@ -102,7 +135,7 @@ export async function activatePayment(linkId: string, paymentId: string) {
     sendMail({
       to: profile.email,
       subject: "Your Backlink Generator Pro receipt",
-      text: `Thanks for upgrading to Backlink Generator Pro!\n\nPlan: Pro ${payment.period}\nAmount: ${amount} ${payment.currency}\nPayment ID: ${paymentId}\nPro access until: ${proUntil.toDateString()}\n\nFirst-time Pro payments can be refunded within 7 days.`,
+      ...receiptEmail({ period: payment.period, amount, currency: payment.currency, paymentId, proUntil: proUntil.toDateString() }),
     }).catch(cause => console.error("Receipt email failed", cause));
   }
   return true;

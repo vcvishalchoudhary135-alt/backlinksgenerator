@@ -22,7 +22,7 @@ function transport() {
   return transporter;
 }
 
-export async function sendMail(message: { to: string; subject: string; text: string; replyTo?: string }) {
+export async function sendMail(message: { to: string; subject: string; text: string; html?: string; replyTo?: string }) {
   if (!mailConfigured()) throw new Error("SMTP is not configured.");
   const name = (process.env.MAIL_FROM_NAME || "Backlink Generator").replace(/^"|"$/g, "");
   await transport().sendMail({

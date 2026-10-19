@@ -1,5 +1,6 @@
 import { fail, HttpError } from "../../../lib/server/supabase-admin";
 import { mailConfigured, sendMail } from "../../../lib/server/mail";
+import { contactEmail } from "../../../lib/server/email-templates";
 
 export async function POST(request: Request) {
   try {
@@ -18,7 +19,7 @@ export async function POST(request: Request) {
       to: process.env.CONTACT_TO || process.env.MAIL_FROM_ADDRESS || "",
       replyTo: email,
       subject: `[Backlink Generator] ${topic} — ${firstName} ${lastName}`.trim(),
-      text: `From: ${firstName} ${lastName} <${email}>\nTopic: ${topic}\n\n${message}`,
+      ...contactEmail({ name: `${firstName} ${lastName}`.trim(), email, topic, message }),
     });
     return Response.json({ ok: true });
   } catch (cause) {

@@ -890,6 +890,11 @@ Launch when your core pages are genuinely useful, even if there are only a few. 
 ### Do I need to pay for SEO tools to launch a new website?
 
 No. Google Search Console, Bing Webmaster Tools, PageSpeed Insights and the Rich Results Test are free and cover every step in this checklist.
+
+## Related reading
+
+- [Backlinks for a new website](/blog/backlinks-for-new-website)
+- [Best website indexing tools](/blog/best-website-indexing-tools)
 `,
   },
   {

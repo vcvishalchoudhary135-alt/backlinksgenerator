@@ -6,7 +6,7 @@ import { PRICE_MONTHLY, PRICE_YEARLY, SITE_NAME, SITE_URL } from "../../lib/site
 
 const path = "/youtube-backlink-generator";
 const title = "YouTube Backlink Generator – Create Video Backlinks Online";
-const description = `Generate backlinks for your YouTube videos. Paste a watch or youtu.be link, watch every link load live and export a report. Pro from ₹${PRICE_MONTHLY}/month.`;
+const description = `Generate backlinks for your YouTube videos. Paste a watch or youtu.be link, follow every link in a live log and export a report. Pro from ₹${PRICE_MONTHLY}/month.`;
 
 export const metadata: Metadata = {
   title: { absolute: title },
@@ -29,14 +29,14 @@ const body = `
 
 1. **Paste your video link.** Use a youtube.com watch link or a youtu.be short link.
 2. **We validate it.** Only real video links are accepted, and the video ID is extracted safely.
-3. **Watch every link load.** Each public video lookup page loads in a visible panel. Pause, resume or stop at any time.
+3. **Follow every link live.** Each public video lookup page is requested one at a time and listed in a live activity log. Pause, resume or stop at any time.
 4. **Export your report.** Download CSV or TXT, and find every run again in your history.
 
 ## Why creators choose Backlink Generator
 
 | | Backlink Generator | Typical free YouTube backlink tools |
 |---|---|---|
-| See each link as it loads | Yes | Usually a final list only |
+| See each link in a live log | Yes | Usually a final list only |
 | Pause, resume, stop | Yes | Rarely |
 | Popularity rank of each linking site | Yes, Tranco rank | No |
 | Export and run history | CSV, TXT and history | Copy list at best |
@@ -89,7 +89,7 @@ export default function YoutubeBacklinkGenerator() {
           <div className="container">
             <span className="eyebrow">YOUTUBE BACKLINK GENERATOR</span>
             <h1>YouTube Backlink Generator for your videos.</h1>
-            <p>Paste a YouTube link and create discovery backlinks across public video lookup pages. Watch every link load live, then export a report.</p>
+            <p>Paste a YouTube link and create discovery backlinks across public video lookup pages. Follow every link in a live log, then export a report.</p>
             <div className="inner-hero-actions">
               <Link className="button button-primary button-large" href="/generator">Open the generator</Link>
               <Link className="button button-secondary button-large" href="/pricing">See Pro pricing</Link>

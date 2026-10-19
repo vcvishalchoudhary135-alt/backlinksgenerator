@@ -30,9 +30,9 @@ We compared five popular free tools on the things that actually matter when you 
 
 ## Quick comparison
 
-| Tool | Free to use | Signup needed | Creates links automatically | See each link as it loads | Export results |
+| Tool | Free to use | Signup needed | Creates links automatically | See each link in a live log | Export results |
 |---|---|---|---|---|---|
-| Backlink Generator | Yes, 100 links per run | No | Yes | Yes, live preview | CSV and TXT |
+| Backlink Generator | Yes, 100 links per run | No | Yes | Yes, live activity log | CSV and TXT |
 | SmallSEOTools Backlink Maker | Yes | Not stated | Yes | Status tick per link | Not stated |
 | W3era Backlink Maker | Yes | No | No, gives a list to submit manually | Not applicable | Not stated |
 | Sitechecker Backlinks Generator | Link generation is free | Yes, account required | Yes, from 17 sites | Listed with status codes | Tracking in account |
@@ -45,7 +45,7 @@ We compared five popular free tools on the things that actually matter when you 
 **Why we rank it first:**
 
 - **100 free backlinks per run, no signup.** Paste your URL and start. Free users get 3 runs every day.
-- **Nothing runs hidden.** Every destination loads in a visible panel, one at a time, so you can see exactly which page is being created. Most generators only show a final list.
+- **Every link is logged.** Every destination is requested one at a time and listed in a live activity log, so you can see exactly which page is being created. Most generators only show a final list.
 - **Real controls.** Pause, resume or stop a run instantly, choose the speed, and shuffle the order.
 - **Quality signal on every link.** Each result shows the Tranco popularity rank of the linking domain, so you can see at a glance which links come from well-known sites.
 - **Exports you can keep.** Download a CSV or TXT report, or copy all links in one click.
@@ -145,7 +145,7 @@ We compared three YouTube backlink generators on what they produce, what they co
 **Why it ranks first:**
 
 - **Strict URL validation.** Only real watch and youtu.be links are accepted, so you never waste a run on a broken URL.
-- **You watch every link load.** Each destination appears in a live panel with pause, resume and stop controls.
+- **You follow every link live.** Each destination appears in a live activity log with pause, resume and stop controls.
 - **Fast Pro speed.** Runs move at 0.8 seconds per link.
 - **Reports and history.** Export CSV or TXT and find past runs in your history, which is useful for agencies reporting to clients.
 - **Same account for websites and videos.** One Pro plan covers your site and your channel: ₹199 for 30 days or ₹1,499 for 365 days, with a 7-day refund on the first payment.
@@ -514,7 +514,7 @@ The optional keyword field lets keyword-aware templates use your main topic. Kee
 
 ## Step 3: Choose how links load
 
-- **Visible panel:** watch each destination load inside the page. Best for your first run.
+- **In this page:** each destination loads in the background while the activity log lists it. Best for your first run.
 - **Reusable tab:** opens destinations one at a time in a single browser tab.
 
 ## Step 4: Pick a speed and order

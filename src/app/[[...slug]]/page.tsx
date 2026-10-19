@@ -6,8 +6,8 @@ import { PRICE_MONTHLY, PRICE_YEARLY, SITE_NAME, SITE_URL, SUPPORT_EMAIL, SUPPOR
 type PageSeo = { title: string; description: string; crumb?: string; noIndex?: boolean };
 
 const seo: Record<string, PageSeo> = {
-  "/": { title: "Free Backlink Generator – Create 100 Backlinks Instantly", description: "Generate 100 free backlinks in minutes with no signup. Watch every link load live, then export a CSV report. Honest, transparent, no ranking hype." },
-  "/generator": { title: "Backlink Generator Tool – Run 100 Free Backlinks Online", crumb: "Generator", description: "Paste your URL and run up to 100 free discovery backlinks online. Choose speed and order, watch each link load, then copy or download the results." },
+  "/": { title: "Free Backlink Generator – Create 100 Backlinks Instantly", description: "Generate 100 free backlinks in minutes with no signup. See every link in a live log, then export a CSV report. Honest, transparent, no ranking hype." },
+  "/generator": { title: "Backlink Generator Tool – Run 100 Free Backlinks Online", crumb: "Generator", description: "Paste your URL and run up to 100 free discovery backlinks online. Choose speed and order, follow each link in a live log, then copy or download the results." },
   "/pricing": { title: `Backlink Generator Pricing – Free & Pro from ₹${PRICE_MONTHLY}`, crumb: "Pricing", description: `Start free with 100 backlinks per run. Pro (₹${PRICE_MONTHLY}/month or ₹${PRICE_YEARLY}/year) unlocks 500+ backlink sources, YouTube backlinks, unlimited runs and run history.` },
   "/platform": { title: "How Our Backlink Generator Works – Features & Reports", crumb: "Platform", description: "See how the backlink generator validates your URL, loads each public lookup page visibly, gives you pause and stop controls, and exports CSV reports." },
   "/solutions": { title: "Backlinks for New Websites, Agencies & YouTube Videos", crumb: "Solutions", description: "Discovery backlink workflows for new website launches, content updates, YouTube videos and agency client reporting." },
@@ -56,7 +56,7 @@ const organization = {
   "@id": `${SITE_URL}/#organization`,
   name: SITE_NAME,
   url: SITE_URL,
-  logo: `${SITE_URL}/apple-icon`,
+  logo: `${SITE_URL}/icon.png`,
   email: SUPPORT_EMAIL,
   telephone: SUPPORT_PHONE,
   contactPoint: { "@type": "ContactPoint", contactType: "customer support", email: SUPPORT_EMAIL, telephone: SUPPORT_PHONE, areaServed: "IN", availableLanguage: ["en"] },

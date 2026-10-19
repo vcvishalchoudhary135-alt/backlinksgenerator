@@ -5,10 +5,10 @@ import { PRICE_MONTHLY, PRICE_YEARLY, SITE_NAME, SITE_URL, SUPPORT_EMAIL, SUPPOR
 
 const pages: [string, string, string][] = [
   ["Free Backlink Generator", "/", "Create 100 free discovery backlinks per run without signing up"],
-  ["Generator tool", "/generator", "The backlink generator app: paste a URL, choose speed and order, watch each link load, export CSV/TXT"],
+  ["Generator tool", "/generator", "The backlink generator app: paste a URL, choose speed and order, follow each link in a live log, export CSV/TXT"],
   ["YouTube Backlink Generator", "/youtube-backlink-generator", "Pro mode that creates discovery backlinks for YouTube videos"],
   ["Pricing", "/pricing", `Free plan and Pro passes: ₹${PRICE_MONTHLY} for 30 days, ₹${PRICE_YEARLY} for 365 days`],
-  ["How it works", "/platform", "URL validation, visible loading, run controls and reports"],
+  ["How it works", "/platform", "URL validation, live activity log, run controls and reports"],
   ["Use cases", "/solutions", "New website launches, content updates, YouTube videos and agency reporting"],
   ["FAQ", "/faq", "Answers about plans, safety, SEO expectations, privacy and refunds"],
 ];
@@ -25,7 +25,7 @@ const link = (name: string, path: string, note?: string) => `- [${name}](${SITE_
 
 const intro = `# ${SITE_NAME}
 
-> ${SITE_NAME} (backlinkgenerator.in) is a free online backlink generator. It submits a website or YouTube URL to public lookup pages (site statistics, WHOIS, SEO analysis, archives) so those pages mention the URL, helping search engines discover it. Every link loads visibly, one at a time, and results export as CSV or TXT.
+> ${SITE_NAME} (backlinkgenerator.in) is a free online backlink generator. It submits a website or YouTube URL to public lookup pages (site statistics, WHOIS, SEO analysis, archives) so those pages mention the URL, helping search engines discover it. Every link is requested one at a time and listed in a live activity log, and results export as CSV or TXT.
 
 Key facts:
 

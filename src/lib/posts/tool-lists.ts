@@ -87,7 +87,7 @@ Keyword Planner lives inside Google Ads. You can use it without running ads, tho
 
 ## 10. Backlink Generator
 
-A brand-new site has a discovery problem: search engines have no links leading to it. [Backlink Generator](/generator) submits your URL to public lookup pages such as site statistics, WHOIS, SEO analysis and archive pages, which then mention your domain. The free plan gives 100 backlinks per run and 3 runs per day with no signup, and you can watch every link load in a live panel, pause or stop the run, and export the results as CSV or TXT.
+A brand-new site has a discovery problem: search engines have no links leading to it. [Backlink Generator](/generator) submits your URL to public lookup pages such as site statistics, WHOIS, SEO analysis and archive pages, which then mention your domain. The free plan gives 100 backlinks per run and 3 runs per day with no signup, and you can follow every link in a live activity log, pause or stop the run, and export the results as CSV or TXT.
 
 Be clear about what it is: most of these links are nofollow discovery mentions. They help crawlers find a new domain or page; they do not guarantee rankings. Read [what discovery backlinks are](/blog/what-are-discovery-backlinks) for the full picture.
 
@@ -285,7 +285,7 @@ The free version crawls up to 500 URLs, which covers almost every small business
 
 ## 8. Backlink Generator for discovery
 
-A new business website usually has zero links pointing to it, so search engines have few paths to find it. [Backlink Generator](/generator) submits your URL to public lookup pages (site statistics, WHOIS, SEO analysis and archives) that then mention your domain. The free plan gives 100 backlinks per run and 3 runs a day without signup, with a live panel showing every link and a CSV or TXT export.
+A new business website usually has zero links pointing to it, so search engines have few paths to find it. [Backlink Generator](/generator) submits your URL to public lookup pages (site statistics, WHOIS, SEO analysis and archives) that then mention your domain. The free plan gives 100 backlinks per run and 3 runs a day without signup, with a live activity log showing every link and a CSV or TXT export.
 
 Pro costs ₹199 for 30 days or ₹1,499 for 365 days as a one-time payment with no auto-renewal, and adds 500+ sources, unlimited runs, run history and faster speed. See [pricing](/pricing) for details.
 
@@ -383,7 +383,7 @@ Thumbnails drive click-through rate, and click-through rate decides how many peo
 
 ## 7. Backlink Generator YouTube mode
 
-When you publish a video you also want it discovered outside YouTube. [Backlink Generator's YouTube mode](/youtube-backlink-generator) submits your watch or youtu.be link to public lookup pages so they mention the video URL. Every link loads visibly in a live panel, you can pause or stop at any time, and you can export the full list as CSV or TXT.
+When you publish a video you also want it discovered outside YouTube. [Backlink Generator's YouTube mode](/youtube-backlink-generator) submits your watch or youtu.be link to public lookup pages so they mention the video URL. Every link is listed in a live activity log, you can pause or stop at any time, and you can export the full list as CSV or TXT.
 
 YouTube mode is part of Pro, which costs ₹199 for 30 days or ₹1,499 for 365 days as a one-time payment, with no auto-renewal. These links are discovery mentions, mostly nofollow. They do not guarantee views or rankings; watch time and click-through rate matter far more. Our article on [whether YouTube backlinks work](/blog/do-youtube-backlinks-work) explains the evidence honestly.
 
@@ -458,7 +458,7 @@ Site owners often frame this as either-or: use an automated backlink generator, 
 - **You changed domains or URLs** and want the new address mentioned in more places.
 - **You want a quick, documented baseline** of mentions you can export and share with a client.
 
-Backlink Generator's free plan gives 100 backlinks per run and 3 runs per day without signup. You can watch every link load in a live panel, pause or stop the run, shuffle the order, see the Tranco popularity rank of each linking domain and export the results as CSV or TXT. It does not guarantee rankings, and we say so plainly. Our guide on [how to use a backlink generator](/blog/how-to-use-a-backlink-generator) covers the sensible way to run it.
+Backlink Generator's free plan gives 100 backlinks per run and 3 runs per day without signup. You can follow every link in a live activity log, pause or stop the run, shuffle the order, see the Tranco popularity rank of each linking domain and export the results as CSV or TXT. It does not guarantee rankings, and we say so plainly. Our guide on [how to use a backlink generator](/blog/how-to-use-a-backlink-generator) covers the sensible way to run it.
 
 ## When manual link building is the only real answer
 
@@ -712,7 +712,7 @@ People look for alternatives for a few common reasons: they want to see each lin
 
 | Tool | Free | Signup | Creates links automatically | Visible link preview | Export |
 |---|---|---|---|---|---|
-| Backlink Generator | Yes, 100 per run | No | Yes | Yes, live panel | CSV and TXT |
+| Backlink Generator | Yes, 100 per run | No | Yes | Yes, live activity log | CSV and TXT |
 | SmallSEOTools Backlink Maker | Yes | Not stated | Yes | Status tick per link | Not stated |
 | W3era Backlink Maker | Yes | No | No, gives a list to submit | Not applicable | Not stated |
 | Sitechecker Backlinks Generator | Link generation is free | Yes | Yes, from a smaller set of sites | Status codes | Tracking in account |
@@ -727,7 +727,7 @@ Before the alternatives, credit where it is due. The SmallSEOTools Backlink Make
 [Backlink Generator](/generator) also submits your URL to public lookup pages such as site statistics, WHOIS, SEO analysis and archive pages. The difference is in visibility and control.
 
 - **100 free backlinks per run, 3 runs per day, no signup.**
-- **Every link loads visibly** one at a time in a live panel or a single reusable tab, so you can see exactly what page is being created.
+- **Every link is logged live** one at a time, loaded in the background or in a single reusable tab, so you can see exactly what page is being created.
 - **Pause, resume or stop** at any moment, choose slow or normal speed, and shuffle the order.
 - **Tranco popularity rank** shown for each linking domain, so you can see which links come from well-known sites.
 - **CSV and TXT export** or copy all links in one click, useful for client reports.
@@ -846,7 +846,7 @@ Bing Webmaster Tools gives you Bing's own URL Inspection, sitemap submission, a 
 
 Search engines find new pages mainly by following links. A brand-new domain has none, which is one reason it can sit undiscovered. [Backlink Generator](/generator) submits your URL to public lookup pages (site statistics, WHOIS, SEO analysis and archive pages) that then mention it, giving crawlers more paths to your domain.
 
-The free plan gives 100 backlinks per run and 3 runs per day without signup. Every link loads visibly, you can pause or stop the run, and you can export the list as CSV or TXT. Most links are nofollow discovery mentions; they can help discovery but they do not guarantee indexing or rankings. Our guide on [getting a website indexed faster](/blog/get-website-indexed-faster) puts this in context.
+The free plan gives 100 backlinks per run and 3 runs per day without signup. Every link is logged live, you can pause or stop the run, and you can export the list as CSV or TXT. Most links are nofollow discovery mentions; they can help discovery but they do not guarantee indexing or rankings. Our guide on [getting a website indexed faster](/blog/get-website-indexed-faster) puts this in context.
 
 **Best for:** new domains and important new pages with no inbound links yet.
 

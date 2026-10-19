@@ -1,5 +1,6 @@
 // Canonical site identity, shared by metadata, robots, sitemap, structured data, and page copy.
-export const SITE_URL = "https://backlinkgenerator.in";
+// Must match the primary domain at the host (Vercel redirects the bare domain to www).
+export const SITE_URL = "https://www.backlinkgenerator.in";
 export const SITE_NAME = "Backlink Generator";
 export const SUPPORT_EMAIL = "vdvishalwebdev@gmail.com";
 export const BILLING_EMAIL = "vdvishalwebdev@gmail.com";

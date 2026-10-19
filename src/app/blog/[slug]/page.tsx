@@ -49,7 +49,7 @@ export default async function BlogPost({ params }: Props) {
         image: `${url}/opengraph-image`,
         inLanguage: "en-IN",
         author: { "@type": "Organization", name: BLOG_AUTHOR, url: SITE_URL },
-        publisher: { "@id": `${SITE_URL}/#organization`, "@type": "Organization", name: SITE_NAME, logo: { "@type": "ImageObject", url: `${SITE_URL}/apple-icon` } },
+        publisher: { "@id": `${SITE_URL}/#organization`, "@type": "Organization", name: SITE_NAME, logo: { "@type": "ImageObject", url: `${SITE_URL}/icon.png` } },
       },
       {
         "@type": "BreadcrumbList",
@@ -96,7 +96,7 @@ export default async function BlogPost({ params }: Props) {
           </div>
         </div>
       </section>
-      <section className="marketing-cta"><div className="container"><div><span className="eyebrow">START FREE</span><h2>Create 100 free backlinks now.</h2><p>No signup. Watch every link load, then export your report.</p></div><Link className="button button-primary button-large" href="/generator">Open the generator</Link></div></section>
+      <section className="marketing-cta"><div className="container"><div><span className="eyebrow">START FREE</span><h2>Create 100 free backlinks now.</h2><p>No signup. See every link in a live log, then export your report.</p></div><Link className="button button-primary button-large" href="/generator">Open the generator</Link></div></section>
     </MarketingShell>
   );
 }

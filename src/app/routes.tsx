@@ -272,7 +272,7 @@ function PublicHeader() {
     setActiveMenu("");
   }, [location.pathname]);
   const menus = [
-    { name: "Platform", summary: "Explore the complete Backlink Generator workflow.", links: [["Platform overview", "/platform", "One workflow from URL to report"], ["URL intelligence", "/platform#capabilities", "Validate website and YouTube targets"], ["Visible generation", "/platform#workflow", "Watch each destination load"], ["Reports and exports", "/platform#reporting", "Search, copy, CSV, and TXT"], ["Run controls", "/platform#workflow", "Pause, resume, and stop instantly"], ["Speed and ordering", "/platform#capabilities", "Control pacing and shuffle links"], ["YouTube backlink generator", "/youtube-backlink-generator", "Pro video discovery workflows"], ["Template security", "/privacy", "Protected server-side delivery"]] },
+    { name: "Platform", summary: "Explore the complete Backlink Generator workflow.", links: [["Platform overview", "/platform", "One workflow from URL to report"], ["URL intelligence", "/platform#capabilities", "Validate website and YouTube targets"], ["Live activity log", "/platform#workflow", "See each destination as it is sent"], ["Reports and exports", "/platform#reporting", "Search, copy, CSV, and TXT"], ["Run controls", "/platform#workflow", "Pause, resume, and stop instantly"], ["Speed and ordering", "/platform#capabilities", "Control pacing and shuffle links"], ["YouTube backlink generator", "/youtube-backlink-generator", "Pro video discovery workflows"], ["Template security", "/privacy", "Protected server-side delivery"]] },
     { name: "Solutions", summary: "Discovery patterns for different growth teams.", links: [["New website launches", "/solutions#launch", "Build initial public discovery paths"], ["Content refreshes", "/solutions#refresh", "Repeat discovery after major changes"], ["YouTube discovery", "/youtube-backlink-generator", "Validated Pro video workflows"], ["Agency reporting", "/solutions#agencies", "Clear client-ready run records"], ["SaaS teams", "/solutions#launch", "Support a new product launch"], ["E-commerce", "/solutions#refresh", "Refresh changing store pages"], ["Publishers", "/solutions#launch", "Support new editorial content"], ["Local business", "/solutions#refresh", "Refresh public business URLs"]] },
     { name: "Resources", summary: "Learn responsible backlink discovery.", links: [["Blog", "/blog", "Guides, comparisons and SEO basics"], ["Best free backlink generators", "/blog/best-free-backlink-generators", "Top 5 tools compared"], ["Help center", "/faq", "Product and billing answers"], ["Pricing guide", "/pricing", "Compare Free and Pro"], ["Privacy guide", "/privacy", "Data processing and controls"], ["Refund guide", "/refund-policy", "Understand the seven-day policy"], ["Contact support", "/contact", "Ask a product or billing question"], ["Responsible use", "/terms", "Review service terms"]] },
     { name: "Company", summary: "Learn how and why Backlink Generator is built.", links: [["About Backlink Generator", "/company", "Our approach and principles"], ["Contact", "/contact", "Product and billing support"], ["Privacy", "/privacy", "How information is processed"], ["Terms", "/terms", "Rules for responsible use"], ["Our principles", "/company#principles", "Transparency and user control"], ["Refund policy", "/refund-policy", "Seven-day first-payment policy"], ["Security model", "/privacy#security", "RLS and protected templates"], ["Help center", "/faq", "Common questions and answers"]] },
@@ -297,6 +297,10 @@ function PublicHeader() {
           {menus.map(menu => <button key={menu.name} className={activeMenu === menu.name ? "active" : ""} onClick={() => setActiveMenu(activeMenu === menu.name ? "" : menu.name)} aria-expanded={activeMenu === menu.name}>{menu.name}<ChevronDown /></button>)}
           <NavLink to="/pricing">Pricing</NavLink>
           <NavLink to="/blog">Blog</NavLink>
+          <div className="nav-mobile-actions">
+            <Link className="button button-secondary full" to={session ? "/account" : "/login"}>{session ? "Account" : "Log in"}</Link>
+            <Link className="button button-primary full" to="/generator">Start free <ArrowRight /></Link>
+          </div>
         </nav>
         <div className="nav-actions">
           <ThemeButton />
@@ -450,17 +454,17 @@ const explorerStages = [
     label: "CONFIGURE",
     title: "Control every detail",
     feature: "Interactive Run Design",
-    body: "Choose visible panel or reusable-tab loading, tune the pace, and shuffle the sequence to match your workflow.",
-    items: ["Visible loading controls", "Saved run preferences"],
+    body: "Choose in-page or reusable-tab loading, tune the pace, and shuffle the sequence to match your workflow.",
+    items: ["Loading mode controls", "Saved run preferences"],
     accent: "One clear configuration",
   },
   {
     label: "GENERATE",
-    title: "Watch every link",
+    title: "Follow every link",
     feature: "Transparent Automation",
-    body: "Follow each public lookup page in real time with instant pause, resume, and stop controls.",
-    items: ["Live destination preview", "Immediate run controls"],
-    accent: "Nothing runs hidden",
+    body: "See each public lookup page in a live activity log with instant pause, resume, and stop controls.",
+    items: ["Live activity log", "Immediate run controls"],
+    accent: "Every link logged live",
   },
   {
     label: "ANALYZE",
@@ -560,7 +564,7 @@ function Landing() {
         <div className="container hero-grid">
           <div className="hero-copy">
             <h1 className="eyebrow"><Sparkles size={15} /> FREE BACKLINK GENERATOR · 100 LINKS, NO SIGNUP</h1>
-            <p>Generate 100 free discovery backlinks across public lookup platforms. No signup, no hidden tabs, and no black-box promises.</p>
+            <p>Generate 100 free discovery backlinks across public lookup platforms. No signup, a live log of every link, and no black-box promises.</p>
             <form className="hero-form" onSubmit={startFromHero}>
               <div className="hero-input-grid">
                 <label>Target website URL
@@ -586,7 +590,7 @@ function Landing() {
               <i />
               <div><strong>3</strong><span>free runs every day</span></div>
               <i />
-              <div><strong>0</strong><span>hidden processes</span></div>
+              <div><strong>1</strong><span>live log of every link</span></div>
             </div>
           </div>
           <div className="hero-stage" ref={stageRef} onPointerMove={tiltPreview} onPointerLeave={resetPreviewTilt}>
@@ -703,12 +707,12 @@ function Landing() {
           <div className="section-heading">
             <span className="eyebrow">HOW IT WORKS</span>
             <h2>From URL to discovery in three steps</h2>
-            <p>No hidden tabs, no mystery automation. You stay in control from start to finish.</p>
+            <p>No mystery automation. Every link is logged live, and you stay in control from start to finish.</p>
           </div>
           <div className="steps-grid">
             {[
               [Link2, "01", "Paste your URL", "Enter a website URL. Pro users can also paste a YouTube video link."],
-              [Settings2, "02", "Choose your pace", "Pick a visible iframe or reusable tab, then set a comfortable speed."],
+              [Settings2, "02", "Choose your pace", "Pick in-page or reusable-tab loading, then set a comfortable speed."],
               [BarChart3, "03", "Watch and export", "Follow every link live, review results, then export CSV or TXT."],
             ].map(([Icon, number, title, body]) => {
               const I = Icon as typeof Link2;
@@ -846,7 +850,7 @@ function PlatformPage() {
           <div className="capability-grid">
             {[
               [Globe2, "URL intelligence", "Validate HTTP, HTTPS, YouTube watch, and youtu.be URLs before a run starts."],
-              [Settings2, "Flexible configuration", "Choose a visible panel or reusable tab, set the pace, and shuffle the sequence."],
+              [Settings2, "Flexible configuration", "Choose in-page or reusable-tab loading, set the pace, and shuffle the sequence."],
               [Activity, "Live execution", "See the current destination, elapsed time, ETA, and every activity event."],
               [Pause, "Instant control", "Pause, resume, or stop a run immediately without background execution."],
               [BarChart3, "Result intelligence", "Search successful and failed links, then inspect each destination."],
@@ -884,7 +888,7 @@ function SolutionsPage() {
       <section className="inner-section">
         <div className="container solution-stack">
           {[
-            ["01", "New website launches", "Create initial public lookup mentions after a new domain goes live.", ["No signup for the first 100 links", "Visible one-at-a-time loading", "Immediate CSV report"], Globe2],
+            ["01", "New website launches", "Create initial public lookup mentions after a new domain goes live.", ["No signup for the first 100 links", "Live one-at-a-time activity log", "Immediate CSV report"], Globe2],
             ["02", "Content and product updates", "Repeat a controlled discovery workflow after major content, URL, or brand changes.", ["Saved local preferences", "Keyword-aware patterns", "Shuffle for varied ordering"], RefreshCw],
             ["03", "YouTube video discovery", "Use a validated video ID across supported public video lookup templates with Pro.", ["Watch and youtu.be validation", "Full Pro template library", "Unlimited daily runs"], Youtube],
             ["04", "Agency reporting", "Give clients a clear record of every public destination processed in a run.", ["Searchable result table", "CSV and TXT exports", "Pro run history"], BarChart3],
@@ -919,7 +923,7 @@ function CompanyPage() {
           <div className="principles-grid">
             {[
               [ShieldCheck, "Transparency first", "Show every destination, status, limitation, and material product action."],
-              [MousePointerIcon, "User initiated", "Never auto-run hidden processes or open unexpected popups."],
+              [MousePointerIcon, "User initiated", "Runs only start when you click, and never open unexpected popups."],
               [BarChart3, "Evidence over hype", "Report observable results without promising search-ranking outcomes."],
               [Users, "Useful at every tier", "Make the free experience genuinely useful before asking for an upgrade."],
             ].map(([Icon, title, body]) => {
@@ -1578,7 +1582,7 @@ function Generator() {
         </div>
         {error && <div className="inline-error"><CircleHelp /> {error}</div>}
         <div className="options-grid">
-          <fieldset><legend>Loading mode</legend><label className={mode === "iframe" ? "option active" : "option"}><input type="radio" checked={mode === "iframe"} onChange={() => setMode("iframe")} /><span><LayoutDashboard /></span><div><strong>Visible panel</strong><small>Watch each URL load</small></div></label><label className={mode === "tab" ? "option active" : "option"}><input type="radio" checked={mode === "tab"} onChange={() => setMode("tab")} /><span><ExternalLink /></span><div><strong>Reusable tab</strong><small>One named browser tab</small></div></label></fieldset>
+          <fieldset><legend>Loading mode</legend><label className={mode === "iframe" ? "option active" : "option"}><input type="radio" checked={mode === "iframe"} onChange={() => setMode("iframe")} /><span><LayoutDashboard /></span><div><strong>In this page</strong><small>Loads in the background</small></div></label><label className={mode === "tab" ? "option active" : "option"}><input type="radio" checked={mode === "tab"} onChange={() => setMode("tab")} /><span><ExternalLink /></span><div><strong>Reusable tab</strong><small>One named browser tab</small></div></label></fieldset>
           <fieldset><legend>Speed</legend><div className="segmented">{[["slow", "Slow", "3s"], ["normal", "Normal", "1.5s"], ["fast", "Fast", "0.8s"]].map(([value, label, sub]) => <button key={value} className={speed === value ? "active" : ""} onClick={() => value === "fast" && !pro ? setError("Fast speed is a Pro feature.") : setSpeed(value)}>{label}<small>{sub} {value === "fast" && !pro && <LockKeyhole size={10} />}</small></button>)}</div></fieldset>
           <fieldset><legend>Order</legend><label className="toggle-row"><span><Shuffle /> Shuffle links<small>Vary the order each run</small></span><input type="checkbox" checked={shuffle} onChange={e => setShuffle(e.target.checked)} /><i /></label></fieldset>
         </div>
@@ -1591,7 +1595,8 @@ function Generator() {
           <div className="progress-track"><span style={{ width: `${progress}%` }} /></div>
           <div className="stat-strip"><div><CheckCircle2 /><span>Sent<strong>{results.filter(r => r.status === "sent").length}</strong></span></div><div><XCircle /><span>Failed<strong>{results.filter(r => r.status === "failed").length}</strong></span></div><div><Clock3 /><span>Remaining<strong>{remaining}</strong></span></div></div>
           <div className="live-grid">
-            <div className="preview-card"><div><span><span className="live-dot" /> LIVE PREVIEW</span><small>Now loading: {currentUrl ? new URL(currentUrl).hostname : "Waiting"}</small></div>{mode === "iframe" && currentUrl ? <iframe key={currentUrl} src={currentUrl} title="Currently loading backlink destination" sandbox="allow-scripts allow-same-origin" /> : <div className="tab-preview"><ExternalLink /><strong>Reusable tab mode</strong><span>URLs open in one browser tab after your click.</span></div>}</div>
+            {/* Each destination is requested in an off-screen frame; the activity log below records it. */}
+            {mode === "iframe" && currentUrl && <iframe className="background-loader" key={currentUrl} src={currentUrl} title="Backlink destination loading in the background" aria-hidden="true" tabIndex={-1} sandbox="allow-scripts allow-same-origin" />}
             <div className="log-card"><div className="log-head"><strong>Live activity</strong><span>{results.length} events</span></div><div className="log-list">{results.length === 0 && <div className="empty-log"><LoaderCircle className="spin" /> Waiting for the first link…</div>}{[...results].reverse().map(row => <div className="log-row" key={row.id}><span className={`status-icon ${row.status === "sent" ? "success" : "failed"}`}>{row.status === "sent" ? <Check /> : <X />}</span><div><strong>{row.domain} <RankBadge rank={row.rank} /></strong><a href={row.url} target="_blank" rel="noreferrer">{row.url}</a></div><time>{row.time}</time></div>)}</div></div>
           </div>
         </section>

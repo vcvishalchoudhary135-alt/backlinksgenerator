@@ -6,6 +6,7 @@ import { posts as linkBuilding } from "./posts/link-building";
 import { posts as backlinkBasics } from "./posts/backlink-basics";
 import { posts as toolLists } from "./posts/tool-lists";
 import { posts as youtubeTechnical } from "./posts/youtube-technical";
+import { posts as seoTools } from "./posts/seo-tools";
 
 export type { BlogPost };
 
@@ -585,7 +586,7 @@ After a launch, a redesign or an important new page. Running the same URL every 
   },
 ];
 
-export const posts: BlogPost[] = [...corePosts, ...toolLists, ...backlinkBasics, ...linkBuilding, ...youtubeTechnical];
+export const posts: BlogPost[] = [...corePosts, ...toolLists, ...backlinkBasics, ...linkBuilding, ...youtubeTechnical, ...seoTools];
 
 export function getPost(slug: string) {
   return posts.find(post => post.slug === slug);

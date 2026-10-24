@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import SiteApp from "../routes";
-import { PRICE_MONTHLY, PRICE_YEARLY, SITE_NAME, SITE_URL, SUPPORT_EMAIL, SUPPORT_PHONE } from "../../lib/site";
+import { PRICE_MONTHLY, PRICE_YEARLY, SITE_NAME, SITE_URL, SOCIAL_PROFILES, SUPPORT_EMAIL, SUPPORT_PHONE } from "../../lib/site";
 
 type PageSeo = { title: string; description: string; crumb?: string; noIndex?: boolean };
 
@@ -57,6 +57,9 @@ const organization = {
   name: SITE_NAME,
   url: SITE_URL,
   logo: `${SITE_URL}/icon.png`,
+  // sameAs is omitted entirely while SOCIAL_PROFILES is empty: an empty array is a weaker
+  // entity signal than no property, and a wrong URL is worse than both.
+  ...(SOCIAL_PROFILES.length ? { sameAs: SOCIAL_PROFILES } : {}),
   email: SUPPORT_EMAIL,
   telephone: SUPPORT_PHONE,
   contactPoint: { "@type": "ContactPoint", contactType: "customer support", email: SUPPORT_EMAIL, telephone: SUPPORT_PHONE, areaServed: "IN", availableLanguage: ["en"] },

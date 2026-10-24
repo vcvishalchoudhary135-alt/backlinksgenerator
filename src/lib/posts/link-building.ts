@@ -240,7 +240,7 @@ Resource and "useful links" pages are the best targets because they link out a l
 - your topic plus "useful links"
 - your topic plus "recommended sites"
 
-Then check each page for dead links. Free browser extensions such as Check My Links highlight broken links on any page you open.
+Then check each page for dead links. Free browser extensions such as Check My Links highlight broken links on any page you open, and our free [Link Checker](/link-checker) lists every link on a page with its status, so you can spot 404s at a glance.
 
 ### Dead competitor or industry pages
 Look for businesses, tools or blogs in your field that have closed down or removed popular content. If a well-known guide disappeared, many sites may still link to it. Paid backlink tools can show you which pages link to a dead URL; free backlink checkers show a limited sample.

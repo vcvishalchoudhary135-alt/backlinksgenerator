@@ -271,6 +271,8 @@ function PublicHeader() {
     setOpen(false);
     setActiveMenu("");
   }, [location.pathname]);
+  // Opened from the "Free SEO tools" button in the header actions, not from the nav row.
+  const toolsMenu = { name: "Free SEO tools", href: "/free-seo-tools", summary: "Free SEO checkers and generators, no signup needed.", links: [["Backlink generator", "/generator", "100 free discovery backlinks per run"], ["DA PA checker", "/domain-authority-checker", "Moz DA, PA and Spam Score for 10 sites"], ["Backlink & link checker", "/link-checker", "Internal, external, nofollow and broken links"], ["YouTube backlink generator", "/youtube-backlink-generator", "Discovery links for your videos"], ["How to check domain authority", "/blog/check-domain-authority-free", "Free DA alternatives explained"], ["How to check page links", "/blog/check-internal-external-links", "Find broken and nofollow links"], ["How to check your backlinks", "/blog/how-to-check-backlinks-free", "Free backlink checkers, step by step"], ["All free SEO tools", "/free-seo-tools", "Every tool and guide in one place"]] };
   const menus = [
     { name: "Platform", summary: "Explore the complete Backlink Generator workflow.", links: [["Platform overview", "/platform", "One workflow from URL to report"], ["URL intelligence", "/platform#capabilities", "Validate website and YouTube targets"], ["Live activity log", "/platform#workflow", "See each destination as it is sent"], ["Reports and exports", "/platform#reporting", "Search, copy, CSV, and TXT"], ["Run controls", "/platform#workflow", "Pause, resume, and stop instantly"], ["Speed and ordering", "/platform#capabilities", "Control pacing and shuffle links"], ["YouTube backlink generator", "/youtube-backlink-generator", "Pro video discovery workflows"], ["Template security", "/privacy", "Protected server-side delivery"]] },
     { name: "Solutions", summary: "Discovery patterns for different growth teams.", links: [["New website launches", "/solutions#launch", "Build initial public discovery paths"], ["Content refreshes", "/solutions#refresh", "Repeat discovery after major changes"], ["YouTube discovery", "/youtube-backlink-generator", "Validated Pro video workflows"], ["Agency reporting", "/solutions#agencies", "Clear client-ready run records"], ["SaaS teams", "/solutions#launch", "Support a new product launch"], ["E-commerce", "/solutions#refresh", "Refresh changing store pages"], ["Publishers", "/solutions#launch", "Support new editorial content"], ["Local business", "/solutions#refresh", "Refresh public business URLs"]] },
@@ -299,7 +301,8 @@ function PublicHeader() {
           <NavLink to="/blog">Blog</NavLink>
           <div className="nav-mobile-actions">
             <Link className="button button-secondary full" to={session ? "/account" : "/login"}>{session ? "Account" : "Log in"}</Link>
-            <Link className="button button-primary full" to="/generator">Start free <ArrowRight /></Link>
+            <strong className="nav-tools-title">Free SEO tools</strong>
+            {toolsMenu.links.slice(0, 3).concat([toolsMenu.links[7]]).map(([label, href]) => <Link className="nav-tools-link" to={href} key={href}>{label} <ArrowRight /></Link>)}
           </div>
         </nav>
         <div className="nav-actions">
@@ -307,9 +310,9 @@ function PublicHeader() {
           <Link className="button button-secondary desktop-action" to={session ? "/account" : "/login"}>
             {session ? "Account" : "Log in"}
           </Link>
-          <Link className="button button-primary desktop-action" to="/generator">
-            Start free <ArrowRight />
-          </Link>
+          <button type="button" className={`button button-primary desktop-action tools-menu-button ${activeMenu === toolsMenu.name ? "active" : ""}`} onClick={() => setActiveMenu(activeMenu === toolsMenu.name ? "" : toolsMenu.name)} aria-expanded={activeMenu === toolsMenu.name}>
+            Free SEO tools <ChevronDown />
+          </button>
           <Button
             variant="ghost"
             className="menu-button"
@@ -321,9 +324,9 @@ function PublicHeader() {
         </div>
       </div>
       {/* Every menu is rendered (hidden until opened) so its links are present in the page HTML for crawlers. */}
-      {menus.map(menu => <div className="mega-drawer" key={menu.name} hidden={activeMenu !== menu.name}>
+      {[...menus, toolsMenu].map(menu => <div className="mega-drawer" key={menu.name} hidden={activeMenu !== menu.name}>
         <div className="container">
-          <div className="mega-intro"><span>EXPLORE {menu.name.toUpperCase()}</span><h2>{menu.summary}</h2><Link to={menu.name === "Resources" ? "/blog" : `/${menu.name.toLowerCase()}`}>View all {menu.name.toLowerCase()} <ArrowRight /></Link></div>
+          <div className="mega-intro"><span>EXPLORE {menu.name.toUpperCase()}</span><p className="mega-summary">{menu.summary}</p><Link to={menu === toolsMenu ? toolsMenu.href : menu.name === "Resources" ? "/blog" : `/${menu.name.toLowerCase()}`}>View all {menu.name.toLowerCase()} <ArrowRight /></Link></div>
           <div className="mega-links">{menu.links.map(([label, href, description], index) => <Link to={href} key={label}><span>0{index + 1}</span><div><strong>{label}</strong><small>{description}</small></div><ArrowRight /></Link>)}</div>
           <div className="mega-promo"><span><Sparkles /></span><small>START WITHOUT SIGNING UP</small><strong>Generate your first 100 links free.</strong><Link className="button button-primary" to="/generator">Open generator</Link></div>
         </div>
@@ -346,6 +349,9 @@ function Footer() {
           <Link to="/generator">Generator</Link>
           <Link to="/platform">Platform</Link>
           <Link to="/pricing">Pricing</Link>
+          <Link to="/free-seo-tools">Free SEO tools</Link>
+          <Link to="/link-checker">Link checker</Link>
+          <Link to="/domain-authority-checker">DA PA checker</Link>
           <Link to="/faq">FAQ</Link>
         </div>
         <div>
@@ -361,6 +367,8 @@ function Footer() {
           <Link to="/blog">Blog</Link>
           <Link to="/blog/best-free-backlink-generators">Best free backlink generators</Link>
           <Link to="/blog/get-website-indexed-faster">Get indexed faster</Link>
+          <Link to="/blog/check-internal-external-links">Check page links</Link>
+          <Link to="/blog/check-domain-authority-free">Check domain authority</Link>
           <Link to="/faq">Help center</Link>
           <Link to="/refund-policy">Refund help</Link>
           <Link to="/contact">Support</Link>
@@ -437,8 +445,8 @@ export function MarketingShell({ children }: { children: ReactNode }) {
 const faqItems = [
   ["Will these backlinks improve my rankings?", "There are no ranking guarantees. Most links come from public lookup, stats, WHOIS, SEO, and archive pages and are nofollow. They can help crawlers discover a URL, but quality content and authoritative links matter more."],
   ["Is this safe to use?", "Backlink Generator loads one public lookup URL at a time and never hides activity. Use it as a discovery aid, not as a replacement for a thoughtful SEO strategy."],
-  ["What does the free plan include?", "Free accounts receive up to 100 website links per run, three runs per day, and CSV exports."],
-  ["Can I use YouTube URLs?", "YouTube mode is included with Pro. Backlink Generator validates watch and youtu.be links, then uses the extracted video ID."],
+  ["What does the free plan include?", "The free plan includes 100 discovery backlinks per run, three runs every day, and CSV or TXT export of every result — no signup and no credit card. Each row shows the destination page and the Tranco popularity rank of the linking domain, so you can judge the quality yourself. Most of these links are nofollow discovery mentions: they help search engines find your URL, and they do not guarantee a ranking change."],
+  ["Can I use YouTube URLs?", "Yes, with Pro. YouTube mode accepts both watch links and youtu.be short links, validates them, and extracts the video ID before the run starts. The run then submits that video URL to the same kind of public lookup pages a website run uses, and the live log and CSV export work identically. Website runs on the free plan do not accept YouTube URLs."],
 ];
 
 const explorerStages = [
@@ -564,7 +572,7 @@ function Landing() {
         <div className="container hero-grid">
           <div className="hero-copy">
             <h1 className="eyebrow"><Sparkles size={15} /> FREE BACKLINK GENERATOR · 100 LINKS, NO SIGNUP</h1>
-            <p>Generate 100 free discovery backlinks across public lookup platforms. No signup, a live log of every link, and no black-box promises.</p>
+            <p>A backlink generator submits your URL to public lookup pages — site statistics, WHOIS, SEO analysis and web archives — so those pages mention your link and search engines can discover it. Backlink Generator runs 100 of these submissions per run, free and without signup, showing every one in a live log you can export as CSV.</p>
             <form className="hero-form" onSubmit={startFromHero}>
               <div className="hero-input-grid">
                 <label>Target website URL
@@ -951,10 +959,10 @@ function FaqPage() {
         <div className="container faq-page-layout">
           <aside><strong>Browse topics</strong><a href="#product">Product</a><a href="#plans">Plans & billing</a><a href="#seo">SEO expectations</a><a href="#privacy">Privacy & control</a></aside>
           <div>
-            <section id="product"><span className="eyebrow">PRODUCT</span>{[faqItems[2], faqItems[3], ["Does Backlink Generator run in the background?", "No. A run starts only after your click, and the current destination remains visible. Pause, resume, and stop controls respond immediately."], ["What can I export?", "Completed results can be copied or downloaded as CSV and TXT files."]].map(([q, a], index) => <Faq key={q} q={q} a={a} initiallyOpen={index === 0} />)}</section>
-            <section id="plans"><span className="eyebrow">PLANS & BILLING</span>{[["What is included for free?", "Free users get up to 100 website links per run, three runs each day, and CSV or TXT exports without signing up."], ["What does Pro unlock?", "Pro includes the full active template library, YouTube mode, unlimited runs, fast speed, and run history."], ["What is the refund policy?", "First-time Pro purchases can be refunded when requested within seven days."]].map(([q, a]) => <Faq key={q} q={q} a={a} />)}</section>
+            <section id="product"><span className="eyebrow">PRODUCT</span>{[faqItems[2], faqItems[3], ["Does Backlink Generator run in the background?", "No. A run starts only after you click, and the destination currently being processed stays visible on screen the whole time. Pause, resume and stop respond immediately, so you can halt a run at any point. Nothing is queued, hidden or continued after you close the tab — what you see in the live log is the entire activity."], ["What can I export?", "Every completed run can be copied to the clipboard or downloaded as a CSV or TXT file. The export lists each destination URL, its status, and the Tranco popularity rank of the linking domain, which makes it usable as a client-ready report. Exports are available on the free plan as well as Pro, with no watermark or row limit."]].map(([q, a], index) => <Faq key={q} q={q} a={a} initiallyOpen={index === 0} />)}</section>
+            <section id="plans"><span className="eyebrow">PLANS & BILLING</span>{[["What is included for free?", "Free users get 100 website links per run, three runs each day, and CSV or TXT exports, all without signing up or entering card details. The live activity log, run controls and Tranco ranks are included too — the free plan is the full workflow, just capped in volume and source count."], ["What does Pro unlock?", "Pro unlocks the full active template library of 500+ backlink sources, YouTube mode for video URLs, unlimited runs per day, faster run speed, and saved run history across sessions. It is a one-time pass with no auto-renewal: when it expires the account simply returns to the free plan, and nothing is charged again unless you buy another pass."], ["What is the refund policy?", "A first-time Pro purchase can be refunded in full if you request it within seven days of payment. Email support with the address used at checkout and the refund is processed back to the original payment method. The policy covers the first payment only, so renewals and repeat passes are not refundable."]].map(([q, a]) => <Faq key={q} q={q} a={a} />)}</section>
             <section id="seo"><span className="eyebrow">SEO EXPECTATIONS</span>{[faqItems[0], faqItems[1]].map(([q, a]) => <Faq key={q} q={q} a={a} />)}</section>
-            <section id="privacy"><span className="eyebrow">PRIVACY & CONTROL</span>{[["Are raw templates exposed?", "No. The server returns only URL-filled templates allowed for the current plan."], ["What is stored for guest users?", "Guest settings and daily run counts are stored locally in the browser. Account history is saved only for signed-in users."]].map(([q, a]) => <Faq key={q} q={q} a={a} />)}</section>
+            <section id="privacy"><span className="eyebrow">PRIVACY & CONTROL</span>{[["Are raw templates exposed?", "No. Backlink templates never reach the browser in raw form — the server fills each one with your target URL and returns only the finished links your current plan is allowed to use. That keeps the source library protected while still letting you see and export every destination the run actually visits."], ["What is stored for guest users?", "For guests, only the run settings and the daily run count are stored, and they stay in your own browser rather than on the server. Nothing ties a guest run to an identity, and clearing browser storage removes it. Run history is saved server-side only for signed-in accounts, where it is protected by row-level security so one account cannot read another account’s runs."]].map(([q, a]) => <Faq key={q} q={q} a={a} />)}</section>
           </div>
         </div>
       </section>

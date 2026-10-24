@@ -237,6 +237,7 @@ Ahrefs also has a separate free Backlink Checker that works for any domain witho
 ## 4. Other free backlink checkers
 
 - **Moz Link Explorer** shows a limited number of backlink queries with a free Moz account, along with Moz's Domain Authority.
+- **Our free [Link Checker](/link-checker)** confirms a single backlink: enter the page that should link to you and see whether the link exists, its anchor text and whether it is dofollow. Then score the linking site with the [DA PA Checker](/domain-authority-checker).
 - **Semrush** includes a backlink overview with a small number of free daily requests on a free account.
 
 Limits on free plans change often, so check each tool's current terms. Our [roundup of free backlink checkers](/blog/best-free-backlink-checkers) compares them in more detail.
@@ -325,11 +326,11 @@ Third-party metrics help you compare sites quickly:
 - **Moz Domain Authority (DA)** and **Ahrefs Domain Rating (DR)** estimate the strength of a site's backlink profile.
 - **Tranco rank** shows how popular a domain is, based on several traffic and popularity lists combined.
 
-None of these are Google metrics, and Google does not use them. They are useful shortcuts, not verdicts. Our explainer on [Domain Authority vs Domain Rating vs Tranco rank](/blog/domain-authority-explained) covers how each is calculated.
+None of these are Google metrics, and Google does not use them. They are useful shortcuts, not verdicts. Our explainer on [Domain Authority vs Domain Rating vs Tranco rank](/blog/domain-authority-explained) covers how each is calculated. To compare up to 10 sites at once, use our free [DA PA Checker](/domain-authority-checker).
 
 ## 7. Link attributes
 
-Check whether the link is followed or carries nofollow, sponsored or ugc. A followed editorial link generally carries the most ranking signal. Nofollow links are still worth having for traffic, brand visibility and discovery, and Google treats these attributes as hints. The full comparison is in [dofollow vs nofollow backlinks](/blog/dofollow-vs-nofollow-backlinks).
+Check whether the link is followed or carries nofollow, sponsored or ugc. A followed editorial link generally carries the most ranking signal. Nofollow links are still worth having for traffic, brand visibility and discovery, and Google treats these attributes as hints. The full comparison is in [dofollow vs nofollow backlinks](/blog/dofollow-vs-nofollow-backlinks). Our free [Link Checker](/link-checker) shows the follow type of every link on a page.
 
 ## 8. How the link was earned
 
@@ -458,7 +459,7 @@ Discovery backlinks come from public lookup pages such as site statistics, WHOIS
 Google has said for years that its systems are built to ignore spammy links and that negative SEO rarely works. If you see a large attack and are worried, monitoring is reasonable, but disavowing is rarely needed.
 
 ### Should I disavow all links with a low DA or DR?
-No. Low authority does not mean harmful. Many small, real websites have low scores and send perfectly natural links.
+No. Low authority does not mean harmful. Many small, real websites have low scores and send perfectly natural links. If a domain looks suspicious, check its score, popularity and age together in our free [DA PA Checker](/domain-authority-checker).
 
 ### How long does a disavow take to work?
 Google applies it as it recrawls the linking pages, which can take several weeks or longer. There is no instant effect.
@@ -503,7 +504,7 @@ There is no official ideal ratio, and you should be suspicious of anyone who quo
 - **Exact-match keyword anchors are a minority.** They happen naturally, but rarely dominate.
 - **Anchors vary.** Hundreds of different sites rarely choose identical wording by chance.
 
-If your backlink report shows the same commercial keyword across a large share of your links, that pattern is what looks manipulative. Check yours in the Top linking text section of the Google Search Console Links report. Our guide on [checking backlinks for free](/blog/how-to-check-backlinks-free) shows where to find it.
+If your backlink report shows the same commercial keyword across a large share of your links, that pattern is what looks manipulative. Check yours in the Top linking text section of the Google Search Console Links report. Our guide on [checking backlinks for free](/blog/how-to-check-backlinks-free) shows where to find it. To audit the anchor text of the links on one of your own pages, run it through our free [Link Checker](/link-checker).
 
 ## Practical best practices
 
@@ -578,7 +579,7 @@ Key points:
 - Scores can change when Moz updates its index or model, even if nothing changed on your site.
 - It is a comparative metric: it makes most sense when you compare your site with competitors.
 
-You can check DA with Moz Link Explorer or the free MozBar extension.
+You can check DA with Moz Link Explorer or the free MozBar extension. For a free alternative that scores up to 10 domains at once, try our [DA PA Checker](/domain-authority-checker); our guide on [how to check domain authority for free](/blog/check-domain-authority-free) explains how its score differs from DA.
 
 ## Ahrefs Domain Rating (DR)
 
@@ -762,7 +763,7 @@ Backlinks are one of the ways Google understands that other people find your con
 
 Google's documentation says it uses links to find new pages and to understand their relevance. Internal links do three things well:
 
-1. **Discovery.** Crawlers follow your internal links. A page with no internal links pointing to it, an orphan page, may be found only through your sitemap, if at all.
+1. **Discovery.** Crawlers follow your internal links. A page with no internal links pointing to it, an orphan page, may be found only through your sitemap, if at all. Our free [Link Checker](/link-checker) lists every internal and external link on a page, and our guide to [checking internal and external links](/blog/check-internal-external-links) shows what to fix.
 2. **Context.** The anchor text of internal links tells Google what each page is about. "Our guide to GST registration" is far more useful than "click here".
 3. **Priority.** Pages you link to often, especially from the homepage and main navigation, signal to Google and users that they are important.
 

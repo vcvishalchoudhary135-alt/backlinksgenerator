@@ -7,13 +7,24 @@ export const BILLING_EMAIL = "vdvishalwebdev@gmail.com";
 export const SUPPORT_PHONE = "+91 98055 59015";
 export const SUPPORT_PHONE_HREF = "tel:+919805559015";
 
+// Owned, verifiable profiles for the Organization `sameAs` entity links in structured data.
+// AI search engines use these to tell this brand apart from the similarly-named
+// backlinksgenerator.in and backlinkgenerator.io. Add a URL only once the profile exists
+// and is controlled by us — pointing sameAs at a dead or unowned page is worse than omitting it.
+export const SOCIAL_PROFILES: string[] = [
+  // "https://www.linkedin.com/company/<handle>",
+  // "https://www.youtube.com/@<handle>",
+  // "https://github.com/<handle>",
+  // "https://x.com/<handle>",
+];
+
 // Pro pass prices shown on the site; the charged amounts come from RZP_PRICE_* (in paise).
 export const PRICE_MONTHLY = 199;
 export const PRICE_YEARLY = 1499;
 export const YEARLY_SAVING = PRICE_MONTHLY * 12 - PRICE_YEARLY;
 
 // Bump this when the main pages change in a meaningful way; it feeds the sitemap lastmod.
-export const SITE_LAST_UPDATED = "2026-10-19";
+export const SITE_LAST_UPDATED = "2026-10-25";
 
 // Public, indexable pages. Keep in sync with the routes in src/app/routes.tsx.
 export const INDEXABLE_PATHS = [
@@ -22,6 +33,9 @@ export const INDEXABLE_PATHS = [
   "/pricing",
   "/platform",
   "/youtube-backlink-generator",
+  "/free-seo-tools",
+  "/link-checker",
+  "/domain-authority-checker",
   "/solutions",
   "/blog",
   "/company",

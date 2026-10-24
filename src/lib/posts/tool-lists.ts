@@ -93,6 +93,8 @@ Be clear about what it is: most of these links are nofollow discovery mentions. 
 
 **Best for:** new websites and freshly published pages that need a nudge toward discovery.
 
+The same site also offers a free [Link Checker](/link-checker) for the internal, external and nofollow links on any page, and a free [DA PA Checker](/domain-authority-checker) for up to 10 domains at once. See all of them on our [free SEO tools](/free-seo-tools) page.
+
 ## How to build your free toolkit in one afternoon
 
 1. Verify your site in Google Search Console and submit your XML sitemap.
@@ -224,6 +226,8 @@ Yes, with limits. The Ahrefs Free Backlink Checker, Moz Link Explorer, Semrush's
 - [Best free SEO tools](/blog/best-free-seo-tools)
 - [Best website indexing tools](/blog/best-website-indexing-tools)
 - [How to check backlinks for free](/blog/how-to-check-backlinks-free)
+- [How to check domain authority for free](/blog/check-domain-authority-free)
+- [How to check internal and external links](/blog/check-internal-external-links)
 `,
   },
   {

@@ -19,7 +19,10 @@ export const API_RULES: Array<{ method?: string; path: RegExp; name: string } & 
   { name: "razorpay-webhook", path: /^\/api\/razorpay\/webhook$/, limit: 300, windowMs: MINUTE, maxBody: 256 * KB },
   { name: "razorpay-callback", path: /^\/api\/razorpay\/callback$/, limit: 20, windowMs: MINUTE, maxBody: 4 * KB },
   { name: "generate", method: "POST", path: /^\/api\/get-templates$/, limit: 10, windowMs: MINUTE, maxBody: 8 * KB },
-  { name: "account", path: /^\/api\/(profile|runs)$/, limit: 60, windowMs: MINUTE, maxBody: 8 * KB },
+  // Free SEO tools: each check fetches other websites, so keep bursts small.
+  { name: "tool-link-check", method: "POST", path: /^\/api\/tools\/link-check$/, limit: 15, windowMs: 10 * MINUTE, maxBody: 4 * KB },
+  { name: "tool-authority", method: "POST", path: /^\/api\/tools\/authority$/, limit: 15, windowMs: 10 * MINUTE, maxBody: 8 * KB },
+  { name: "account", path:/^\/api\/(profile|runs)$/, limit: 60, windowMs: MINUTE, maxBody: 8 * KB },
   { name: "default", path: /^\/api\//, limit: 60, windowMs: MINUTE, maxBody: 16 * KB },
 ];
 

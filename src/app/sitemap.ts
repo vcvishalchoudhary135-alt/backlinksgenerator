@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 import { posts } from "../lib/blog";
 import { INDEXABLE_PATHS, SITE_LAST_UPDATED, SITE_URL } from "../lib/site";
 
-const priority: Record<string, number> = { "/": 1, "/generator": 0.9, "/youtube-backlink-generator": 0.8, "/pricing": 0.8, "/blog": 0.7 };
+const priority: Record<string, number> = { "/": 1, "/generator": 0.9, "/youtube-backlink-generator": 0.8, "/free-seo-tools": 0.8, "/link-checker": 0.8, "/domain-authority-checker": 0.8, "/pricing": 0.8, "/blog": 0.7 };
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const pages: MetadataRoute.Sitemap = INDEXABLE_PATHS.map(path => ({

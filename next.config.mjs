@@ -1,6 +1,10 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // The Pro PDF report runs Chromium from @sparticuz/chromium; ship its compressed binary with that function.
+  outputFileTracingIncludes: {
+    "/api/tools/audit-report": ["./node_modules/@sparticuz/chromium/bin/**/*"],
+  },
   async headers() {
     return [
       {

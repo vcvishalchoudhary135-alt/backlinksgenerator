@@ -2,7 +2,7 @@ import { db, fail, requireAdmin, selectAll } from "../../../../lib/server/supaba
 import { paymentMode } from "../../../../lib/server/razorpay";
 
 type RunRow = { user_id: string; links_total: number; links_success: number; target_url: string; created_at: string };
-type UsageRow = { user_id: string | null; plan: string; links: number; target_host: string | null; created_at: string };
+type UsageRow = { user_id: string | null; plan: string; links: number; target_host: string | null; created_at: string; device_hash?: string | null };
 type PaymentRow = { id: string; user_id: string; period: string; amount: number; currency: string; status: string; razorpay_payment_id: string | null; created_at: string; paid_at: string | null };
 type ProfileRow = { id: string; email: string; plan: string; pro_until: string | null; runs_today: number; last_run_date: string | null; created_at: string };
 
@@ -34,11 +34,20 @@ export async function GET(request: Request) {
 
     // Guest usage needs the lp_usage table (migration 20261005000000).
     let usage: UsageRow[] | null = null;
+    // device_hash arrives with migration 20261028000000; fall back to the older columns until then.
+    const loadUsage = (columns: string) => selectAll<UsageRow>((from, to) => db().from("lp_usage").select(columns).gte("created_at", sinceIso).order("created_at").range(from, to) as unknown as PromiseLike<{ data: UsageRow[] | null; error: unknown }>);
     try {
-      usage = await selectAll<UsageRow>((from, to) => db().from("lp_usage").select("user_id, plan, links, target_host, created_at").gte("created_at", sinceIso).order("created_at").range(from, to));
+      usage = await loadUsage("user_id, plan, links, target_host, created_at, device_hash").catch(() => loadUsage("user_id, plan, links, target_host, created_at"));
     } catch {
       usage = null;
     }
+
+    // Unique guest devices, and how many of them later ran the generator signed in.
+    const guestDevices = new Set(usage?.filter(u => u.plan === "guest" && u.device_hash).map(u => u.device_hash!) ?? []);
+    const firstGuestRun = new Map<string, string>();
+    for (const u of usage ?? []) if (u.plan === "guest" && u.device_hash && !firstGuestRun.has(u.device_hash)) firstGuestRun.set(u.device_hash, u.created_at);
+    const convertedDevices = new Set((usage ?? []).filter(u => u.plan !== "guest" && u.device_hash && firstGuestRun.has(u.device_hash) && u.created_at > firstGuestRun.get(u.device_hash)!).map(u => u.device_hash!));
+    const devicesTracked = (usage ?? []).some(u => u.device_hash !== undefined);
 
     const now = Date.now();
     const today = day(new Date().toISOString());
@@ -132,6 +141,8 @@ export async function GET(request: Request) {
         activeUsers: users.filter(u => u.last_sign_in_at && u.last_sign_in_at >= sinceIso).length,
         runs: sum("runs"),
         guestRuns: usage ? sum("guestRuns") : null,
+        uniqueGuests: devicesTracked ? guestDevices.size : null,
+        guestsConverted: devicesTracked ? convertedDevices.size : null,
         links: sum("links"),
         revenue: sum("revenue"),
         revenueAllTime: paid.filter(p => p.currency === currency).reduce((t, p) => t + p.amount / 100, 0),

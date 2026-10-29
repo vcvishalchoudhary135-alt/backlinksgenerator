@@ -1,5 +1,6 @@
 import { fail, HttpError } from "../../../../lib/server/supabase-admin";
-import { parseUserUrl, readText, registrableDomain, safeFetch } from "../../../../lib/server/web";
+import { attr, decode, metaContent, pageTitle, plain } from "../../../../lib/server/html";
+import { linkStatus, parseUserUrl, readText, registrableDomain, safeFetch } from "../../../../lib/server/web";
 
 // Lists every link on one page: internal or external, follow type and anchor text,
 // and optionally whether each link target still works.
@@ -23,22 +24,6 @@ type Link = {
   status?: number | null;
 };
 
-const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
-const decode = (text: string) => text
-  .replace(/&#x([0-9a-f]+);/gi, (_, hex) => String.fromCodePoint(parseInt(hex, 16)))
-  .replace(/&#(\d+);/g, (_, dec) => String.fromCodePoint(Number(dec)))
-  .replace(/&([a-z]+);/gi, (match, name) => ENTITIES[name.toLowerCase()] ?? match);
-const plain = (html: string) => decode(html.replace(/<[^>]*>/g, " ")).replace(/\s+/g, " ").trim();
-const attr = (tag: string, name: string) =>
-  tag.match(new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, "i"))?.slice(1).find(v => v !== undefined);
-
-function metaContent(html: string, name: string) {
-  for (const tag of html.match(/<meta\b[^>]*>/gi) || []) {
-    if (attr(tag, "name")?.toLowerCase() === name) return attr(tag, "content") ?? "";
-  }
-  return "";
-}
-
 // Image-only links have no text, so fall back to the image's alt text.
 function anchorText(inner: string) {
   const text = plain(inner);
@@ -46,21 +31,6 @@ function anchorText(inner: string) {
   const alt = inner.match(/<img\b[^>]*>/i)?.[0];
   const altText = alt ? attr(alt, "alt") : "";
   return altText ? `[image] ${decode(altText).trim()}`.slice(0, 200) : "";
-}
-
-async function linkStatus(href: string) {
-  const url = new URL(href);
-  try {
-    let { res } = await safeFetch(url, { method: "HEAD", timeoutMs: 8_000 });
-    // Plenty of servers refuse HEAD; ask again with GET before calling the link broken.
-    if (res.status === 405 || res.status === 403 || res.status === 501 || res.status === 400) {
-      ({ res } = await safeFetch(url, { timeoutMs: 8_000 }));
-      res.body?.cancel().catch(() => {});
-    }
-    return res.status;
-  } catch {
-    return null;
-  }
 }
 
 export async function POST(request: Request) {
@@ -135,7 +105,7 @@ export async function POST(request: Request) {
       url: pageUrl.href,
       finalUrl: finalUrl.href,
       httpStatus: res.status,
-      title: plain(html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? "").slice(0, 300),
+      title: pageTitle(html).slice(0, 300),
       canonical: attr(html.match(/<link\b[^>]*rel\s*=\s*["']?canonical[^>]*>/i)?.[0] ?? "", "href") ?? null,
       robots: robots.replace(/^,+|,+$/g, "") || null,
       pageNofollow,

@@ -62,7 +62,7 @@ function apiWith(client: SupabaseClient) {
       },
     });
     const body = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(body.error || "Something went wrong");
+    if (!response.ok) throw Object.assign(new Error(body.error || "Something went wrong"), { status: response.status });
     return body as T;
   };
 }

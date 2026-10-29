@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, BookOpen, Check, Download, Gauge, Link2, ShieldCheck, Sparkles, UserX, Video } from "lucide-react";
+import { ArrowRight, BookOpen, Check, Download, Gauge, Link2, ScanSearch, ShieldCheck, Sparkles, UserX, Video } from "lucide-react";
 import { MarketingShell } from "../routes";
 import { SITE_NAME, SITE_URL } from "../../lib/site";
 
 const path = "/free-seo-tools";
-const title = "Free SEO Tools – Backlink Generator, Link Checker & DA PA Checker";
-const description = "Free SEO tools with no signup: create discovery backlinks, check internal and external links on any page, and compare the authority of up to 10 domains.";
+const title = "Free SEO Tools – Website Audit, Backlink Generator, Link & DA PA Checker";
+const description = "Free SEO tools you can start with no signup: audit any website with 65+ checks, create discovery backlinks, check the links on any page, and compare the authority of up to 10 domains.";
 
 export const metadata: Metadata = {
   title: { absolute: title },
@@ -22,6 +22,12 @@ const tools = [
     copy: "Create discovery backlinks on public lookup pages and follow each one in a live log.",
     features: ["100 backlinks per run", "Tranco rank of every linking site", "CSV and TXT export"],
     guide: ["How to use a backlink generator", "/blog/how-to-use-a-backlink-generator"],
+  },
+  {
+    name: "Website SEO Audit", href: "/website-audit", icon: ScanSearch, badge: "Free",
+    copy: "Get an SEO score and a prioritised fix list for any page in about 10 seconds.",
+    features: ["65+ checks across 8 areas", "Core Web Vitals, security and accessibility", "AI search readiness"],
+    guide: ["Website SEO audit checklist", "/blog/website-seo-audit-checklist"],
   },
   {
     name: "DA PA Checker", href: "/domain-authority-checker", icon: Gauge, badge: "Free",
@@ -44,7 +50,7 @@ const tools = [
 ];
 
 const perks = [
-  { icon: UserX, title: "No signup", copy: "Every free tool works without an account or card." },
+  { icon: UserX, title: "Start without signup", copy: "Try every tool with no account or card. Checkers never need one." },
   { icon: Download, title: "Export everything", copy: "Download results as CSV to keep or share." },
   { icon: ShieldCheck, title: "Honest numbers", copy: "We label estimates and never promise rankings." },
 ];
@@ -89,8 +95,8 @@ export default function FreeSeoTools() {
           <div className="inner-orb one" /><div className="inner-orb two" />
           <div className="container">
             <span className="eyebrow">FREE SEO TOOLS</span>
-            <h1>Free SEO tools for links and authority.</h1>
-            <p>Create discovery backlinks, check the links on any page and compare website authority. No signup, no credit card.</p>
+            <h1>Free SEO tools to audit, build and check links.</h1>
+            <p>Audit any website, create discovery backlinks, check the links on any page and compare website authority. Start with no signup or credit card.</p>
             <div className="inner-hero-actions">
               <Link className="button button-primary button-large" href="/generator">Start with 100 free backlinks</Link>
               <Link className="button button-secondary button-large" href="#tools">Browse the tools</Link>

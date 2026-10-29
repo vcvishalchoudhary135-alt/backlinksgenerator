@@ -22,13 +22,13 @@ export const API_RULES: Array<{ method?: string; path: RegExp; name: string } & 
   // Free SEO tools: each check fetches other websites, so keep bursts small.
   { name: "tool-link-check", method: "POST", path: /^\/api\/tools\/link-check$/, limit: 15, windowMs: 10 * MINUTE, maxBody: 4 * KB },
   { name: "tool-authority", method: "POST", path: /^\/api\/tools\/authority$/, limit: 15, windowMs: 10 * MINUTE, maxBody: 8 * KB },
+  { name: "tool-site-audit", method: "POST", path: /^\/api\/tools\/site-audit$/, limit: 10, windowMs: 10 * MINUTE, maxBody: 4 * KB },
+  // Pro report: the body carries the whole audit, and each one takes two screenshots.
+  { name: "tool-audit-report", method: "POST", path: /^\/api\/tools\/audit-report$/, limit: 10, windowMs: 10 * MINUTE, maxBody: 512 * KB },
+  { name: "tool-pagespeed", method: "POST", path: /^\/api\/tools\/pagespeed$/, limit: 10, windowMs: 10 * MINUTE, maxBody: 4 * KB },
   { name: "account", path:/^\/api\/(profile|runs)$/, limit: 60, windowMs: MINUTE, maxBody: 8 * KB },
   { name: "default", path: /^\/api\//, limit: 60, windowMs: MINUTE, maxBody: 16 * KB },
 ];
-
-// Guests have no account, so their "3 free runs a day" is also capped per IP on
-// the server. A little slack allows for several people behind one office IP.
-export const GUEST_RUNS_PER_IP_PER_DAY = 6;
 
 const buckets = new Map<string, { count: number; resetAt: number }>();
 let lastSweep = Date.now();

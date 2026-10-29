@@ -15,7 +15,7 @@ export const metadata: Metadata = {
     default: `Free Backlink Generator – Create 100 Backlinks Instantly | ${SITE_NAME}`,
     template: `%s | ${SITE_NAME}`,
   },
-  description: "Generate 100 free backlinks in minutes with no signup. See every link in a live log, then export a CSV report.",
+  description: "Generate 100 free backlinks in minutes; your first run needs no signup. See every link in a live log, then export a CSV report.",
   openGraph: {
     type: "website",
     siteName: SITE_NAME,

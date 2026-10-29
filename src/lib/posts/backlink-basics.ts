@@ -65,7 +65,7 @@ You do not need a big budget. Start with the links that are easy and legitimate:
 4. **Useful content.** Guides, data, tools and templates are the things other sites link to without being asked.
 5. **Discovery mentions.** Public lookup pages such as site statistics, WHOIS and SEO analysis pages can mention your domain and give crawlers a path to it.
 
-For the last step, [Backlink Generator](/generator) submits your URL to public lookup pages and shows each one loading in front of you. The free plan creates up to 100 backlinks per run, three runs a day, without signup. These are mostly nofollow discovery links: they can help a new site get found, but they do not guarantee rankings. Read [what discovery backlinks are](/blog/what-are-discovery-backlinks) before you use them.
+For the last step, [Backlink Generator](/generator) submits your URL to public lookup pages and shows each one loading in front of you. The free plan creates up to 100 backlinks per run: the first run needs no signup, then a free account gets three runs a day. These are mostly nofollow discovery links: they can help a new site get found, but they do not guarantee rankings. Read [what discovery backlinks are](/blog/what-are-discovery-backlinks) before you use them.
 
 ## What to avoid
 
@@ -704,7 +704,7 @@ Counting links can mislead. Google's systems aim to reward links that are freely
 
 ## Where discovery backlinks fit in
 
-For a brand-new site, the first problem is often not ranking but being found at all. Discovery backlinks, mentions of your URL on public lookup pages, give crawlers more paths to a new domain. [Backlink Generator](/generator) creates up to 100 of these free per run without signup. They are mostly nofollow, they will not count much toward the competitive gap you measured above, and they do not guarantee rankings. Think of them as a way to get on the map, then earn the links that move rankings.
+For a brand-new site, the first problem is often not ranking but being found at all. Discovery backlinks, mentions of your URL on public lookup pages, give crawlers more paths to a new domain. [Backlink Generator](/generator) creates up to 100 of these free per run, and the first run needs no signup. They are mostly nofollow, they will not count much toward the competitive gap you measured above, and they do not guarantee rankings. Think of them as a way to get on the map, then earn the links that move rankings.
 
 ## A realistic plan
 
@@ -795,7 +795,7 @@ Our guide to [what makes a high-quality backlink](/blog/high-quality-backlinks) 
 
 For most sites, start with internal links. They are free, fast and fully in your control, and fixing them often helps pages get crawled and indexed sooner. Then build backlinks to the pages that most need outside support.
 
-For a brand-new domain, a few discovery backlinks can also help crawlers find the site at all. [Backlink Generator](/generator) creates up to 100 discovery mentions free per run, with no signup. They are mostly nofollow and do not guarantee rankings, so pair them with solid internal linking and a sitemap.
+For a brand-new domain, a few discovery backlinks can also help crawlers find the site at all. [Backlink Generator](/generator) creates up to 100 discovery mentions free per run, and the first run needs no signup. They are mostly nofollow and do not guarantee rankings, so pair them with solid internal linking and a sitemap.
 
 ## FAQ
 

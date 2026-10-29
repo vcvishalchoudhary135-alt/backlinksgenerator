@@ -45,7 +45,7 @@ We compared five popular free tools on the things that actually matter when you 
 
 **Why we rank it first:**
 
-- **100 free backlinks per run, no signup.** Paste your URL and start. Free users get 3 runs every day.
+- **100 free backlinks per run, first run with no signup.** Paste your URL and start. A free account then gets 3 runs every day.
 - **Every link is logged.** Every destination is requested one at a time and listed in a live activity log, so you can see exactly which page is being created. Most generators only show a final list.
 - **Real controls.** Pause, resume or stop a run instantly, choose the speed, and shuffle the order.
 - **Quality signal on every link.** Each result shows the Tranco popularity rank of the linking domain, so you can see at a glance which links come from well-known sites.
@@ -261,7 +261,7 @@ Then move on to the work that compounds: content, internal links, Google Search 
 
 ## A safe way to try it
 
-[Backlink Generator](/generator) creates 100 free discovery backlinks without an account and shows every page as it loads, so you know exactly what was created. You can export the full list as CSV for your records.
+[Backlink Generator](/generator) creates 100 free discovery backlinks (your first run needs no account) and shows every page as it loads, so you know exactly what was created. You can export the full list as CSV for your records.
 
 ## What a discovery backlink looks like in practice
 
@@ -572,7 +572,7 @@ A generator is the first step, not the last. Learn what these links are in [what
 ## FAQ
 
 ### Do I need an account?
-No. Backlink Generator gives you 100 free links per run and 3 runs per day without signing up. A Pro pass (₹199 for 30 days) unlocks 500+ sources, YouTube mode and run history.
+No. Backlink Generator gives you 100 free links per run: your first run needs no signup, and a free account then gets 3 runs per day. A Pro pass (₹199 for 30 days) unlocks 500+ sources, YouTube mode and run history.
 
 ### Can I use it for client websites?
 Yes, as long as the client has authorised it. The CSV export makes a simple client report.

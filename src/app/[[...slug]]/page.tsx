@@ -6,7 +6,7 @@ import { PRICE_MONTHLY, PRICE_YEARLY, SITE_NAME, SITE_URL, SOCIAL_PROFILES, SUPP
 type PageSeo = { title: string; description: string; crumb?: string; noIndex?: boolean };
 
 const seo: Record<string, PageSeo> = {
-  "/": { title: "Free Backlink Generator – Create 100 Backlinks Instantly", description: "Generate 100 free backlinks in minutes with no signup. See every link in a live log, then export a CSV report. Honest, transparent, no ranking hype." },
+  "/": { title: "Free Backlink Generator – Create 100 Backlinks Instantly", description: "Generate 100 free backlinks in minutes; your first run needs no signup. See every link in a live log, then export a CSV report. Honest, transparent, no ranking hype." },
   "/generator": { title: "Backlink Generator Tool – Run 100 Free Backlinks Online", crumb: "Generator", description: "Paste your URL and run up to 100 free discovery backlinks online. Choose speed and order, follow each link in a live log, then copy or download the results." },
   "/pricing": { title: `Backlink Generator Pricing – Free & Pro from ₹${PRICE_MONTHLY}`, crumb: "Pricing", description: `Start free with 100 backlinks per run. Pro (₹${PRICE_MONTHLY}/month or ₹${PRICE_YEARLY}/year) unlocks 500+ backlink sources, YouTube backlinks, unlimited runs and run history.` },
   "/platform": { title: "How Our Backlink Generator Works – Features & Reports", crumb: "Platform", description: "See how the backlink generator validates your URL, loads each public lookup page visibly, gives you pause and stop controls, and exports CSV reports." },
@@ -14,7 +14,7 @@ const seo: Record<string, PageSeo> = {
   "/company": { title: "About Backlink Generator – A Transparent Backlink Tool", crumb: "About", description: "Why Backlink Generator shows every link it loads, makes no ranking promises, and keeps a genuinely useful free plan." },
   "/faq": { title: "Backlink Generator FAQ – Plans, Safety & Results", crumb: "FAQ", description: "Are free backlinks safe? Do they improve rankings? Answers about runs, Pro plans, YouTube mode, exports, privacy and refunds." },
   "/contact": { title: `Contact ${SITE_NAME} – Support & Billing Help`, crumb: "Contact", description: `Contact Backlink Generator by email or phone (${SUPPORT_PHONE}) for product questions, billing support, refunds and feedback.` },
-  "/privacy": { title: `Privacy Policy | ${SITE_NAME}`, crumb: "Privacy Policy", description: "How Backlink Generator processes account information, guest browser data, run records and payment information." },
+  "/privacy": { title: `Privacy Policy | ${SITE_NAME}`, crumb: "Privacy Policy", description: "How Backlink Generator processes account information, anonymous guest device IDs, run records and payment information." },
   "/terms": { title: `Terms of Service | ${SITE_NAME}`, crumb: "Terms of Service", description: "Backlink Generator terms for permitted use, Pro passes, availability and backlink ranking expectations." },
   "/refund-policy": { title: `7-Day Refund Policy | ${SITE_NAME}`, crumb: "Refund Policy", description: "Backlink Generator refund eligibility for first-time Pro payments and how to request a refund." },
   "/login": { title: `Sign In or Create an Account | ${SITE_NAME}`, description: "Sign in to access Pro generation, Pro passes, and run history.", noIndex: true },

@@ -4,10 +4,11 @@ import { PRICE_MONTHLY, PRICE_YEARLY, SITE_NAME, SITE_URL, SUPPORT_EMAIL, SUPPOR
 // llms.txt follows the llmstxt.org proposal: H1 name, blockquote summary, details, then H2 link lists.
 
 const pages: [string, string, string][] = [
-  ["Free Backlink Generator", "/", "Create 100 free discovery backlinks per run without signing up"],
+  ["Free Backlink Generator", "/", "Create 100 free discovery backlinks per run; the first run needs no signup"],
   ["Generator tool", "/generator", "The backlink generator app: paste a URL, choose speed and order, follow each link in a live log, export CSV/TXT"],
   ["YouTube Backlink Generator", "/youtube-backlink-generator", "Pro mode that creates discovery backlinks for YouTube videos"],
-  ["Free SEO tools", "/free-seo-tools", "Hub of the free tools: backlink generator, link checker, domain authority checker"],
+  ["Free SEO tools", "/free-seo-tools", "Hub of the free tools: backlink generator, website audit, link checker, domain authority checker"],
+  ["Website Audit", "/website-audit", "Free tool: SEO score and fixes from 65+ checks on meta tags, content, links, speed, SSL, security, exposed files, structured data, accessibility, Core Web Vitals and AI search readiness"],
   ["Link Checker", "/link-checker", "Free tool: lists every link on a page as internal or external, dofollow or nofollow, with anchor text and broken-link status"],
   ["DA PA Checker", "/domain-authority-checker", "Free tool: Moz Domain Authority, Page Authority and Spam Score, plus an open-data Authority Score, Tranco rank and domain age, for up to 10 domains"],
   ["Pricing", "/pricing", `Free plan and Pro passes: ₹${PRICE_MONTHLY} for 30 days, ₹${PRICE_YEARLY} for 365 days`],
@@ -32,7 +33,8 @@ const intro = `# ${SITE_NAME}
 
 Key facts:
 
-- Free plan: 100 backlinks per run, 3 runs per day, no signup required, CSV and TXT export.
+- Free plan: 100 backlinks per run. The first run needs no signup; after that, a free account gives 3 runs per day. CSV and TXT export.
+- Website audit: the first audit needs no signup, then a free account gives 3 audits a day. Pro adds unlimited audits and PDF reports.
 - Pro: 500+ backlink sources, YouTube mode, unlimited runs, run history and faster speed. ₹${PRICE_MONTHLY} for 30 days or ₹${PRICE_YEARLY} for 365 days, one-time payment, no auto-renewal, 7-day refund on the first payment.
 - Each result shows the Tranco popularity rank of the linking domain.
 - Most generated links are nofollow discovery mentions. ${SITE_NAME} does not guarantee search rankings and says so openly.

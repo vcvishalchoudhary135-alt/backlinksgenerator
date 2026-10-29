@@ -39,7 +39,7 @@ export function parseUserUrl(input: string) {
   return url;
 }
 
-async function assertPublic(url: URL) {
+export async function assertPublic(url: URL) {
   if (!/^https?:$/.test(url.protocol)) throw new HttpError(400, "Only http and https links can be checked.");
   if (url.port && url.port !== "80" && url.port !== "443") throw new HttpError(400, "Only standard web ports (80 and 443) can be checked.");
   if (url.username || url.password) throw new HttpError(400, "Links with a username or password can't be checked.");
@@ -65,7 +65,23 @@ export async function safeFetch(start: URL, { method = "GET", timeoutMs = 15_000
       url = new URL(location, url);
       continue;
     }
-    return { res, url };
+    return { res, url, hops: hop };
+  }
+}
+
+// HTTP status of a link, or null if it couldn't be reached (blocked, timed out, bad port).
+export async function linkStatus(href: string, timeoutMs = 8_000) {
+  const url = new URL(href);
+  try {
+    let { res } = await safeFetch(url, { method: "HEAD", timeoutMs });
+    // Plenty of servers refuse HEAD; ask again with GET before calling the link broken.
+    if (res.status === 405 || res.status === 403 || res.status === 501 || res.status === 400) {
+      ({ res } = await safeFetch(url, { timeoutMs }));
+      res.body?.cancel().catch(() => {});
+    }
+    return res.status;
+  } catch {
+    return null;
   }
 }
 

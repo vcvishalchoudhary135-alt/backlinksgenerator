@@ -33,7 +33,7 @@ type Stats = {
   usageTracked: boolean;
   kpis: {
     totalUsers: number; newUsers: number; proUsers: number; freeUsers: number; activeUsers: number;
-    runs: number; guestRuns: number | null; links: number; revenue: number; revenueAllTime: number; payingUsers: number;
+    runs: number; guestRuns: number | null; uniqueGuests: number | null; guestsConverted: number | null; links: number; revenue: number; revenueAllTime: number; payingUsers: number;
   };
   daily: { date: string; signups: number; runs: number; links: number; guestRuns: number; revenue: number }[];
   users: AdminUser[];
@@ -162,6 +162,8 @@ function Overview({ stats }: { stats: Stats }) {
         <Tile icon={<Wallet />} label="Revenue" value={money(kpis.revenue, currency)} note={`${money(kpis.revenueAllTime, currency)} all time · ${kpis.payingUsers} paying`} />
         <Tile icon={<Zap />} label="Runs" value={kpis.runs.toLocaleString()} note={kpis.guestRuns === null ? "guest runs not tracked yet" : `${kpis.guestRuns.toLocaleString()} by guests`} />
         <Tile icon={<BarChart3 />} label="Links generated" value={compact(kpis.links)} note={`last ${days} days`} />
+        <Tile icon={<Users />} label="Unique guests" value={kpis.uniqueGuests === null ? "–" : kpis.uniqueGuests.toLocaleString()} note={kpis.uniqueGuests === null ? "tracked after the quota migration" : `devices, last ${days} days`} />
+        <Tile icon={<UserPlus />} label="Guest → signup" value={kpis.guestsConverted === null ? "–" : kpis.guestsConverted.toLocaleString()} note={kpis.uniqueGuests ? `${Math.round(((kpis.guestsConverted ?? 0) / kpis.uniqueGuests) * 100)}% of guest devices signed up` : "guests who later ran signed in"} />
       </section>
 
       {!stats.usageTracked && (

@@ -34,6 +34,7 @@ export const INDEXABLE_PATHS = [
   "/platform",
   "/youtube-backlink-generator",
   "/free-seo-tools",
+  "/website-audit",
   "/link-checker",
   "/domain-authority-checker",
   "/solutions",

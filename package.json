@@ -11,12 +11,14 @@
     "format": "oxfmt"
   },
   "dependencies": {
+    "@sparticuz/chromium": "148.0.0",
     "@supabase/supabase-js": "^2.117.2",
     "@tailwindcss/postcss": "^4.3.3",
     "lucide-react": "^1.51.0",
     "next": "^16.3.8",
     "nodemailer": "^7.0.13",
     "postcss": "^8.5.29",
+    "puppeteer-core": "^24.43.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
@@ -26,7 +28,6 @@
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "oxfmt": "^0.2.0",
-    "puppeteer-core": "^24.43.1",
     "tailwindcss": "^4.0.0",
     "typescript": "^5.7.0"
   }

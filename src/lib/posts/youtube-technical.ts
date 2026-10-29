@@ -614,7 +614,7 @@ Core Web Vitals shows real-user speed and responsiveness data for pages with eno
 3. Inspect and request indexing for any new important pages.
 4. Read any emails Search Console sends about new issues.
 
-For a new website, indexing is often the first hurdle. Beyond submitting a sitemap and requesting indexing, links from other sites give Google more ways to find your pages. Our checklist for [getting a website indexed faster](/blog/get-website-indexed-faster) covers the full process, and a free run with [Backlink Generator](/generator) adds up to 100 public discovery mentions of your URL without signup. It does not guarantee indexing, but it gives crawlers more paths to your site.
+For a new website, indexing is often the first hurdle. Beyond submitting a sitemap and requesting indexing, links from other sites give Google more ways to find your pages. Our checklist for [getting a website indexed faster](/blog/get-website-indexed-faster) covers the full process, and a free run with [Backlink Generator](/generator) adds up to 100 public discovery mentions of your URL, with no signup for the first run. It does not guarantee indexing, but it gives crawlers more paths to your site.
 
 ## FAQ
 
@@ -731,7 +731,7 @@ Do not request indexing repeatedly without changing anything. It does not change
 
 ## Where backlinks fit
 
-For the two "currently not indexed" statuses, links from other websites can help Google find and prioritise pages. Discovery backlinks from a tool such as [Backlink Generator](/generator) create public mentions of a URL on lookup pages, giving crawlers more paths to it. They are mostly nofollow and do not guarantee indexing; they work best alongside the content and internal linking fixes above. The free plan gives 100 backlinks per run with no signup, and our [step-by-step usage guide](/blog/how-to-use-a-backlink-generator) shows how to run one.
+For the two "currently not indexed" statuses, links from other websites can help Google find and prioritise pages. Discovery backlinks from a tool such as [Backlink Generator](/generator) create public mentions of a URL on lookup pages, giving crawlers more paths to it. They are mostly nofollow and do not guarantee indexing; they work best alongside the content and internal linking fixes above. The free plan gives 100 backlinks per run (the first run needs no signup), and our [step-by-step usage guide](/blog/how-to-use-a-backlink-generator) shows how to run one.
 
 ## After fixing: validate
 
@@ -859,7 +859,7 @@ Add your website to your social profiles, YouTube channel and any marketplace li
 
 ### 23. Build early backlinks
 
-New sites have few external links, which slows discovery. Start with genuine opportunities: suppliers, partners, local associations, guest articles and resources pages. For quick discovery coverage, a free run with [Backlink Generator](/generator) submits your URL to public lookup pages such as site stats, WHOIS and SEO analysis pages, creating up to 100 mostly nofollow discovery mentions per run with no signup. These help crawlers find your site; they do not guarantee indexing or rankings.
+New sites have few external links, which slows discovery. Start with genuine opportunities: suppliers, partners, local associations, guest articles and resources pages. For quick discovery coverage, a free run with [Backlink Generator](/generator) submits your URL to public lookup pages such as site stats, WHOIS and SEO analysis pages, creating up to 100 mostly nofollow discovery mentions per run, with no signup for the first run. These help crawlers find your site; they do not guarantee indexing or rankings.
 
 ### 24. Publish regularly
 

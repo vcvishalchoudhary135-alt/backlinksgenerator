@@ -1,0 +1,553 @@
+"use client";
+
+import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import {
+  Accessibility, Bot, Check, CircleAlert, CircleCheck, CircleX, Crown, Download, ExternalLink, FileDown, FileText, Gauge, Globe, Info, Link2,
+  ListTree, LoaderCircle, Lock, RotateCcw, ScanSearch, Share2, Shield, Sparkles, Zap,
+} from "lucide-react";
+import { supabase } from "../../lib/supabase";
+import { PRICE_MONTHLY } from "../../lib/site";
+import { UpgradeModal, useAuth } from "../routes";
+
+type Status = "pass" | "warn" | "fail" | "info";
+type Check = { id: string; category: string; title: string; status: Status; value: string; advice: string; impact: "high" | "medium" | "low" };
+type Usage = { pro: boolean; signedIn: boolean; scope: "guest" | "daily" | "pro"; limit: number; used: number; remaining: number | null };
+type Report = {
+  url: string;
+  finalUrl: string;
+  httpStatus: number;
+  checkedAt: string;
+  usage?: Usage;
+  score: number;
+  counts: Record<Status, number>;
+  categories: { key: string; name: string; score: number; passed: number; issues: number }[];
+  checks: Check[];
+  page: {
+    title: string; description: string; lang: string; canonical: string | null; responseMs: number; bytes: number; words: number; favicon: string;
+    og: { title: string; description: string; image: string };
+    headings: { level: number; text: string }[];
+    keywords: { word: string; count: number; inTitle: boolean; inDescription: boolean; inH1: boolean }[];
+    links: { total: number; internal: number; external: number; nofollow: number };
+    images: { total: number; missingAlt: number };
+    schemaTypes: string[];
+  };
+};
+type Vital = { value: number | null; display: string };
+type FieldVital = { value: number | null; category: string | null } | null;
+type Speed = {
+  score: number | null;
+  lab: Record<"fcp" | "lcp" | "tbt" | "cls" | "si", Vital>;
+  field: { overall: string | null; lcp: FieldVital; inp: FieldVital; cls: FieldVital } | null;
+  opportunities: { title: string; savingsMs: number }[];
+};
+type Upsell = { title: string; copy: string };
+
+const CATEGORY_ICONS: Record<string, typeof Globe> = { meta: FileText, content: ListTree, links: Link2, speed: Zap, security: Shield, social: Share2, a11y: Accessibility, ai: Bot };
+const STATUS_ICONS = { pass: CircleCheck, warn: CircleAlert, fail: CircleX, info: Info };
+const STATUS_LABEL: Record<Status, string> = { pass: "Passed", warn: "Warning", fail: "Failed", info: "Info" };
+const IMPACT_RANK = { high: 0, medium: 1, low: 2 };
+const FIX_LINKS: Record<string, [string, string]> = {
+  broken: ["/link-checker", "Open Link Checker"],
+  "internal-links": ["/link-checker", "Open Link Checker"],
+  anchors: ["/link-checker", "Open Link Checker"],
+};
+const STEPS = ["Loading the page", "Reading robots.txt and the sitemap", "Checking SSL, HTTPS and redirects", "Testing a sample of links", "Scoring 65+ checks"];
+// Google's Core Web Vitals thresholds: [good up to, poor from, chart max].
+const VITALS = {
+  lcp: { name: "Largest Contentful Paint", short: "LCP", zones: [2500, 4000, 6000], format: (v: number) => `${(v / 1000).toFixed(1)} s` },
+  inp: { name: "Interaction to Next Paint", short: "INP", zones: [200, 500, 800], format: (v: number) => `${Math.round(v)} ms` },
+  cls: { name: "Cumulative Layout Shift", short: "CLS", zones: [10, 25, 50], format: (v: number) => (v / 100).toFixed(2) },
+} as const;
+const PRO_UPSELL: Upsell = {
+  title: "Unlock unlimited audits",
+  copy: "Pro gives you unlimited website audits, branded PDF reports with desktop and mobile screenshots, 500+ backlink sources and YouTube mode.",
+};
+
+const band = (score: number) => score >= 80 ? { tone: "strong", label: "Strong", Icon: CircleCheck } : score >= 50 ? { tone: "fair", label: "Needs work", Icon: CircleAlert } : { tone: "weak", label: "Critical issues", Icon: CircleX };
+const kb = (bytes: number) => bytes >= 1_000_000 ? `${(bytes / 1_000_000).toFixed(1)} MB` : `${Math.round(bytes / 1000)} KB`;
+
+async function authHeaders(): Promise<Record<string, string>> {
+  const token = (await supabase.auth.getSession()).data.session?.access_token;
+  return token ? { "Content-Type": "application/json", Authorization: `Bearer ${token}` } : { "Content-Type": "application/json" };
+}
+
+class ApiError extends Error {
+  constructor(public status: number, message: string) { super(message); }
+}
+
+async function post<T>(path: string, body: unknown): Promise<T> {
+  const res = await fetch(path, { method: "POST", headers: await authHeaders(), body: JSON.stringify(body) });
+  const data = await res.json().catch(() => ({ error: "The server sent an unexpected response." }));
+  if (!res.ok) throw new ApiError(res.status, data.error || `Request failed (${res.status}).`);
+  return data;
+}
+
+function ScoreRing({ score, size = 132, label }: { score: number; size?: number; label?: string }) {
+  const r = 52, c = 2 * Math.PI * r;
+  return (
+    <svg className={`audit-ring ${band(score).tone}`} width={size} height={size} viewBox="0 0 120 120" role="img" aria-label={`${label ?? "Score"} ${score} out of 100`}>
+      <circle cx="60" cy="60" r={r} className="track" />
+      <circle cx="60" cy="60" r={r} className="fill" strokeDasharray={c} strokeDashoffset={c * (1 - score / 100)} />
+      <text x="60" y="62" textAnchor="middle" className="num">{score}</text>
+      <text x="60" y="80" textAnchor="middle" className="of">/ 100</text>
+    </svg>
+  );
+}
+
+// Part-to-whole of scored checks: one stacked bar, labelled in the legend.
+function StatusStack({ counts }: { counts: Record<Status, number> }) {
+  const total = counts.pass + counts.warn + counts.fail || 1;
+  const parts = (["pass", "warn", "fail"] as const).filter(k => counts[k]);
+  return (
+    <div className="audit-stack-wrap">
+      <div className="audit-stack" role="img" aria-label={`${counts.pass} passed, ${counts.warn} warnings, ${counts.fail} failed`}>
+        {parts.map(k => <i key={k} className={k} style={{ width: `${(counts[k] / total) * 100}%` }} title={`${STATUS_LABEL[k]}: ${counts[k]}`} />)}
+      </div>
+      <div className="audit-legend">
+        <span className="pass"><CircleCheck /> {counts.pass} passed</span>
+        <span className="warn"><CircleAlert /> {counts.warn} warnings</span>
+        <span className="fail"><CircleX /> {counts.fail} failed</span>
+      </div>
+    </div>
+  );
+}
+
+function CategoryBars({ categories, active, onPick }: { categories: Report["categories"]; active: string; onPick: (key: string) => void }) {
+  return (
+    <div className="audit-bars">
+      {categories.map(cat => {
+        const Icon = CATEGORY_ICONS[cat.key] ?? Globe;
+        const b = band(cat.score);
+        return (
+          <button type="button" key={cat.key} className={`audit-bar-row ${b.tone} ${active === cat.key ? "active" : ""}`} onClick={() => onPick(active === cat.key ? "all" : cat.key)}
+            title={`${cat.name}: ${cat.score}/100, ${cat.issues} issue${cat.issues === 1 ? "" : "s"}. Click to filter the checks.`}>
+            <span className="audit-bar-name"><Icon /> {cat.name}</span>
+            <span className="audit-bar-track"><i style={{ width: `${Math.max(cat.score, 2)}%` }} /></span>
+            <span className="audit-bar-value"><b.Icon /> {cat.score}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function VitalBar({ metric, kind }: { metric: FieldVital; kind: keyof typeof VITALS }) {
+  const spec = VITALS[kind];
+  const [good, poor, max] = spec.zones;
+  const value = metric?.value;
+  if (value === null || value === undefined) return null;
+  const tone = value <= good ? ["strong", "Good", CircleCheck] : value <= poor ? ["fair", "Needs improvement", CircleAlert] : ["weak", "Poor", CircleX];
+  const Icon = tone[2] as typeof CircleCheck;
+  return (
+    <div className="audit-vital">
+      <div className="audit-vital-head"><strong>{spec.short}</strong><small>{spec.name}</small><span className={`audit-pill ${tone[0]}`}><Icon /> {tone[1] as string}</span><b>{spec.format(value)}</b></div>
+      <div className="audit-zones" role="img" aria-label={`${spec.name} ${spec.format(value)}, ${tone[1]}`}>
+        <i className="strong" style={{ width: `${(good / max) * 100}%` }} />
+        <i className="fair" style={{ width: `${((poor - good) / max) * 100}%` }} />
+        <i className="weak" style={{ width: `${((max - poor) / max) * 100}%` }} />
+        <em style={{ left: `${Math.min(value / max, 1) * 100}%` }} />
+      </div>
+      <div className="audit-zone-labels"><span>Good ≤ {spec.format(good)}</span><span>Poor &gt; {spec.format(poor)}</span></div>
+    </div>
+  );
+}
+
+function MiniBars({ rows }: { rows: { label: string; value: number; note?: string }[] }) {
+  const max = Math.max(1, ...rows.map(r => r.value));
+  return (
+    <div className="audit-minibars">
+      {rows.map(r => (
+        <div className="audit-minibar" key={r.label} title={`${r.label}: ${r.value}${r.note ? ` · ${r.note}` : ""}`}>
+          <span>{r.label}</span>
+          <span className="audit-bar-track"><i style={{ width: `${(r.value / max) * 100}%` }} /></span>
+          <b>{r.value}</b>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function HeroPreview() {
+  const sample = [["Meta & indexing", 92], ["Content", 78], ["Speed & server", 64], ["Security", 88], ["AI search", 71]] as const;
+  return (
+    <div className="audit-hero-visual" aria-hidden="true">
+      <div className="audit-hero-visual-top"><span><ScanSearch /> yourwebsite.com</span><em>Sample report</em></div>
+      <div className="audit-hero-visual-score"><ScoreRing score={82} size={116} /><div><strong>Strong</strong><small>48 checks · 6 to fix</small><div className="audit-stack"><i className="pass" style={{ width: "76%" }} /><i className="warn" style={{ width: "16%" }} /><i className="fail" style={{ width: "8%" }} /></div></div></div>
+      <div className="audit-bars static">
+        {sample.map(([name, score]) => <div className={`audit-bar-row ${band(score).tone}`} key={name}><span className="audit-bar-name">{name}</span><span className="audit-bar-track"><i style={{ width: `${score}%` }} /></span><span className="audit-bar-value">{score}</span></div>)}
+      </div>
+      <div className="audit-hero-visual-pdf"><FileDown /> PDF report with screenshots <span><Crown /> PRO</span></div>
+    </div>
+  );
+}
+
+export default function AuditTool() {
+  const { session, profile } = useAuth();
+  const [url, setUrl] = useState("");
+  const [withSpeed, setWithSpeed] = useState(true);
+  const [loading, setLoading] = useState(false);
+  const [step, setStep] = useState(0);
+  const [error, setError] = useState("");
+  const [paywall, setPaywall] = useState("");
+  const [report, setReport] = useState<Report | null>(null);
+  const [speed, setSpeed] = useState<Speed | null>(null);
+  const [speedState, setSpeedState] = useState<"idle" | "loading" | "error">("idle");
+  const [speedError, setSpeedError] = useState("");
+  const [status, setStatus] = useState<"all" | "issues" | "pass">("issues");
+  const [category, setCategory] = useState("all");
+  const [usage, setUsage] = useState<Usage | null>(null);
+  const [upsell, setUpsell] = useState<Upsell | null>(null);
+  const [downloading, setDownloading] = useState(false);
+  const resultsRef = useRef<HTMLDivElement>(null);
+  const pro = usage?.pro || profile?.plan === "pro";
+
+  const loadUsage = useCallback(async () => {
+    try {
+      const res = await fetch("/api/tools/site-audit", { headers: await authHeaders() });
+      if (res.ok) setUsage(await res.json());
+    } catch { /* The meter is optional. */ }
+  }, []);
+  useEffect(() => { loadUsage(); }, [loadUsage, session?.access_token]);
+
+  useEffect(() => {
+    if (!loading) return;
+    setStep(0);
+    const timer = setInterval(() => setStep(s => Math.min(s + 1, STEPS.length - 1)), 1800);
+    return () => clearInterval(timer);
+  }, [loading]);
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    setError("");
+    setPaywall("");
+    if (usage && !usage.pro && usage.remaining === 0) {
+      setPaywall(usage.signedIn ? `You've used your ${usage.limit} free audits for today.` : "You've used your free audit.");
+      return;
+    }
+    setLoading(true);
+    setSpeed(null);
+    setSpeedState("idle");
+    try {
+      const data = await post<Report>("/api/tools/site-audit", { url });
+      setReport(data);
+      if (data.usage) setUsage(data.usage);
+      setStatus("issues");
+      setCategory("all");
+      // Google's test is slow, so it starts once the audit is in and fills in when ready.
+      if (withSpeed) {
+        setSpeedState("loading");
+        post<Speed>("/api/tools/pagespeed", { url: data.finalUrl })
+          .then(result => { setSpeed(result); setSpeedState("idle"); })
+          .catch(cause => { setSpeedError((cause as Error).message); setSpeedState("error"); });
+      }
+      requestAnimationFrame(() => resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+    } catch (cause) {
+      if (cause instanceof ApiError && cause.status === 402) {
+        setPaywall(cause.message);
+        loadUsage();
+      } else setError((cause as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function downloadReport() {
+    if (!report) return;
+    if (!pro) return setUpsell({ title: "Download the PDF report", copy: "Pro adds a branded PDF report with desktop and mobile screenshots, charts and every fix, ready to send to a client or developer. You also get unlimited audits." });
+    setDownloading(true);
+    setError("");
+    try {
+      const res = await fetch("/api/tools/audit-report", { method: "POST", headers: await authHeaders(), body: JSON.stringify({ report, speed }) });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new ApiError(res.status, data.error || "Couldn't create the report. Please try again.");
+      }
+      // The server sends a finished PDF, so it downloads like any file (no print dialog).
+      const name = res.headers.get("content-disposition")?.match(/filename="([^"]+)"/)?.[1] ?? `seo-audit-${new URL(report.finalUrl).hostname}.pdf`;
+      const anchor = document.createElement("a");
+      anchor.href = URL.createObjectURL(await res.blob());
+      anchor.download = name;
+      anchor.click();
+      setTimeout(() => URL.revokeObjectURL(anchor.href), 10_000);
+    } catch (cause) {
+      if (cause instanceof ApiError && cause.status === 402) setUpsell(PRO_UPSELL);
+      else setError((cause as Error).message);
+    } finally {
+      setDownloading(false);
+    }
+  }
+
+  function downloadCsv() {
+    if (!report) return;
+    if (!pro) return setUpsell({ title: "Export the audit", copy: "CSV export and branded PDF reports are part of Pro, along with unlimited audits." });
+    const cell = (value: string) => `"${value.replace(/"/g, '""')}"`;
+    const csv = ["category,check,status,impact,result,how_to_fix", ...report.checks.map(c =>
+      [cell(report.categories.find(cat => cat.key === c.category)?.name ?? c.category), cell(c.title), c.status, c.impact, cell(c.value), cell(c.advice)].join(","),
+    )].join("\n");
+    const anchor = document.createElement("a");
+    anchor.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    anchor.download = `website-audit-${new URL(report.finalUrl).hostname}.csv`;
+    anchor.click();
+    URL.revokeObjectURL(anchor.href);
+  }
+
+  const shown = report?.checks
+    .filter(c => category === "all" || c.category === category)
+    .filter(c => status === "all" || (status === "pass" ? c.status === "pass" : c.status === "warn" || c.status === "fail"))
+    .sort((a, b) => status === "issues" ? (a.status === b.status ? 0 : a.status === "fail" ? -1 : 1) || IMPACT_RANK[a.impact] - IMPACT_RANK[b.impact] : 0) ?? [];
+  const priorities = report?.checks
+    .filter(c => c.status === "fail" || (c.status === "warn" && c.impact !== "low"))
+    .sort((a, b) => IMPACT_RANK[a.impact] - IMPACT_RANK[b.impact] || (a.status === "fail" ? -1 : 1))
+    .slice(0, 6) ?? [];
+  const p = report?.page;
+  const host = report ? new URL(report.finalUrl).hostname : "";
+  const overall = report ? band(report.score) : null;
+
+  return (
+    <>
+      <section className="audit-hero">
+        <div className="audit-hero-glow" />
+        <div className="container audit-hero-grid">
+          <div className="audit-hero-copy">
+            <span className="eyebrow"><ScanSearch /> FREE SEO TOOL</span>
+            <h1>Website SEO Audit: <span>65+ checks</span> in one report.</h1>
+            <p>Get an SEO score with clear fixes for meta tags, content, links, speed, security, Core Web Vitals and AI search. First audit free, with no signup.</p>
+            <form className="audit-form" onSubmit={submit}>
+              <div className="audit-form-row">
+                <label className="audit-input">
+                  <Globe />
+                  <input value={url} onChange={e => setUrl(e.target.value)} required inputMode="url" placeholder="https://yourwebsite.com" aria-label="Website or page URL" />
+                </label>
+                <button className="button button-primary button-large" disabled={loading}>{loading ? <><LoaderCircle className="spin" /> Auditing…</> : <><ScanSearch /> Audit website</>}</button>
+              </div>
+              <div className="audit-form-meta">
+                <label className="audit-check-toggle">
+                  <input type="checkbox" checked={withSpeed} onChange={e => setWithSpeed(e.target.checked)} />
+                  Include Core Web Vitals (Google, mobile)
+                </label>
+                <span className={`audit-quota ${pro ? "pro" : usage?.remaining === 0 ? "empty" : ""}`}>
+                  {pro ? <><Crown /> Pro · unlimited audits</>
+                    : usage?.signedIn ? <><Zap /> <b>{usage.remaining}</b> of {usage.limit} free audits left today</>
+                    : usage?.remaining === 0 ? <><Lock /> Free audit used · sign up for 3 a day</>
+                    : <><Zap /> First audit free, no signup</>}
+                </span>
+              </div>
+              {loading && (
+                <ol className="audit-steps" aria-live="polite">
+                  {STEPS.map((label, i) => <li key={label} className={i < step ? "done" : i === step ? "now" : ""}>{i < step ? <Check /> : i === step ? <LoaderCircle className="spin" /> : <span />} {label}</li>)}
+                </ol>
+              )}
+              {error && <div className="form-message">{error}</div>}
+            </form>
+            {paywall && (
+              <div className="audit-paywall">
+                <span className="audit-paywall-icon"><Lock /></span>
+                <div>
+                  <strong>{paywall}</strong>
+                  {session
+                    ? <p>Free audits reset every day. Pro gives you unlimited audits, PDF reports with screenshots, 500+ backlink sources and YouTube mode, from ₹{PRICE_MONTHLY} for 30 days.</p>
+                    : <p>Create a free account to run 3 audits every day, no credit card. Or go Pro for unlimited audits and PDF reports with screenshots, from ₹{PRICE_MONTHLY} for 30 days.</p>}
+                  <div className="audit-paywall-actions">
+                    {session
+                      ? <button type="button" className="button button-gold" onClick={() => setUpsell(PRO_UPSELL)}><Crown /> Upgrade to Pro</button>
+                      : <><Link className="button button-gold" href="/login?mode=signup">Sign up free</Link><Link className="button button-secondary" href="/login">Sign in</Link></>}
+                  </div>
+                </div>
+              </div>
+            )}
+            <ul className="audit-hero-proof">
+              <li><CircleCheck /> 65+ checks in 8 areas</li>
+              <li><Gauge /> Core Web Vitals</li>
+              <li><Bot /> AI search readiness</li>
+              <li><FileDown /> PDF report on Pro</li>
+            </ul>
+          </div>
+          <HeroPreview />
+        </div>
+      </section>
+
+      {report && p && overall && (
+        <section className="audit-results-section" ref={resultsRef}>
+          <div className="container audit-results">
+            <div className="audit-card audit-site-bar">
+              <div className="audit-site">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={p.favicon} alt="" width={28} height={28} onError={e => { e.currentTarget.style.visibility = "hidden"; }} />
+                <div>
+                  <strong>{p.title || "Untitled page"}</strong>
+                  <a href={report.finalUrl} target="_blank" rel="noreferrer nofollow">{report.finalUrl} <ExternalLink /></a>
+                </div>
+              </div>
+              <div className="audit-actions">
+                <button type="button" className="button button-primary" onClick={downloadReport} disabled={downloading}>
+                  {downloading ? <><LoaderCircle className="spin" /> Building PDF (~20 s)…</> : <><FileDown /> PDF report {!pro && <span className="audit-pro-tag"><Crown /> PRO</span>}</>}
+                </button>
+                <button type="button" className="button button-secondary" onClick={downloadCsv}><Download /> CSV {!pro && <Lock className="audit-lock" />}</button>
+                <button type="button" className="button button-secondary" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}><RotateCcw /> New audit</button>
+              </div>
+            </div>
+
+            <div className="audit-overview">
+              <div className={`audit-card audit-score-card ${overall.tone}`}>
+                <ScoreRing score={report.score} size={150} label="SEO score" />
+                <div>
+                  <span className={`audit-pill ${overall.tone}`}><overall.Icon /> {overall.label}</span>
+                  <h2>SEO score for {host}</h2>
+                  <p>{report.checks.length} checks · {new Date(report.checkedAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</p>
+                  <StatusStack counts={report.counts} />
+                </div>
+              </div>
+              <div className="audit-card">
+                <div className="audit-card-head"><h3>Score by area</h3><small>Click an area to filter the checks</small></div>
+                <CategoryBars categories={report.categories} active={category} onPick={key => { setCategory(key); setStatus(key === "all" ? "issues" : "all"); document.getElementById("audit-checks")?.scrollIntoView({ behavior: "smooth", block: "start" }); }} />
+              </div>
+            </div>
+
+            <div className="audit-tiles">
+              <div><Zap /><span>Response time</span><strong>{p.responseMs.toLocaleString("en-IN")} <small>ms</small></strong></div>
+              <div><FileText /><span>HTML size</span><strong>{kb(p.bytes)}</strong></div>
+              <div><ListTree /><span>Words</span><strong>{p.words.toLocaleString("en-IN")}</strong></div>
+              <div><Link2 /><span>Links</span><strong>{p.links.total}</strong><small>{p.links.internal} internal · {p.links.external} external</small></div>
+              <div><Sparkles /><span>Images</span><strong>{p.images.total}</strong><small>{p.images.missingAlt} missing alt</small></div>
+              <div><Share2 /><span>Schema types</span><strong>{p.schemaTypes.length}</strong><small>{p.schemaTypes.slice(0, 2).join(", ") || "none"}</small></div>
+            </div>
+
+            {priorities.length > 0 && (
+              <div className="audit-card">
+                <div className="audit-card-head"><h3>Fix these first</h3><small>Failed and high-impact checks</small></div>
+                <ol className="audit-priorities">
+                  {priorities.map((c, i) => (
+                    <li key={c.id}>
+                      <span className="audit-num">{i + 1}</span>
+                      <div>
+                        <div className="audit-check-head"><strong>{c.title}</strong><span className={`audit-pill ${c.status === "fail" ? "weak" : "fair"}`}>{c.status === "fail" ? <CircleX /> : <CircleAlert />} {STATUS_LABEL[c.status]}</span><span className="audit-pill muted">{c.impact} impact</span></div>
+                        <p>{c.advice}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            )}
+
+            {(speedState !== "idle" || speed) && (
+              <div className="audit-card">
+                <div className="audit-card-head"><h3><Gauge /> Core Web Vitals</h3><small>Google PageSpeed · mobile</small></div>
+                {speedState === "loading" && <div className="audit-note"><LoaderCircle className="spin" /> Google is testing the page. This usually takes 15–30 seconds…</div>}
+                {speedState === "error" && <div className="audit-note warn"><CircleAlert /> {speedError}</div>}
+                {speed && (
+                  <div className="audit-speed">
+                    {speed.score !== null && <div className="audit-speed-score"><ScoreRing score={speed.score} size={120} label="Performance" /><span>Performance</span></div>}
+                    <div className="audit-speed-body">
+                      {speed.field && (speed.field.lcp || speed.field.inp || speed.field.cls)
+                        ? <><p className="audit-speed-label">Real visitors, last 28 days</p><VitalBar metric={speed.field.lcp} kind="lcp" /><VitalBar metric={speed.field.inp} kind="inp" /><VitalBar metric={speed.field.cls} kind="cls" /></>
+                        : <p className="audit-speed-label">Chrome doesn&apos;t have enough real-visitor data for this page yet. Lab results:</p>}
+                      <div className="audit-lab">
+                        {([["First paint", "fcp"], ["Largest paint", "lcp"], ["Blocking time", "tbt"], ["Layout shift", "cls"], ["Speed index", "si"]] as const).map(([label, key]) => (
+                          <div key={key}><span>{label}</span><strong>{speed.lab[key].display}</strong></div>
+                        ))}
+                      </div>
+                      {speed.opportunities.length > 0 && <ul className="audit-opps">{speed.opportunities.map(o => <li key={o.title}><Zap /> {o.title} <span>save ~{(o.savingsMs / 1000).toFixed(1)} s</span></li>)}</ul>}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="audit-two">
+              <div className="audit-card">
+                <div className="audit-card-head"><h3>Google search preview</h3></div>
+                <div className="serp-preview">
+                  <div className="serp-site">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={p.favicon} alt="" width={18} height={18} onError={e => { e.currentTarget.style.visibility = "hidden"; }} />
+                    <div><span>{host.replace(/^www\./, "")}</span><small>{report.finalUrl.replace(/^https?:\/\//, "").replace(/\/$/, "").replace(/\//g, " › ")}</small></div>
+                  </div>
+                  <div className="serp-title">{p.title ? (p.title.length > 60 ? `${p.title.slice(0, 59)}…` : p.title) : <em>No title tag</em>}</div>
+                  <p>{p.description ? (p.description.length > 160 ? `${p.description.slice(0, 159)}…` : p.description) : <em>No meta description. Google will pick text from the page.</em>}</p>
+                </div>
+              </div>
+              <div className="audit-card">
+                <div className="audit-card-head"><h3>Social share preview</h3></div>
+                <div className="social-preview">
+                  {p.og.image
+                    // eslint-disable-next-line @next/next/no-img-element
+                    ? <img src={p.og.image} alt="" onError={e => { e.currentTarget.style.display = "none"; }} />
+                    : <div className="social-empty">No og:image</div>}
+                  <div><small>{host}</small><strong>{p.og.title || p.title || "No title"}</strong><p>{p.og.description || p.description || "No description"}</p></div>
+                </div>
+              </div>
+            </div>
+
+            <div className="audit-card" id="audit-checks">
+              <div className="audit-toolbar">
+                <div className="tool-filters" role="tablist">
+                  {([["issues", "Issues", report.counts.warn + report.counts.fail], ["pass", "Passed", report.counts.pass], ["all", "All checks", report.checks.length]] as const).map(([key, label, n]) => (
+                    <button type="button" role="tab" aria-selected={status === key} className={status === key ? "active" : ""} key={key} onClick={() => setStatus(key)}>{label} <span>{n}</span></button>
+                  ))}
+                </div>
+                {category !== "all" && <button type="button" className="audit-clear" onClick={() => setCategory("all")}>{report.categories.find(c => c.key === category)?.name} ✕</button>}
+              </div>
+              <div className="audit-checks">
+                {shown.map(c => {
+                  const Icon = STATUS_ICONS[c.status];
+                  const fix = FIX_LINKS[c.id];
+                  return (
+                    <div key={c.id} className={`audit-check ${c.status}`}>
+                      <Icon className="audit-check-icon" />
+                      <div>
+                        <div className="audit-check-head">
+                          <strong>{c.title}</strong>
+                          <span className={`audit-pill ${c.status === "pass" ? "strong" : c.status === "fail" ? "weak" : c.status === "warn" ? "fair" : "muted"}`}>{STATUS_LABEL[c.status]}</span>
+                          {c.status !== "pass" && c.status !== "info" && <span className="audit-pill muted">{c.impact} impact</span>}
+                        </div>
+                        <code>{c.value}</code>
+                        <p>{c.advice}{fix && c.status !== "pass" && <> <Link href={fix[0]}>{fix[1]} →</Link></>}</p>
+                      </div>
+                    </div>
+                  );
+                })}
+                {!shown.length && <div className="tool-empty">{status === "issues" ? "No issues in this section. Nice work!" : "Nothing to show."}</div>}
+              </div>
+            </div>
+
+            <div className="audit-two">
+              <div className="audit-card">
+                <div className="audit-card-head"><h3>Top keywords</h3><small>Times used on the page</small></div>
+                {p.keywords.length ? <MiniBars rows={p.keywords.map(k => ({ label: k.word, value: k.count, note: [k.inTitle && "in title", k.inH1 && "in H1", k.inDescription && "in description"].filter(Boolean).join(", ") || "not in title, H1 or description" }))} /> : <p className="audit-muted">No text found.</p>}
+                <div className="tool-table-wrap audit-kw-table">
+                  <table className="tool-table">
+                    <thead><tr><th>Word</th><th>Title</th><th>Description</th><th>H1</th></tr></thead>
+                    <tbody>{p.keywords.slice(0, 5).map(k => <tr key={k.word}><td><strong>{k.word}</strong></td>{[k.inTitle, k.inDescription, k.inH1].map((yes, i) => <td key={i}>{yes ? <CircleCheck className="audit-yes" aria-label="Yes" /> : <span className="audit-muted">–</span>}</td>)}</tr>)}</tbody>
+                  </table>
+                </div>
+              </div>
+              <div className="audit-card">
+                <div className="audit-card-head"><h3>Heading structure</h3><small>{p.headings.length} headings</small></div>
+                <MiniBars rows={[1, 2, 3, 4, 5, 6].map(level => ({ label: `H${level}`, value: p.headings.filter(h => h.level === level).length }))} />
+                {p.headings.length > 0 && <ul className="audit-outline">{p.headings.map((h, i) => <li key={i} style={{ paddingLeft: (h.level - 1) * 14 }}><span>H{h.level}</span> {h.text || <em>empty</em>}</li>)}</ul>}
+              </div>
+            </div>
+
+            {!pro && (
+              <div className="audit-pro-banner">
+                <div>
+                  <span className="audit-pro-tag"><Crown /> PRO</span>
+                  <h3>Send a professional PDF report</h3>
+                  <p>Branded cover with desktop and mobile screenshots, score charts, Core Web Vitals and every fix explained. Plus unlimited audits, 500+ backlink sources and YouTube mode.</p>
+                  <ul><li><Check /> Unlimited audits</li><li><Check /> PDF and CSV export</li><li><Check /> One-time payment, no auto-renewal</li></ul>
+                </div>
+                <div className="audit-pro-cta">
+                  <strong>₹{PRICE_MONTHLY}<small> / 30 days</small></strong>
+                  <button type="button" className="button button-gold button-large" onClick={() => setUpsell(PRO_UPSELL)}><Crown /> Upgrade to Pro</button>
+                </div>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
+      {upsell && <UpgradeModal title={upsell.title} copy={upsell.copy} onClose={() => setUpsell(null)} />}
+    </>
+  );
+}

@@ -31,18 +31,27 @@ function age(registered: string | null) {
   return years ? `${years} yr${years > 1 ? "s" : ""}${months % 12 ? ` ${months % 12} mo` : ""}` : `${months} mo`;
 }
 
-function tier(score: number) {
-  return score >= 60 ? "strong" : score >= 35 ? "good" : score >= 15 ? "fair" : "weak";
+function daPaTier(score: number) {
+  if (score >= 70) return "strong";
+  if (score >= 50) return "good";
+  if (score >= 30) return "fair";
+  if (score >= 10) return "low";
+  return "very-low";
 }
 
-// Moz Spam Score is the percentage of sites with similar features that Google penalised.
 function spamLevel(spam: number) {
-  return spam <= 30 ? ["ok", "Low"] : spam <= 60 ? ["warn", "Medium"] : ["bad", "High"];
+  return spam <= 1 ? ["ok", "Very Low"] : spam <= 30 ? ["ok", "Low"] : spam <= 60 ? ["warn", "Medium"] : ["bad", "High"];
 }
 
-function MozScore({ value }: { value: number | null }) {
-  if (value === null) return <span className="tool-tag muted">–</span>;
-  return <div className={`score compact ${tier(value)}`}><strong>{Math.round(value)}</strong><span className="score-bar"><i style={{ width: `${value}%` }} /></span></div>;
+function DAPaBadge({ value, label }: { value: number | null; label: "DA" | "PA" }) {
+  if (value === null || value === undefined) return <span className="da-pa-badge muted">–</span>;
+  const v = Math.round(value);
+  return (
+    <div className={`da-pa-badge ${daPaTier(v)}`} title={`${label} ${v}`}>
+      <span className="da-pa-badge-label">{label}</span>
+      <span className="da-pa-badge-value">{v}</span>
+    </div>
+  );
 }
 
 function download(rows: Row[]) {
@@ -51,7 +60,7 @@ function download(rows: Row[]) {
   )].join("\n");
   const anchor = document.createElement("a");
   anchor.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
-  anchor.download = "authority-scores.csv";
+  anchor.download = "da-pa-checker-results.csv";
   anchor.click();
   URL.revokeObjectURL(anchor.href);
 }
@@ -70,7 +79,7 @@ export default function AuthorityTool() {
     try {
       const res = await fetch("/api/tools/authority", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ domains: input }) });
       const body = await res.json().catch(() => ({ error: "The server sent an unexpected response." }));
-      if (!res.ok) throw new Error(body.error || `Request failed (${res.status}).`);
+      if (body.error && !body.results?.length) throw new Error(body.error);
       setData(body);
     } catch (cause) {
       setError((cause as Error).message);
@@ -85,46 +94,74 @@ export default function AuthorityTool() {
     <div className="tool-app">
       <form className="tool-form stacked" onSubmit={submit}>
         <label className="tool-textarea">
-          <span>Domains or URLs <small>one per line, up to {MAX_DOMAINS}</small></span>
-          <textarea value={input} onChange={e => setInput(e.target.value)} required rows={5} placeholder={"example.com\nhttps://www.wikipedia.org\nyourwebsite.in"} />
+          <span>Enter Domain Names <small>(one per line, max {MAX_DOMAINS})</small></span>
+          <textarea value={input} onChange={e => setInput(e.target.value)} required rows={6} placeholder={"example.com\nyourdomain.com\nanotherwebsite.com"} />
         </label>
         <div className="tool-form-foot">
           <small className={count > MAX_DOMAINS ? "over" : ""}>{count} / {MAX_DOMAINS} domains</small>
-          <button className="button button-primary button-large" disabled={loading || count > MAX_DOMAINS}>{loading ? <><LoaderCircle className="spin" /> Checking… (about 1 sec per domain)</> : <><Gauge /> Check DA PA</>}</button>
+          <button className="button button-primary button-large" disabled={loading || count > MAX_DOMAINS || count === 0}>{loading ? <><LoaderCircle className="spin" /> Checking...</> : <><Gauge /> Check DA PA</>}</button>
         </div>
       </form>
       {error && <div className="form-message">{error}</div>}
 
       {data && (
-        <section className="tool-results">
-          {data.invalid.length > 0 && <div className="tool-note warn"><Info /> Skipped, not a valid domain: {data.invalid.join(", ")}</div>}
-          {data.mozMetrics !== "ok" && data.mozMetrics !== "not-configured" && <div className="tool-note warn"><Info /> DA and PA couldn’t be loaded for some domains right now{data.mozMetrics === "quota" ? " because the daily limit was reached" : ""}. Please try again later.</div>}
-          {estimated && <div className="tool-note"><Info /> Scores marked “estimated” are based on Tranco popularity, because link data wasn’t available for that domain{data.openPageRank !== "ok" ? " right now" : ""}.</div>}
+        <section className="tool-results da-pa-results">
+          {data.invalid.length > 0 && <div className="tool-note warn"><Info /> Skipped invalid domain(s): {data.invalid.join(", ")}</div>}
+          {data.mozMetrics !== "ok" && data.mozMetrics !== "not-configured" && <div className="tool-note warn"><Info /> DA/PA data could not be fetched for some domains{data.mozMetrics === "quota" ? " (rate limit reached)" : ""}. Please try again later.</div>}
+          {estimated && <div className="tool-note"><Info /> Some results show estimated Authority Score based on Tranco popularity due to missing link data.</div>}
           <div className="tool-toolbar">
-            <strong>{data.results.length} domain{data.results.length > 1 ? "s" : ""} checked</strong>
-            <div className="tool-actions"><button type="button" className="button button-secondary" onClick={() => download(data.results)}><Download /> CSV</button></div>
+            <strong>Results for {data.results.length} domain{data.results.length > 1 ? "s" : ""}</strong>
+            <div className="tool-actions"><button type="button" className="button button-secondary" onClick={() => download(data.results)}><Download /> Export CSV</button></div>
           </div>
-          <div className="tool-table-wrap">
-            <table className="tool-table authority">
-              <thead><tr><th>Domain</th><th title="Moz Domain Authority">DA</th><th title="Moz Page Authority of the home page">PA</th><th title="Moz Spam Score">Spam Score</th><th title="Our open-data score from Open PageRank">Authority Score</th><th>Tranco rank</th><th>Domain age</th></tr></thead>
+          <div className="da-pa-legend">
+            <span className="da-pa-legend-title">Spam Score:</span>
+            <span className="da-pa-legend-item"><span className="da-pa-dot ok" /> 0-30% Low</span>
+            <span className="da-pa-legend-item"><span className="da-pa-dot warn" /> 31-60% Medium</span>
+            <span className="da-pa-legend-item"><span className="da-pa-dot bad" /> 61-100% High</span>
+          </div>
+          <div className="tool-table-wrap da-pa-table-wrap">
+            <table className="tool-table da-pa-table">
+              <thead>
+                <tr>
+                  <th className="col-domain">Domain</th>
+                  <th className="col-da">DA</th>
+                  <th className="col-pa">PA</th>
+                  <th className="col-spam">Spam Score</th>
+                  <th className="col-auth">Authority Score</th>
+                  <th className="col-tranco">Tranco Rank</th>
+                  <th className="col-age">Domain Age</th>
+                </tr>
+              </thead>
               <tbody>
-                {data.results.map(row => (
+                {data.results.map((row, idx) => (
                   <tr key={row.domain}>
-                    <td className="link-cell"><strong>{row.domain}</strong></td>
-                    <td><MozScore value={row.moz_da} /></td>
-                    <td><MozScore value={row.moz_pa} /></td>
-                    <td>{row.spam_score === null ? <span className="tool-tag muted">–</span> : <span className={`tool-tag ${spamLevel(row.spam_score)[0]}`}>{Math.round(row.spam_score)}% · {spamLevel(row.spam_score)[1]}</span>}</td>
-                    <td title={row.open_page_rank === null ? undefined : `Open PageRank ${row.open_page_rank.toFixed(2)} / 10${row.referring_domains ? ` · ${row.referring_domains.toLocaleString()} referring domains` : ""}`}>
-                      {row.score === null ? <span className="tool-tag muted">Not enough data</span> : (
-                        <div className={`score ${tier(row.score)}`}>
-                          <strong>{row.score}</strong>
-                          <span className="score-bar"><i style={{ width: `${row.score}%` }} /></span>
-                          {row.basis === "popularity" && <small>estimated</small>}
+                    <td className="col-domain">
+                      <div className="da-pa-domain">
+                        <span className="da-pa-num">{idx + 1}</span>
+                        <img src={`https://www.google.com/s2/favicons?domain=${row.domain}&sz=32`} alt="" className="da-pa-favicon" loading="lazy" />
+                        <span className="da-pa-domain-name">{row.domain}</span>
+                      </div>
+                    </td>
+                    <td className="col-da"><DAPaBadge value={row.moz_da} label="DA" /></td>
+                    <td className="col-pa"><DAPaBadge value={row.moz_pa} label="PA" /></td>
+                    <td className="col-spam">
+                      {row.spam_score === null ? <span className="da-pa-muted">–</span> : (
+                        <div className={`da-pa-spam ${spamLevel(row.spam_score)[0]}`}>
+                          <span className="da-pa-spam-value">{Math.round(row.spam_score)}%</span>
+                          <span className="da-pa-spam-label">{spamLevel(row.spam_score)[1]}</span>
                         </div>
                       )}
                     </td>
-                    <td>{row.tranco_rank ? `#${row.tranco_rank.toLocaleString()}` : <span className="tool-tag muted">Unranked</span>}</td>
-                    <td title={row.registered_at ? `Registered ${row.registered_at.slice(0, 10)}` : undefined}>{age(row.registered_at)}</td>
+                    <td className="col-auth" title={row.open_page_rank === null ? undefined : `Open PageRank ${row.open_page_rank.toFixed(2)} / 10${row.referring_domains ? ` · ${row.referring_domains.toLocaleString()} referring domains` : ""}`}>
+                      {row.score === null ? <span className="da-pa-muted">–</span> : (
+                        <div className="da-pa-auth">
+                          <span className="da-pa-auth-value">{row.score}</span>
+                          {row.basis === "popularity" && <span className="da-pa-auth-est">Est.</span>}
+                        </div>
+                      )}
+                    </td>
+                    <td className="col-tranco">{row.tranco_rank ? <span className="da-pa-tranco">#{row.tranco_rank.toLocaleString()}</span> : <span className="da-pa-muted">–</span>}</td>
+                    <td className="col-age" title={row.registered_at ? `Registered ${row.registered_at.slice(0, 10)}` : undefined}><span className="da-pa-age">{age(row.registered_at)}</span></td>
                   </tr>
                 ))}
               </tbody>

@@ -1,7 +1,7 @@
 import { connect } from "node:tls";
-import { fail, HttpError } from "../../../../lib/server/supabase-admin";
+import { fail, HttpError, optionalUser } from "../../../../lib/server/supabase-admin";
 import { attr, decode, metaContent, pageTitle, plain, visibleText } from "../../../../lib/server/html";
-import { consumeTool, toolUsage } from "../../../../lib/server/tool-quota";
+import { consumeTeaser, consumeTool, toolUsage } from "../../../../lib/server/tool-quota";
 import { assertPublic, linkStatus, parseUserUrl, readText, registrableDomain, safeFetch } from "../../../../lib/server/web";
 
 // Free Website Audit: one page plus the site-level files around it (robots.txt, sitemap,
@@ -186,13 +186,17 @@ export async function POST(request: Request) {
     }
     const responseMs = Date.now() - started;
     // Charged only once the page loads, so typos and unreachable sites don't use up an audit.
-    let usage;
+    // Guests get a teaser (score and top issues); the full report needs an account.
+    const user = await optionalUser(request);
+    let usage = null;
     try {
-      usage = await consumeTool(request, "site-audit");
+      if (user) usage = await consumeTool(request, "site-audit", user);
+      else if (!(await consumeTeaser(request, "site-audit"))) throw new HttpError(429, "You've seen today's free previews. Sign in free to run your full audit.");
     } catch (cause) {
       page.res.body?.cancel().catch(() => {});
       throw cause;
     }
+    const teaser = !user;
     const { res, url: finalUrl } = page;
     const contentType = res.headers.get("content-type") || "text/html";
     if (!contentType.includes("html")) {
@@ -623,7 +627,14 @@ export async function POST(request: Request) {
       return { key, name: CATEGORIES[key], score: score(items), passed: items.filter(c => c.status === "pass").length, issues: items.filter(c => c.status === "warn" || c.status === "fail").length };
     });
 
+    // Teaser for guests: the scores and the top issues only, never the full list of checks.
+    const rank = { high: 0, medium: 1, low: 2 };
+    const topIssues = checks.filter(c => c.status === "fail" || c.status === "warn")
+      .sort((a, b) => rank[a.impact] - rank[b.impact] || (a.status === "fail" ? -1 : 1)).slice(0, 3);
+
     return Response.json({
+      teaser,
+      hiddenChecks: teaser ? checks.length - topIssues.length : 0,
       url: pageUrl.href,
       finalUrl: finalUrl.href,
       httpStatus: res.status,
@@ -632,13 +643,13 @@ export async function POST(request: Request) {
       score: score(checks),
       counts: { pass: checks.filter(c => c.status === "pass").length, warn: checks.filter(c => c.status === "warn").length, fail: checks.filter(c => c.status === "fail").length, info: checks.filter(c => c.status === "info").length },
       categories,
-      checks,
+      checks: teaser ? topIssues : checks,
       page: {
         title, description, lang, canonical: canonical?.href ?? null, responseMs, bytes, words: words.length,
         favicon: absolute(iconTag ? attr(iconTag, "href") || "/favicon.ico" : "/favicon.ico", finalUrl),
         og: { ...og, image: og.image ? absolute(og.image, finalUrl) : "" },
-        headings: headings.slice(0, 80),
-        keywords,
+        headings: teaser ? [] : headings.slice(0, 80),
+        keywords: teaser ? [] : keywords,
         links: { total: links.length, internal: internalLinks.length, external: links.length - internalLinks.length, nofollow: links.filter(l => !l.follow).length },
         images: { total: images.length, missingAlt: noAlt.length },
         schemaTypes: [...schemaTypes],

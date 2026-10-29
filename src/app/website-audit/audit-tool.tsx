@@ -8,12 +8,15 @@ import {
 } from "lucide-react";
 import { supabase } from "../../lib/supabase";
 import { PRICE_MONTHLY, PRICE_MONTHLY_REGULAR } from "../../lib/site";
-import { UpgradeModal, useAuth } from "../routes";
+import { SignInGate, UpgradeModal, useAuth } from "../routes";
 
 type Status = "pass" | "warn" | "fail" | "info";
 type Check = { id: string; category: string; title: string; status: Status; value: string; advice: string; impact: "high" | "medium" | "low" };
 type Usage = { pro: boolean; signedIn: boolean; scope: "free" | "pro"; limit: number; used: number; remaining: number | null };
 type Report = {
+  /** Guests get a teaser: scores and the top issues only. */
+  teaser?: boolean;
+  hiddenChecks?: number;
   url: string;
   finalUrl: string;
   httpStatus: number;
@@ -203,6 +206,8 @@ export default function AuditTool() {
   const [usage, setUsage] = useState<Usage | null>(null);
   const [upsell, setUpsell] = useState<Upsell | null>(null);
   const [downloading, setDownloading] = useState(false);
+  const [signIn, setSignIn] = useState(false);
+  const resumed = useRef(false);
   const resultsRef = useRef<HTMLDivElement>(null);
   const pro = usage?.pro || profile?.plan === "pro";
 
@@ -221,8 +226,27 @@ export default function AuditTool() {
     return () => clearInterval(timer);
   }, [loading]);
 
-  async function submit(event: FormEvent) {
+  // Guests sign in to unlock the full report; the audit re-runs on its own when they're back.
+  const askToSignIn = () => {
+    try { localStorage.setItem("linkpulse-audit-intent", report?.finalUrl || url); } catch { /* Storage can be blocked. */ }
+    setSignIn(true);
+  };
+  useEffect(() => {
+    if (!session || resumed.current) return;
+    let target = "";
+    try { target = localStorage.getItem("linkpulse-audit-intent") || ""; localStorage.removeItem("linkpulse-audit-intent"); } catch { /* Storage can be blocked. */ }
+    if (!target) return;
+    resumed.current = true;
+    setUrl(target);
+    runAudit(target);
+  }, [session]);
+
+  function submit(event: FormEvent) {
     event.preventDefault();
+    runAudit(url);
+  }
+
+  async function runAudit(target: string) {
     setError("");
     setPaywall("");
     if (usage && !usage.pro && usage.remaining === 0) {
@@ -234,13 +258,13 @@ export default function AuditTool() {
     setSpeed(null);
     setSpeedState("idle");
     try {
-      const data = await post<Report>("/api/tools/site-audit", { url });
+      const data = await post<Report>("/api/tools/site-audit", { url: target });
       setReport(data);
       if (data.usage) setUsage(data.usage);
       setStatus("issues");
       setCategory("all");
       // Google's test is slow, so it starts once the audit is in and fills in when ready.
-      if (withSpeed) {
+      if (withSpeed && !data.teaser) {
         setSpeedState("loading");
         post<Speed>("/api/tools/pagespeed", { url: data.finalUrl })
           .then(result => { setSpeed(result); setSpeedState("idle"); })
@@ -251,6 +275,9 @@ export default function AuditTool() {
       if (cause instanceof ApiError && cause.status === 402) {
         setPaywall(cause.message);
         loadUsage();
+      } else if (cause instanceof ApiError && (cause.status === 401 || (cause.status === 429 && !session))) {
+        setError(cause.message);
+        askToSignIn();
       } else setError((cause as Error).message);
     } finally {
       setLoading(false);
@@ -333,8 +360,9 @@ export default function AuditTool() {
                 </label>
                 <span className={`audit-quota ${pro ? "pro" : usage?.remaining === 0 ? "empty" : ""}`}>
                   {pro ? <><Crown /> Pro · unlimited audits</>
-                    : usage?.remaining === 0 ? <><Lock /> Free audit used · Pro is unlimited</>
-                    : <><Zap /> First audit free, no signup</>}
+                    : usage?.remaining === 0 && session ? <><Lock /> Free audit used · Pro is unlimited</>
+                    : session ? <><Zap /> 1 free full audit</>
+                    : <><Zap /> Free preview · sign in for the full audit</>}
                 </span>
               </div>
               {loading && (
@@ -380,6 +408,12 @@ export default function AuditTool() {
                   <a href={report.finalUrl} target="_blank" rel="noreferrer nofollow">{report.finalUrl} <ExternalLink /></a>
                 </div>
               </div>
+              {report.teaser ? (
+              <div className="audit-actions">
+                <button type="button" className="button button-primary" onClick={askToSignIn}><Lock /> Unlock the full report</button>
+                <button type="button" className="button button-secondary" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}><RotateCcw /> New audit</button>
+              </div>
+              ) : (
               <div className="audit-actions">
                 <button type="button" className="button button-primary" onClick={downloadReport} disabled={downloading}>
                   {downloading ? <><LoaderCircle className="spin" /> Building PDF (~20 s)…</> : <><FileDown /> PDF report {!pro && <span className="audit-pro-tag"><Crown /> PRO</span>}</>}
@@ -387,6 +421,7 @@ export default function AuditTool() {
                 <button type="button" className="button button-secondary" onClick={downloadCsv}><Download /> CSV {!pro && <Lock className="audit-lock" />}</button>
                 <button type="button" className="button button-secondary" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}><RotateCcw /> New audit</button>
               </div>
+              )}
             </div>
 
             <div className="audit-overview">
@@ -395,7 +430,7 @@ export default function AuditTool() {
                 <div>
                   <span className={`audit-pill ${overall.tone}`}><overall.Icon /> {overall.label}</span>
                   <h2>SEO score for {host}</h2>
-                  <p>{report.checks.length} checks · {new Date(report.checkedAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</p>
+                  <p>{report.checks.length + (report.hiddenChecks ?? 0)} checks · {new Date(report.checkedAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</p>
                   <StatusStack counts={report.counts} />
                 </div>
               </div>
@@ -416,7 +451,7 @@ export default function AuditTool() {
 
             {priorities.length > 0 && (
               <div className="audit-card">
-                <div className="audit-card-head"><h3>Fix these first</h3><small>Failed and high-impact checks</small></div>
+                <div className="audit-card-head"><h3>{report.teaser ? "Top issues found" : "Fix these first"}</h3><small>{report.teaser ? `${priorities.length} of ${report.counts.warn + report.counts.fail} issues shown` : "Failed and high-impact checks"}</small></div>
                 <ol className="audit-priorities">
                   {priorities.map((c, i) => (
                     <li key={c.id}>
@@ -431,6 +466,19 @@ export default function AuditTool() {
               </div>
             )}
 
+            {report.teaser && (
+              <div className="audit-lock-card">
+                <span className="audit-lock-icon"><Lock /></span>
+                <div>
+                  <h3>{report.hiddenChecks} more checks are waiting</h3>
+                  <p>Sign in free to unlock your full report: every check with its fix, Core Web Vitals, Google and social previews, and keyword and heading analysis. Your first full audit is free, no credit card.</p>
+                  <ul><li><Check /> {report.counts.warn + report.counts.fail} issues with fixes</li><li><Check /> Core Web Vitals</li><li><Check /> Keyword and heading charts</li></ul>
+                </div>
+                <button type="button" className="button button-gold button-large" onClick={askToSignIn}>Sign in to see everything <Sparkles /></button>
+              </div>
+            )}
+
+            {!report.teaser && <>
             {(speedState !== "idle" || speed) && (
               <div className="audit-card">
                 <div className="audit-card-head"><h3><Gauge /> Core Web Vitals</h3><small>Google PageSpeed · mobile</small></div>
@@ -530,7 +578,9 @@ export default function AuditTool() {
               </div>
             </div>
 
-            {!pro && (
+            </>}
+
+            {!pro && !report.teaser && (
               <div className="audit-pro-banner">
                 <div>
                   <span className="audit-pro-tag"><Crown /> PRO</span>
@@ -549,6 +599,7 @@ export default function AuditTool() {
       )}
 
       {upsell && <UpgradeModal title={upsell.title} copy={upsell.copy} onClose={() => setUpsell(null)} />}
+      {signIn && <SignInGate title="Unlock your full SEO report" copy="Sign in free to see every check with its fix. Your audit re-runs automatically when you're back." next="/website-audit" onClose={() => setSignIn(false)} />}
     </>
   );
 }

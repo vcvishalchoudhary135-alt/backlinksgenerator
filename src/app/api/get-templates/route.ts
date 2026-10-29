@@ -10,7 +10,7 @@ import {
 import { consumeTool, toolUsage, usageIds } from "../../../lib/server/tool-quota";
 import { fillTemplate, shuffleInPlace, youtubeId } from "../../../lib/server/templates";
 
-// Runs left for this visitor: 1 as a guest (ever), then 3 a day with a free account.
+// Runs left for this visitor: one free run per account and device, ever (guests sign in first).
 export async function GET(request: Request) {
   try {
     return Response.json(await toolUsage(request, "generator"));
@@ -40,7 +40,7 @@ export async function POST(request: Request) {
     if (type === "youtube" && !pro) throw new HttpError(403, "YouTube mode is available on Pro.");
     if (type === "youtube" && !videoId) throw new HttpError(400, "Use a valid YouTube watch or youtu.be link.");
 
-    // Free-use limits per account, device and IP (Pro is unlimited); 402 means sign up or upgrade.
+    // Free-use limits per account, device and IP (Pro is unlimited): 401 = sign in first, 402 = upgrade.
     const usage = await consumeTool(request, "generator", user);
     // Keep the profile's runs_today in step, for the dashboard and admin.
     if (user && !pro) await db().rpc("lp_consume_run", { p_user: user.id, p_limit: 1_000_000 });

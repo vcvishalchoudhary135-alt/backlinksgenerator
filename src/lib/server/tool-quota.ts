@@ -1,7 +1,8 @@
 // Free-use limits for the generator and the Website Audit, hard to dodge with extra accounts.
 //
-//   Everyone:      FREE_RUNS free use per device, ever (signed in or not), then Pro.
-//   Accounts:      FREE_RUNS per account too, so a new device doesn't reset a used account.
+//   Guests:        must sign in first (401). The audit shows guests a teaser instead,
+//                  capped at TEASERS_DAILY per IP.
+//   Free accounts: FREE_RUNS free use, ever, per account AND per device, then Pro.
 //   Per IP:        at most IP_DAILY free uses a day, which stops incognito / cookie-clearing
 //                  loops while leaving room for a few people on one shared mobile IP (CGNAT).
 //   Pro:           unlimited, on any device or network.
@@ -18,6 +19,7 @@ import { isDisposableEmail } from "../disposable-emails";
 
 export const FREE_RUNS = 1;
 export const IP_DAILY = 3;
+export const TEASERS_DAILY = 5;
 // Lifetime counters are stored under this fixed "day".
 const LIFETIME = "2000-01-01";
 const DEVICE_RE = /^[a-f0-9]{32}$/;
@@ -94,11 +96,12 @@ export async function toolUsage(request: Request, tool: Tool): Promise<ToolUsage
   }
 }
 
-// Counts one use, or throws 402 (upgrade to Pro) when any limit is reached.
+// Counts one use. Throws 401 for guests (sign in first) and 402 (upgrade to Pro) when the free use is gone.
 // Pass `user` when the caller already resolved it, to skip a second auth lookup.
 export async function consumeTool(request: Request, tool: Tool, user?: User | null): Promise<ToolUsage> {
   const id = await identity(request, user);
   if (id.pro) return { pro: true, signedIn: true, scope: "pro", limit: FREE_RUNS, used: 0, remaining: null };
+  if (!id.user) throw new HttpError(401, tool === "generator" ? "Sign in free to start your 100 free backlinks." : "Sign in free to see the full audit.");
   if (id.user && isDisposableEmail(id.user.email ?? "")) {
     throw new HttpError(403, "The free run needs a permanent email address. Sign in with your real email, or upgrade to Pro.");
   }
@@ -117,6 +120,18 @@ export async function consumeTool(request: Request, tool: Tool, user?: User | nu
   }
   if (used === null) throw blocked(tool);
   return usageOf(!!id.user, used);
+}
+
+// Guest audit teasers (score + top issues), capped per IP so they can't be farmed. Returns false when used up.
+export async function consumeTeaser(request: Request, tool: Tool) {
+  const key = `${tool}:teaser-ip:${ipHash(request)}`;
+  try {
+    const { data, error } = await db().rpc("lp_consume_free", { p_keys: [key], p_days: [today()], p_limits: [TEASERS_DAILY] });
+    if (error) throw error;
+    return data !== null;
+  } catch {
+    return hit(`teaser:${key}`, TEASERS_DAILY, 24 * 60 * 60 * 1000).allowed;
+  }
 }
 
 // Anonymous identifiers for the usage log (admin: unique devices, guest → signup → Pro).

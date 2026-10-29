@@ -1086,6 +1086,44 @@ function friendlyAuthError(message: string) {
   return message;
 }
 
+// Only same-site paths, so ?next= can't send people to another website.
+function safeNext(value: string | null) {
+  return value && /^\/(?![/\\])/.test(value) ? value : "/generator";
+}
+
+// Sign-in popup shown before a guest's free run. `next` is where they land after signing in.
+export function SignInGate({ title, copy, next, onClose }: { title: string; copy: string; next: string; onClose: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+  const google = async () => {
+    setBusy(true);
+    setError("");
+    const { error: oauthError } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: `${window.location.origin}${next}` } });
+    if (oauthError) { setError(oauthError.message); setBusy(false); }
+  };
+  const target = encodeURIComponent(next);
+  return (
+    <div className="modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
+      <section className="completion-modal signin-gate" role="dialog" aria-modal="true" aria-labelledby="signin-gate-title">
+        <Button variant="ghost" className="modal-close" onClick={onClose} aria-label="Close"><X /></Button>
+        <span className="completion-icon"><Sparkles /></span>
+        <h2 id="signin-gate-title">{title}</h2>
+        <p>{copy}</p>
+        <ul className="signin-gate-perks"><li><Check /> Takes 10 seconds</li><li><Check /> No credit card</li><li><Check /> Results saved to your account</li></ul>
+        <button type="button" className="button button-large full signin-google" onClick={google} disabled={busy}>{busy ? <LoaderCircle className="spin" /> : <GoogleLogo />} Continue with Google</button>
+        <Link className="button button-secondary full" to={`/login?mode=signup&next=${target}`}>Use my email instead</Link>
+        {error && <div className="form-message">{error}</div>}
+        <small>Already have an account? <Link to={`/login?next=${target}`}>Sign in</Link></small>
+      </section>
+    </div>
+  );
+}
+
 function Login() {
   const navigate = useNavigate();
   const { session, loading: authLoading } = useAuth();
@@ -1111,9 +1149,12 @@ function Login() {
 
   const reset = () => { setError(""); setNotice(""); };
 
-  // Links like /login?mode=signup (from the free-run limit) open on "Create account".
+  // Links like /login?mode=signup&next=/website-audit open on "Create account" and return there after.
+  const [next, setNext] = useState("/generator");
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get("mode") === "signup") setSignup(true);
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("mode") === "signup") setSignup(true);
+    setNext(safeNext(params.get("next")));
   }, []);
 
   const errors = {
@@ -1140,7 +1181,7 @@ function Login() {
         : await supabase.auth.signInWithPassword({ email: cleanEmail, password });
       if (result.error) return setError(friendlyAuthError(result.error.message));
       if (signup && !result.data.session) setNotice("Check your email to confirm your account, then sign in.");
-      else navigate("/generator");
+      else navigate(next);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
     } finally {
@@ -1188,7 +1229,7 @@ function Login() {
     try {
       const { error: verifyError } = await supabase.auth.verifyOtp({ email: email.trim().toLowerCase(), token: code, type: "email" });
       if (verifyError) return setError(friendlyAuthError(verifyError.message));
-      navigate("/generator");
+      navigate(next);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not verify the code. Please try again.");
     } finally {
@@ -1202,7 +1243,7 @@ function Login() {
     try {
       const { error: oauthError } = await supabase.auth.signInWithOAuth({
         provider: "google",
-        options: { redirectTo: `${window.location.origin}/generator` },
+        options: { redirectTo: `${window.location.origin}${next}` },
       });
       if (oauthError) { setError(oauthError.message); setBusy(false); }
     } catch (err) {
@@ -1216,7 +1257,7 @@ function Login() {
   };
 
   // Already signed in (including a returning Google redirect): skip the login page.
-  if (session) return <Navigate to="/generator" replace />;
+  if (session) return <Navigate to={next} replace />;
   if (authLoading) return <div className="page-loader"><LoaderCircle className="spin" /> Loading Backlink Generator…</div>;
 
   return (
@@ -1468,7 +1509,7 @@ function pageTitle(path: string) {
 }
 
 function Generator() {
-  const { profile, session, refresh } = useAuth();
+  const { profile, session, refresh, loading: authLoading } = useAuth();
   const pro = profile?.plan === "pro";
   const [type, setType] = useState<"website" | "youtube">("website");
   const [url, setUrl] = useState("");
@@ -1485,6 +1526,7 @@ function Generator() {
   const [elapsed, setElapsed] = useState(0);
   const [usage, setUsage] = useState<Usage | null>(null);
   const [gate, setGate] = useState(false);
+  const [signIn, setSignIn] = useState(false);
   const [available, setAvailable] = useState(0);
   const openUpgrade = useUpgrade();
   const timer = useRef<number | null>(null);
@@ -1522,6 +1564,11 @@ function Generator() {
 
   // The free run is used: show the plans.
   const blockedByLimit = () => setGate(true);
+  // Guests sign in first. The URL they typed is kept, and the run starts on its own after login.
+  const askToSignIn = () => {
+    try { localStorage.setItem("linkpulse-hero-intent", JSON.stringify({ url, keyword, category, autoStart: true })); } catch { /* Storage can be blocked. */ }
+    setSignIn(true);
+  };
 
   const validate = () => {
     try {
@@ -1538,6 +1585,7 @@ function Generator() {
     const validation = validate();
     if (validation) return setError(validation);
     if (type === "youtube" && !pro) return setError("YouTube mode is available on Pro.");
+    if (!session) return askToSignIn();
     if (!pro && usage?.remaining === 0) return blockedByLimit();
     setError("");
     setResults([]);
@@ -1556,6 +1604,7 @@ function Generator() {
       setElapsed(0);
       setStatus("running");
     } catch (cause) {
+      if ((cause as { status?: number }).status === 401) return askToSignIn();
       if ((cause as { status?: number }).status === 402) {
         api<Usage>("/get-templates").then(setUsage).catch(() => undefined);
         return blockedByLimit();
@@ -1565,11 +1614,12 @@ function Generator() {
   };
 
   useEffect(() => {
-    if (autoStart.current && !autoStarted.current && url) {
+    // Wait for the session to load, so a user returning from sign-in isn't asked again.
+    if (autoStart.current && !autoStarted.current && url && !authLoading) {
       autoStarted.current = true;
       generate();
     }
-  }, [url]);
+  }, [url, authLoading]);
 
   useEffect(() => {
     if (status !== "running" || results.length >= links.length) return;
@@ -1607,8 +1657,8 @@ function Generator() {
   return (
     <div className="dashboard-stack">
       <div className="dashboard-intro">
-        <div><h1>Generate discovery backlinks</h1><p>{pro ? "Unlimited runs across the full library of 2,500+ link sources." : "Your first run of 100 links is free, with no signup. After that, Pro gives unlimited runs and 2,500+ links."}</p></div>
-        {!pro && <div className="runs-left"><span><Zap size={17} /></span><div><strong>{runsLeft ? "1 free run" : "Free run used"}</strong><small>{runsLeft ? "No signup needed" : <button type="button" className="link-button" onClick={() => setGate(true)}>See Pro plans</button>}</small></div></div>}
+        <div><h1>Generate discovery backlinks</h1><p>{pro ? "Unlimited runs across the full library of 2,500+ link sources." : session ? "Your first run of 100 links is free. After that, Pro gives unlimited runs and 2,500+ links." : "Sign in free to get your first 100 backlinks. After that, Pro gives unlimited runs and 2,500+ links."}</p></div>
+        {!pro && <div className="runs-left"><span><Zap size={17} /></span><div><strong>{runsLeft ? "1 free run" : "Free run used"}</strong><small>{!runsLeft ? <button type="button" className="link-button" onClick={() => setGate(true)}>See Pro plans</button> : session ? "Ready to use" : <button type="button" className="link-button" onClick={askToSignIn}>Sign in to start</button>}</small></div></div>}
       </div>
 
       <section className="panel generator-panel">
@@ -1646,6 +1696,7 @@ function Generator() {
 
       {results.length > 0 && <Results results={results} />}
       {status === "finished" && !pro && results.length >= 100 && <CompletionModal results={results} />}
+      {signIn && <SignInGate title="Sign in to get 100 free backlinks" copy="Create your free account to start. Your first run of 100 links begins as soon as you're in, with the URL you entered." next="/generator" onClose={() => setSignIn(false)} />}
       {gate && <UpgradeModal title="You've used your free run" copy="Pick a Pro pass to keep going: unlimited runs, 2,500+ link sources, YouTube mode, unlimited website audits with PDF reports, and run history." onClose={() => setGate(false)} />}
     </div>
   );

@@ -33,9 +33,9 @@ const intro = `# ${SITE_NAME}
 
 Key facts:
 
-- Free plan: 100 backlinks per run. The first run needs no signup; after that, a free account gives 3 runs per day. CSV and TXT export.
-- Website audit: the first audit needs no signup, then a free account gives 3 audits a day. Pro adds unlimited audits and PDF reports.
-- Pro: 500+ backlink sources, YouTube mode, unlimited runs, run history and faster speed. ₹${PRICE_MONTHLY} for 30 days or ₹${PRICE_YEARLY} for 365 days, one-time payment, no auto-renewal, 7-day refund on the first payment.
+- Free: one run of 100 backlinks per device, ever, with no signup, plus CSV and TXT export. After that, Pro is required.
+- Website audit: one free audit per device, with no signup. Pro adds unlimited audits and PDF reports.
+- Pro: 2,500+ backlink sources, YouTube mode, unlimited runs, run history and faster speed. ₹${PRICE_MONTHLY} for 30 days or ₹${PRICE_YEARLY} for 365 days, one-time payment, no auto-renewal, 7-day refund on the first payment.
 - Each result shows the Tranco popularity rank of the linking domain.
 - Most generated links are nofollow discovery mentions. ${SITE_NAME} does not guarantee search rankings and says so openly.
 - Contact: ${SUPPORT_EMAIL}, ${SUPPORT_PHONE} (India).`;

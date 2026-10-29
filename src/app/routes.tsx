@@ -66,7 +66,7 @@ import {
 import type { Session } from "@supabase/supabase-js";
 import { isDisposableEmail } from "../lib/disposable-emails";
 import { api, supabase } from "../lib/supabase";
-import { BILLING_EMAIL, PRICE_MONTHLY, PRICE_YEARLY, SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_PHONE_HREF, YEARLY_SAVING } from "../lib/site";
+import { BILLING_EMAIL, PRICE_MONTHLY, PRICE_MONTHLY_REGULAR, PRICE_YEARLY, SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_PHONE_HREF, YEARLY_SAVING } from "../lib/site";
 
 type LinkProps = Omit<ComponentProps<typeof NextLink>, "href"> & { to: string };
 
@@ -450,7 +450,7 @@ export function MarketingShell({ children }: { children: ReactNode }) {
 const faqItems = [
   ["Will these backlinks improve my rankings?", "There are no ranking guarantees. Most links come from public lookup, stats, WHOIS, SEO, and archive pages and are nofollow. They can help crawlers discover a URL, but quality content and authoritative links matter more."],
   ["Is this safe to use?", "Backlink Generator loads one public lookup URL at a time and never hides activity. Use it as a discovery aid, not as a replacement for a thoughtful SEO strategy."],
-  ["What does the free plan include?", "The free plan includes 100 discovery backlinks per run and CSV or TXT export of every result, with no credit card. Your first run needs no signup; after that, a free account gets three runs every day. Each row shows the destination page and the Tranco popularity rank of the linking domain, so you can judge the quality yourself. Most of these links are nofollow discovery mentions: they help search engines find your URL, and they do not guarantee a ranking change."],
+  ["What does the free plan include?", "The free plan includes 100 discovery backlinks per run and CSV or TXT export of every result, with no credit card. You get one free run per device, ever, with no signup; after that, Pro gives unlimited runs. Each row shows the destination page and the Tranco popularity rank of the linking domain, so you can judge the quality yourself. Most of these links are nofollow discovery mentions: they help search engines find your URL, and they do not guarantee a ranking change."],
   ["Can I use YouTube URLs?", "Yes, with Pro. YouTube mode accepts both watch links and youtu.be short links, validates them, and extracts the video ID before the run starts. The run then submits that video URL to the same kind of public lookup pages a website run uses, and the live log and CSV export work identically. Website runs on the free plan do not accept YouTube URLs."],
 ];
 
@@ -492,7 +492,7 @@ const explorerStages = [
     title: "Scale when ready",
     feature: "Pro Discovery Workflows",
     body: "Move from 100 free links to the full library, YouTube discovery, run history, and faster execution.",
-    items: ["500+ link library", "Unlimited Pro runs"],
+    items: ["2,500+ link library", "Unlimited Pro runs"],
     accent: "One workflow from free to Pro",
   },
 ];
@@ -586,17 +586,17 @@ function Landing() {
               {formError && <div className="hero-form-error"><CircleHelp /> {formError}</div>}
               <Button className="button-large full">Start building 100 free backlinks <ArrowRight /></Button>
               <div className="hero-form-meta">
-                {profile
-                  ? <span><Zap /> Runs remaining today: <strong>{profile.plan === "pro" ? "Unlimited" : `${Math.max(3 - profile.runs_today, 0)}/3 free runs`}</strong></span>
+                {profile?.plan === "pro"
+                  ? <span><Zap /> Pro: <strong>unlimited runs</strong></span>
                   : <span><Zap /> First run free: <strong>no signup</strong></span>}
-                <span><CheckCircle2 /> {profile ? "No credit card required" : "Then 3 free runs a day with an account"}</span>
+                <span><CheckCircle2 /> {profile?.plan === "pro" ? "2,500+ link sources" : "Then Pro for unlimited runs"}</span>
               </div>
             </form>
             <p className="hero-disclaimer"><ShieldCheck /> Links are public indexing and lookup-page mentions designed to support search-engine discovery. Rankings are never guaranteed.</p>
             <div className="hero-proof">
               <div><strong>100</strong><span>free links per run</span></div>
               <i />
-              <div><strong>3</strong><span>free runs a day with an account</span></div>
+              <div><strong>1</strong><span>free run, no signup</span></div>
               <i />
               <div><strong>1</strong><span>live log of every link</span></div>
             </div>
@@ -736,7 +736,7 @@ function Landing() {
           <div className="impact-grid">
             <article><strong>100</strong><span>free links per run</span><p>No signup for your first run.</p></article>
             <article><strong>3×</strong><span>faster Pro speed</span><p>Move from 1.5s to 0.8s pacing.</p></article>
-            <article><strong>500+</strong><span>Pro link library</span><p>Website and YouTube discovery.</p></article>
+            <article><strong>2,500+</strong><span>Pro link library</span><p>Website and YouTube discovery.</p></article>
             <article><strong>100%</strong><span>visible workflow</span><p>Pause, resume, or stop instantly.</p></article>
           </div>
         </div>
@@ -765,12 +765,12 @@ function Landing() {
         <div className="container pricing-preview">
           <article className="price-card">
             <Badge plan="free" /><h3>Free</h3><div className="price">₹0 <small>forever</small></div>
-            <ul><li><Check /> 100 links per run</li><li><Check /> 3 runs per day (free account)</li><li><Check /> Website URLs</li><li><Check /> CSV export</li></ul>
+            <ul><li><Check /> 100 links per run</li><li><Check /> 1 free run, no signup</li><li><Check /> Website URLs</li><li><Check /> CSV export</li></ul>
             <Link className="button button-secondary full" to="/generator">Start free</Link>
           </article>
           <article className="price-card featured">
-            <span className="popular">MOST POPULAR</span><Badge plan="pro" /><h3>Pro</h3><div className="price">₹{PRICE_MONTHLY} <small>/ month</small></div>
-            <ul><li><Check /> Full 500+ link library</li><li><Check /> Unlimited runs</li><li><Check /> YouTube mode</li><li><Check /> History and priority speed</li></ul>
+            <span className="popular">MOST POPULAR</span><Badge plan="pro" /><h3>Pro</h3><div className="price">{PRICE_MONTHLY_REGULAR && <s className="was-price">₹{PRICE_MONTHLY_REGULAR}</s>}₹{PRICE_MONTHLY} <small>/ month</small></div>
+            <ul><li><Check /> Full 2,500+ link library</li><li><Check /> Unlimited runs</li><li><Check /> YouTube mode</li><li><Check /> History and priority speed</li></ul>
             <Link className="button button-gold full" to="/pricing">Unlock Pro <Crown size={16} /></Link>
           </article>
         </div>
@@ -941,7 +941,7 @@ function CompanyPage() {
           </div>
         </div>
       </section>
-      <section className="company-stats"><div className="container"><article><strong>100</strong><span>free links per run</span></article><article><strong>3</strong><span>free daily runs</span></article><article><strong>500+</strong><span>Pro template capacity</span></article><article><strong>7 days</strong><span>refund policy</span></article></div></section>
+      <section className="company-stats"><div className="container"><article><strong>100</strong><span>free links per run</span></article><article><strong>1</strong><span>free run, no signup</span></article><article><strong>2,500+</strong><span>Pro template capacity</span></article><article><strong>7 days</strong><span>refund policy</span></article></div></section>
       <MarketingCta />
     </div>
   );
@@ -960,7 +960,7 @@ function FaqPage() {
           <aside><strong>Browse topics</strong><a href="#product">Product</a><a href="#plans">Plans & billing</a><a href="#seo">SEO expectations</a><a href="#privacy">Privacy & control</a></aside>
           <div>
             <section id="product"><span className="eyebrow">PRODUCT</span>{[faqItems[2], faqItems[3], ["Does Backlink Generator run in the background?", "No. A run starts only after you click, and the destination currently being processed stays visible on screen the whole time. Pause, resume and stop respond immediately, so you can halt a run at any point. Nothing is queued, hidden or continued after you close the tab — what you see in the live log is the entire activity."], ["What can I export?", "Every completed run can be copied to the clipboard or downloaded as a CSV or TXT file. The export lists each destination URL, its status, and the Tranco popularity rank of the linking domain, which makes it usable as a client-ready report. Exports are available on the free plan as well as Pro, with no watermark or row limit."]].map(([q, a], index) => <Faq key={q} q={q} a={a} initiallyOpen={index === 0} />)}</section>
-            <section id="plans"><span className="eyebrow">PLANS & BILLING</span>{[["What is included for free?", "Free users get 100 website links per run and CSV or TXT exports, with no card details. The first run needs no signup; a free account then gets three runs each day. The live activity log, run controls and Tranco ranks are included too — the free plan is the full workflow, just capped in volume and source count."], ["What does Pro unlock?", "Pro unlocks the full active template library of 500+ backlink sources, YouTube mode for video URLs, unlimited runs per day, faster run speed, and saved run history across sessions. It is a one-time pass with no auto-renewal: when it expires the account simply returns to the free plan, and nothing is charged again unless you buy another pass."], ["What is the refund policy?", "A first-time Pro purchase can be refunded in full if you request it within seven days of payment. Email support with the address used at checkout and the refund is processed back to the original payment method. The policy covers the first payment only, so renewals and repeat passes are not refundable."]].map(([q, a]) => <Faq key={q} q={q} a={a} />)}</section>
+            <section id="plans"><span className="eyebrow">PLANS & BILLING</span>{[["What is included for free?", "Free users get 100 website links per run and CSV or TXT exports, with no card details. You get one free run, ever, with no signup; after that, Pro gives unlimited runs. The live activity log, run controls and Tranco ranks are included too — the free plan is the full workflow, just capped in volume and source count."], ["What does Pro unlock?", "Pro unlocks the full active template library of 2,500+ backlink sources, YouTube mode for video URLs, unlimited runs per day, faster run speed, and saved run history across sessions. It is a one-time pass with no auto-renewal: when it expires the account simply returns to the free plan, and nothing is charged again unless you buy another pass."], ["What is the refund policy?", "A first-time Pro purchase can be refunded in full if you request it within seven days of payment. Email support with the address used at checkout and the refund is processed back to the original payment method. The policy covers the first payment only, so renewals and repeat passes are not refundable."]].map(([q, a]) => <Faq key={q} q={q} a={a} />)}</section>
             <section id="seo"><span className="eyebrow">SEO EXPECTATIONS</span>{[faqItems[0], faqItems[1]].map(([q, a]) => <Faq key={q} q={q} a={a} />)}</section>
             <section id="privacy"><span className="eyebrow">PRIVACY & CONTROL</span>{[["Are raw templates exposed?", "No. Backlink templates never reach the browser in raw form — the server fills each one with your target URL and returns only the finished links your current plan is allowed to use. That keeps the source library protected while still letting you see and export every destination the run actually visits."], ["What is stored for guest users?", "Run settings stay in your own browser. To enforce free-run limits, we also store an anonymous random device ID in a cookie (lp_did) and a one-way hash of your IP address. Neither identifies you as a person; they are used only to count free runs and for aggregate stats. Run history is saved server-side only for signed-in accounts, where it is protected by row-level security so one account cannot read another account’s runs."]].map(([q, a]) => <Faq key={q} q={q} a={a} />)}</section>
           </div>
@@ -1013,7 +1013,7 @@ const legalCopy = {
     title: "Privacy, explained clearly.",
     intro: "This policy describes the information Backlink Generator processes and the controls available to you.",
     sections: [
-      ["Information we process", "For signed-in accounts, Backlink Generator processes an email address, plan status, run limits, and completed run records. Guest run settings stay in your browser. To enforce free-run limits, we store an anonymous random device ID in a cookie (lp_did) and a one-way hash of the IP address; neither identifies a person, and they are used only to count free runs and for aggregate stats."],
+      ["Information we process", "For signed-in accounts, Backlink Generator processes an email address, plan status, run limits, and completed run records. Guest run settings stay in your browser. To enforce free-run limits, we store an anonymous random device ID in a cookie (lp_did) and a one-way hash of the IP address; neither identifies a person, and they are used only to count free runs and for aggregate stats. The free run is limited to one per device, and accounts made with temporary email addresses can't get it."],
       ["How information is used", "Information is used to authenticate accounts, enforce plan limits, deliver allowed templates, provide run history, and administer subscriptions."],
       ["Service providers", "Supabase provides authentication and database infrastructure. Razorpay processes Pro payments. Backlink Generator does not store complete payment-card details."],
       ["Your choices", "You can sign out, clear guest settings and the device cookie through browser controls, export run results, or request account deletion through the account page or support."],
@@ -1348,7 +1348,11 @@ export function UpgradeModal({ onClose, title, copy }: { onClose: () => void; ti
   const isPro = profile?.plan === "pro";
 
   const checkout = async (period: "monthly" | "yearly") => {
-    if (!session) { onClose(); return navigate("/login"); }
+    if (!session) {
+      try { localStorage.setItem("linkpulse-upgrade-intent", "1"); } catch { /* Storage can be blocked. */ }
+      onClose();
+      return navigate("/login?mode=signup");
+    }
     setBusy(period); setError("");
     try {
       if ((await payWithRazorpay(period)) === "paid") {
@@ -1367,31 +1371,41 @@ export function UpgradeModal({ onClose, title, copy }: { onClose: () => void; ti
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
+  const discount = PRICE_MONTHLY_REGULAR ? Math.round((1 - PRICE_MONTHLY / PRICE_MONTHLY_REGULAR) * 100) : 0;
   const options = [
-    { period: "monthly" as const, name: "Pro Monthly", price: PRICE_MONTHLY, suffix: "/ 30 days", note: "One-time payment, no auto-renewal" },
-    { period: "yearly" as const, name: "Pro Yearly", price: PRICE_YEARLY, suffix: "/ 365 days", note: `Best value, save ₹${YEARLY_SAVING}`, best: true },
+    { period: "monthly" as const, name: "Pro Monthly", price: PRICE_MONTHLY, was: PRICE_MONTHLY_REGULAR, suffix: "/ 30 days", note: "One-time payment, no auto-renewal", badge: discount ? `−${discount}%` : "" },
+    { period: "yearly" as const, name: "Pro Yearly", price: PRICE_YEARLY, was: null, suffix: "/ 365 days", note: `≈ ₹${Math.round(PRICE_YEARLY / 12)}/month · save ₹${YEARLY_SAVING}`, badge: "", best: true },
   ];
+  const perks = ["2,500+ link sources (free gets 100)", "Unlimited runs, 3× faster", "YouTube backlink mode", "Unlimited SEO audits + PDF reports"];
 
   return (
     <div className="modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
       <section className="completion-modal upgrade-modal" role="dialog" aria-modal="true" aria-labelledby="upgrade-title">
         <Button variant="ghost" className="modal-close" onClick={onClose} aria-label="Close"><X /></Button>
-        <span className="completion-icon"><Crown /></span>
-        <h2 id="upgrade-title">{title ?? (isPro ? "Extend your Pro access" : "Upgrade to Pro")}</h2>
-        <p>{copy ?? "500+ link sources, YouTube mode, unlimited runs, unlimited website audits with PDF reports, and run history."}{isPro && profile?.pro_until ? ` Your Pro runs until ${new Date(profile.pro_until).toLocaleDateString()}; new time is added on top.` : ""}</p>
+        <div className="upgrade-hero">
+          <div className="upgrade-hero-top">
+            <span className="completion-icon"><Crown /></span>
+            {discount > 0 && !isPro && <span className="upgrade-ribbon"><Sparkles /> LAUNCH OFFER · SAVE {discount}%</span>}
+          </div>
+          <h2 id="upgrade-title">{title ?? (isPro ? "Extend your Pro access" : "Upgrade to Pro")}</h2>
+          <p>{copy ?? "2,500+ link sources, YouTube mode, unlimited runs, unlimited website audits with PDF reports, and run history."}{isPro && profile?.pro_until ? ` Your Pro runs until ${new Date(profile.pro_until).toLocaleDateString()}; new time is added on top.` : ""}</p>
+        </div>
+        <ul className="upgrade-perks">{perks.map(perk => <li key={perk}><Check /> {perk}</li>)}</ul>
         <div className="upgrade-options">
           {options.map(option => (
             <button key={option.period} type="button" className={option.best ? "upgrade-option best" : "upgrade-option"} onClick={() => checkout(option.period)} disabled={!!busy}>
               {option.best && <em>BEST VALUE</em>}
+              {option.badge && <i className="upgrade-off">{option.badge}</i>}
               <strong>{option.name}</strong>
-              <span className="upgrade-price">₹{option.price} <small>{option.suffix}</small></span>
+              <span className="upgrade-price">{option.was && <s className="was-price">₹{option.was}</s>}₹{option.price.toLocaleString("en-IN")} <small>{option.suffix}</small></span>
               <small>{option.note}</small>
-              {busy === option.period && <LoaderCircle className="spin upgrade-spin" />}
+              <span className="upgrade-cta">{busy === option.period ? <><LoaderCircle className="spin" /> Opening…</> : <>Get {option.period === "yearly" ? "1 year" : "30 days"} <ArrowRight /></>}</span>
             </button>
           ))}
         </div>
+        {discount > 0 && !isPro && <p className="upgrade-urgency"><Clock3 /> Launch price · returns to ₹{PRICE_MONTHLY_REGULAR} after the offer</p>}
         {error && <div className="form-message">{error}</div>}
-        <small>Secure payment via Razorpay · 7-day refund on your first Pro payment.</small>
+        <div className="upgrade-trust"><span><ShieldCheck /> Secure Razorpay checkout</span><span><CheckCircle2 /> One-time payment</span><span><Clock3 /> 7-day refund</span></div>
       </section>
     </div>
   );
@@ -1404,6 +1418,16 @@ function AppShell({ children }: { children: ReactNode }) {
   const location = useLocation();
   useEffect(() => setOpen(false), [location.pathname]);
   const openUpgrade = () => { setOpen(false); setUpgradeOpen(true); };
+  // A guest who picked a plan was sent to sign up first; reopen the plans once they're in.
+  useEffect(() => {
+    if (!profile || profile.plan === "pro") return;
+    try {
+      if (localStorage.getItem("linkpulse-upgrade-intent")) {
+        localStorage.removeItem("linkpulse-upgrade-intent");
+        setUpgradeOpen(true);
+      }
+    } catch { /* Storage can be blocked. */ }
+  }, [profile]);
   return (
     <UpgradeContext.Provider value={openUpgrade}>
     <div className="app-shell">
@@ -1415,7 +1439,7 @@ function AppShell({ children }: { children: ReactNode }) {
           <a href="#upgrade" onClick={event => { event.preventDefault(); openUpgrade(); }}><Crown /> {profile?.plan === "pro" ? "Extend Pro" : "Upgrade to Pro"}</a>
           <NavLink to="/account"><UserRound /> Account</NavLink>        </nav>
         <div className="sidebar-upgrade">
-          <span><Sparkles size={17} /></span><strong>Unlock every link</strong><p>500+ links, YouTube mode and unlimited runs.</p>
+          <span><Sparkles size={17} /></span><strong>Unlock every link</strong><p>2,500+ links, YouTube mode and unlimited runs.</p>
           <Button type="button" variant="gold" className="full" onClick={openUpgrade}>{profile?.plan === "pro" ? "Extend Pro" : "Upgrade to Pro"}</Button>
         </div>
         <div className="sidebar-profile"><span>{profile?.email?.[0]?.toUpperCase()}</span><div><strong>{profile?.email}</strong><Badge plan={profile?.plan ?? "free"} /></div></div>
@@ -1460,7 +1484,7 @@ function Generator() {
   const [error, setError] = useState("");
   const [elapsed, setElapsed] = useState(0);
   const [usage, setUsage] = useState<Usage | null>(null);
-  const [gate, setGate] = useState<"signup" | null>(null);
+  const [gate, setGate] = useState(false);
   const [available, setAvailable] = useState(0);
   const openUpgrade = useUpgrade();
   const timer = useRef<number | null>(null);
@@ -1496,8 +1520,8 @@ function Generator() {
     api<Usage>("/get-templates").then(setUsage).catch(() => undefined);
   }, [session?.access_token, profile?.plan]);
 
-  // Guests sign up; free accounts upgrade.
-  const blockedByLimit = () => (session ? openUpgrade() : setGate("signup"));
+  // The free run is used: show the plans.
+  const blockedByLimit = () => setGate(true);
 
   const validate = () => {
     try {
@@ -1578,15 +1602,13 @@ function Generator() {
   const currentUrl = links[results.length] || results.at(-1)?.url;
   const remaining = Math.max(links.length - results.length, 0);
   const perItem = speed === "slow" ? 3 : speed === "fast" ? .8 : 1.5;
-  const runsLeft = usage?.remaining ?? (session ? Math.max(3 - (profile?.runs_today ?? 0), 0) : 1);
+  const runsLeft = usage?.remaining ?? 1;
 
   return (
     <div className="dashboard-stack">
       <div className="dashboard-intro">
-        <div><h1>Generate discovery backlinks</h1><p>{session ? "Enter a URL and create up to 100 free links per run." : "Your first run of 100 links is free, with no signup. Then sign up free for 3 runs a day."}</p></div>
-        {!pro && (session
-          ? <div className="runs-left"><span><Zap size={17} /></span><div><strong>{runsLeft}/3 runs left</strong><small>Resets daily</small></div></div>
-          : <div className="runs-left"><span><Zap size={17} /></span><div><strong>{runsLeft ? "1 free run" : "Free run used"}</strong><small>{runsLeft ? "No signup needed" : <Link to="/login?mode=signup">Sign up for 3 a day</Link>}</small></div></div>)}
+        <div><h1>Generate discovery backlinks</h1><p>{pro ? "Unlimited runs across the full library of 2,500+ link sources." : "Your first run of 100 links is free, with no signup. After that, Pro gives unlimited runs and 2,500+ links."}</p></div>
+        {!pro && <div className="runs-left"><span><Zap size={17} /></span><div><strong>{runsLeft ? "1 free run" : "Free run used"}</strong><small>{runsLeft ? "No signup needed" : <button type="button" className="link-button" onClick={() => setGate(true)}>See Pro plans</button>}</small></div></div>}
       </div>
 
       <section className="panel generator-panel">
@@ -1623,8 +1645,8 @@ function Generator() {
       {status === "finished" && !pro && <div className="upgrade-banner"><span><Crown /></span><div><strong>You generated {results.length} of {available} available links</strong><p>Unlock the remaining {Math.max(available - results.length, 0)} with Pro, plus YouTube mode and unlimited runs.</p></div><Link className="button button-gold" to="/pricing">Unlock all links <ArrowRight /></Link></div>}
 
       {results.length > 0 && <Results results={results} />}
-      {status === "finished" && !pro && results.length >= 100 && <CompletionModal results={results} guest={!session} />}
-      {gate === "signup" && <SignupGate onClose={() => setGate(null)} />}
+      {status === "finished" && !pro && results.length >= 100 && <CompletionModal results={results} />}
+      {gate && <UpgradeModal title="You've used your free run" copy="Pick a Pro pass to keep going: unlimited runs, 2,500+ link sources, YouTube mode, unlimited website audits with PDF reports, and run history." onClose={() => setGate(false)} />}
     </div>
   );
 }
@@ -1652,57 +1674,22 @@ function downloadResults(results: Result[], kind: "csv" | "txt") {
   URL.revokeObjectURL(anchor.href);
 }
 
-function CompletionModal({ results, guest }: { results: Result[]; guest: boolean }) {
+function CompletionModal({ results }: { results: Result[] }) {
   const openUpgrade = useUpgrade();
   const [open, setOpen] = useState(true);
   if (!open) return null;
-  if (guest) return (
-    <div className="modal-backdrop" role="presentation">
-      <section className="completion-modal" role="dialog" aria-modal="true" aria-labelledby="completion-title">
-        <Button variant="ghost" className="modal-close" onClick={() => setOpen(false)} aria-label="Close"><X /></Button>
-        <span className="completion-icon"><Sparkles /></span>
-        <h2 id="completion-title">Your 100 free backlinks are done!</h2>
-        <p>That was your free guest run. Create a free account to keep going: 3 runs every day, saved results and your own dashboard.</p>
-        <div className="completion-summary"><span><CheckCircle2 /> 100 links sent</span><span><Clock3 /> Report ready</span></div>
-        <Link className="button button-primary button-large full" to="/login?mode=signup">Sign up free, get 3 runs a day <ArrowRight /></Link>
-        <Button variant="secondary" className="full" onClick={() => downloadResults(results, "csv")}><Download /> Download your 100-link CSV</Button>
-        <small>No credit card. Pro (₹{PRICE_MONTHLY}) unlocks 500+ links and unlimited runs.</small>
-      </section>
-    </div>
-  );
   return (
     <div className="modal-backdrop" role="presentation">
       <section className="completion-modal" role="dialog" aria-modal="true" aria-labelledby="completion-title">
         <Button variant="ghost" className="modal-close" onClick={() => setOpen(false)} aria-label="Close"><X /></Button>
         <span className="completion-icon"><Sparkles /></span>
         <Badge plan="free" />
-        <h2 id="completion-title">100 free backlinks created successfully!</h2>
-        <p>Want 440+ more backlinks, YouTube video rank boosts, and 3× faster speed?</p>
+        <h2 id="completion-title">Your 100 free backlinks are done!</h2>
+        <p>That was your free run. Pro unlocks 2,400+ more link sources, unlimited runs, YouTube mode and 3× faster speed.</p>
         <div className="completion-summary"><span><CheckCircle2 /> 100 links sent</span><span><Clock3 /> Report ready</span></div>
-        <Button type="button" variant="gold" className="button-large full" onClick={() => { setOpen(false); openUpgrade(); }}>Upgrade to Pro (₹{PRICE_MONTHLY}/mo) <Crown /></Button>
-        <Button variant="secondary" className="full" onClick={() => downloadResults(results, "csv")}><Download /> Download free 100 CSV report</Button>
-        <small>7-day refund policy on your first Pro payment.</small>
-      </section>
-    </div>
-  );
-}
-
-function SignupGate({ onClose }: { onClose: () => void }) {
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
-  return (
-    <div className="modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
-      <section className="completion-modal" role="dialog" aria-modal="true" aria-labelledby="gate-title">
-        <Button variant="ghost" className="modal-close" onClick={onClose} aria-label="Close"><X /></Button>
-        <span className="completion-icon"><UserRound /></span>
-        <h2 id="gate-title">You've used your free run</h2>
-        <p>Sign up free to keep generating: 3 runs of 100 links every day, a dashboard and saved settings. It takes 30 seconds, no credit card.</p>
-        <Link className="button button-primary button-large full" to="/login?mode=signup">Create free account <ArrowRight /></Link>
-        <Link className="button button-secondary full" to="/login">I already have an account</Link>
-        <small>Need more? Pro (₹{PRICE_MONTHLY}) gives unlimited runs and 500+ links.</small>
+        <Button type="button" variant="gold" className="button-large full" onClick={() => { setOpen(false); openUpgrade(); }}>See Pro plans (from ₹{PRICE_MONTHLY}) <Crown /></Button>
+        <Button variant="secondary" className="full" onClick={() => downloadResults(results, "csv")}><Download /> Download your 100-link CSV</Button>
+        <small>One-time payment, no auto-renewal. 7-day refund on your first Pro payment.</small>
       </section>
     </div>
   );
@@ -1729,8 +1716,8 @@ function Results({ results }: { results: Result[] }) {
 }
 
 const plans = [
-  { name: "Free", price: "₹0", suffix: "forever", copy: "For trying Backlink Generator and occasional discovery runs.", features: ["100 links per run", "1 guest run, then 3 a day (free account)", "1 guest audit, then 3 audits a day", "Website URLs", "CSV and TXT export"], action: "Start free", period: "free" },
-  { name: "Pro Monthly", price: `₹${PRICE_MONTHLY}`, suffix: "/ month", copy: "30 days of full Pro access for a one-time payment. No auto-renewal.", features: ["Full 500+ link list", "Unlimited runs", "Unlimited website audits + PDF reports", "YouTube backlinks", "Run history", "Priority speed"], action: "Choose monthly", period: "monthly" },
+  { name: "Free", price: "₹0", suffix: "forever", copy: "For trying Backlink Generator once, with no signup.", features: ["100 links, 1 free run", "No signup needed", "1 free website audit", "Website URLs", "CSV and TXT export"], action: "Start free", period: "free" },
+  { name: "Pro Monthly", price: `₹${PRICE_MONTHLY}`, was: PRICE_MONTHLY_REGULAR, suffix: "/ month", copy: "30 days of full Pro access for a one-time payment. No auto-renewal.", features: ["Full 2,500+ link list", "Unlimited runs", "Unlimited website audits + PDF reports", "YouTube backlinks", "Run history", "Priority speed"], action: "Choose monthly", period: "monthly" },
   { name: "Pro Yearly", price: `₹${PRICE_YEARLY}`, suffix: "/ year", copy: "365 days of full Pro access for a one-time payment. The best value.", features: ["Everything in Pro", `Save ₹${YEARLY_SAVING} each year`, "Unlimited website audits + PDF reports", "YouTube backlinks", "Run history", "Priority speed"], action: "Choose yearly", period: "yearly" },
 ];
 
@@ -1753,10 +1740,10 @@ function Pricing() {
       <section className="pricing-hero"><span className="eyebrow"><Crown /> PRICING</span><h1>A simple plan for every stage.</h1><p>Start free and upgrade when you need the full library, YouTube mode, and unlimited runs.</p></section>
       {error && <div className="pricing-error">{error}</div>}
       <div className="container plan-grid">
-        {plans.map((plan, index) => <article className={`plan-card ${index === 1 ? "recommended" : ""}`} key={plan.name}>{index === 1 && <span className="recommended-label">MOST POPULAR</span>}<div className="plan-card-top"><Badge plan={index ? "pro" : "free"} /><h2>{plan.name}</h2><p>{plan.copy}</p></div><div className="price">{plan.price} <small>{plan.suffix}</small></div><Button variant={index ? "gold" : "secondary"} className="full" onClick={() => checkout(plan.period)} disabled={busy === plan.period}>{busy === plan.period && <LoaderCircle className="spin" />}{plan.action}</Button><ul>{plan.features.map(f => <li key={f}><CheckCircle2 /> {f}</li>)}</ul></article>)}
+        {plans.map((plan, index) => <article className={`plan-card ${index === 1 ? "recommended" : ""}`} key={plan.name}>{index === 1 && <span className="recommended-label">MOST POPULAR</span>}<div className="plan-card-top"><Badge plan={index ? "pro" : "free"} /><h2>{plan.name}</h2><p>{plan.copy}</p></div><div className="price">{"was" in plan && plan.was && <s className="was-price">₹{plan.was}</s>}{plan.price} <small>{plan.suffix}</small></div><Button variant={index ? "gold" : "secondary"} className="full" onClick={() => checkout(plan.period)} disabled={busy === plan.period}>{busy === plan.period && <LoaderCircle className="spin" />}{plan.action}</Button><ul>{plan.features.map(f => <li key={f}><CheckCircle2 /> {f}</li>)}</ul></article>)}
       </div>
       <p className="refund-note"><ShieldCheck /> 7-day refund policy. Contact us within seven days of your first payment.</p>
-      <section className="container comparison" id="compare"><div><span className="eyebrow">COMPARE PLANS</span><h2>Everything you need to choose.</h2></div><table><thead><tr><th>Feature</th><th>Free</th><th>Pro</th></tr></thead><tbody>{[["Links per run", "100", "500+"], ["Daily runs", "1 as guest, then 3 with free account", "Unlimited"], ["Website mode", "Yes", "Yes"], ["YouTube mode", "—", "Yes"], ["Exports", "CSV / TXT", "CSV / TXT"], ["Run history", "—", "Yes"], ["Fast speed", "—", "Yes"]].map(row => <tr key={row[0]}>{row.map((cell, i) => <td key={i}>{i > 0 && cell === "Yes" ? <CheckCircle2 className="check-cell" /> : cell}</td>)}</tr>)}</tbody></table></section>
+      <section className="container comparison" id="compare"><div><span className="eyebrow">COMPARE PLANS</span><h2>Everything you need to choose.</h2></div><table><thead><tr><th>Feature</th><th>Free</th><th>Pro</th></tr></thead><tbody>{[["Links per run", "100", "2,500+"], ["Runs", "1 free run (lifetime)", "Unlimited"], ["Website mode", "Yes", "Yes"], ["YouTube mode", "—", "Yes"], ["Exports", "CSV / TXT", "CSV / TXT"], ["Run history", "—", "Yes"], ["Fast speed", "—", "Yes"]].map(row => <tr key={row[0]}>{row.map((cell, i) => <td key={i}>{i > 0 && cell === "Yes" ? <CheckCircle2 className="check-cell" /> : cell}</td>)}</tr>)}</tbody></table></section>
       <section className="honesty container"><ShieldCheck /><div><h3>A clear promise, not a ranking guarantee.</h3><p>Backlink Generator links are mostly nofollow links from public lookup pages. They can help search engines discover a site, but they do not guarantee higher rankings.</p></div></section>
     </div>
   );

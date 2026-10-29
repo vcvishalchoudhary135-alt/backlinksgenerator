@@ -23,7 +23,7 @@ const faqs: [string, string][] = [
   ["What are Core Web Vitals?", "Google's measures of real page experience: Largest Contentful Paint (loading), Interaction to Next Paint (responsiveness) and Cumulative Layout Shift (visual stability). We fetch them from Google PageSpeed Insights. When Chrome has enough real visits to your page, you see real-visitor data; otherwise you see lab results from a simulated mobile phone."],
   ["What is AI search readiness?", "Whether AI answer engines like ChatGPT search, Perplexity and Claude can read and cite your page. We check that their crawlers aren't blocked in robots.txt, that your content is in the HTML rather than loaded by JavaScript, that you have brand entity markup and answer-friendly formatting, and whether you publish an optional llms.txt file."],
   ["Does it crawl my whole website?", "It audits one page in depth plus the site-wide settings around it. Run it on your home page first, then on your most important pages, such as top products, services or blog posts, because each page can have different issues."],
-  ["Is it free?", `Yes. Your first audit needs no signup, then a free account gets 3 full audits a day, and the whole report is free to read on screen. Pro (from ₹${PRICE_MONTHLY} for 30 days, one-time payment) adds unlimited audits, a branded PDF report with desktop and mobile screenshots, CSV export, 500+ backlink sources and YouTube mode.`],
+  ["Is it free?", `Yes. Every device gets one full audit free, with no signup, and the whole report is free to read on screen. Pro (from ₹${PRICE_MONTHLY} for 30 days, one-time payment) adds unlimited audits, a branded PDF report with desktop and mobile screenshots, CSV export, 2,500+ backlink sources and YouTube mode.`],
   ["What's in the PDF report?", "A branded cover page with your score and desktop and mobile screenshots of the site, an executive summary with charts, a prioritised fix list, Core Web Vitals, search and social previews, keyword and heading charts, and every check with its fix. It's ready to send to a client or developer."],
 ];
 
@@ -38,7 +38,7 @@ const body = `
 
 ## What makes this audit different
 
-Most free audit tools ask you to sign up before you see a full report. Here your first audit needs no account, a free account then gets 3 complete audits a day, and every check comes with a plain-English fix. It also covers checks that many free tools skip:
+Most free audit tools ask you to sign up before you see a full report. Here your first complete audit needs no account, and every check comes with a plain-English fix. It also covers checks that many free tools skip:
 
 - **AI search readiness.** Are ChatGPT, Perplexity and Claude allowed to read your page? Is your content visible without JavaScript?
 - **Real Core Web Vitals** from Google, not just an estimate.

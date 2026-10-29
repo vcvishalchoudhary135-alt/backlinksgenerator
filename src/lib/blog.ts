@@ -45,13 +45,13 @@ We compared five popular free tools on the things that actually matter when you 
 
 **Why we rank it first:**
 
-- **100 free backlinks per run, first run with no signup.** Paste your URL and start. A free account then gets 3 runs every day.
+- **One free run of 100 backlinks, no signup.** Paste your URL and start. After that, Pro gives unlimited runs.
 - **Every link is logged.** Every destination is requested one at a time and listed in a live activity log, so you can see exactly which page is being created. Most generators only show a final list.
 - **Real controls.** Pause, resume or stop a run instantly, choose the speed, and shuffle the order.
 - **Quality signal on every link.** Each result shows the Tranco popularity rank of the linking domain, so you can see at a glance which links come from well-known sites.
 - **Exports you can keep.** Download a CSV or TXT report, or copy all links in one click.
 - **Honest about results.** Most links are nofollow mentions on public lookup pages. They help discovery; they do not guarantee rankings, and we say so plainly.
-- **Affordable Pro plan for India.** Pro costs ₹199 for 30 days or ₹1,499 for 365 days (one-time payment, no auto-renewal) and unlocks 500+ sources, [YouTube backlinks](/youtube-backlink-generator), unlimited runs, run history and faster speed. There is a 7-day refund policy on your first payment.
+- **Affordable Pro plan for India.** Pro costs ₹199 for 30 days or ₹1,499 for 365 days (one-time payment, no auto-renewal) and unlocks 2,500+ sources, [YouTube backlinks](/youtube-backlink-generator), unlimited runs, run history and faster speed. There is a 7-day refund policy on your first payment.
 
 **Best for:** new websites, bloggers, small businesses and agencies who want fast, transparent discovery links with a report they can share.
 
@@ -563,7 +563,7 @@ When a run finishes, each destination shows as **Sent** or **Failed** in the liv
 | Many destinations fail | Check your URL for typos and that the site loads. Try the other loading mode and run again later |
 | Nothing seems to load | Check your connection and that your browser is not blocking the page |
 | The run stopped early | You may have paused or stopped it. Start a new run, or resume if it is paused |
-| Free runs used up | Free accounts get 3 runs a day. Wait until tomorrow or see the [Pro plan](/pricing) |
+| Free run used up | Each device gets one free run. See the [Pro plan](/pricing) for unlimited runs |
 
 ## What to do next
 
@@ -572,7 +572,7 @@ A generator is the first step, not the last. Learn what these links are in [what
 ## FAQ
 
 ### Do I need an account?
-No. Backlink Generator gives you 100 free links per run: your first run needs no signup, and a free account then gets 3 runs per day. A Pro pass (₹199 for 30 days) unlocks 500+ sources, YouTube mode and run history.
+No. Backlink Generator gives you one free run of 100 links with no signup. A Pro pass (₹199 for 30 days) unlocks unlimited runs, 2,500+ sources, YouTube mode and run history.
 
 ### Can I use it for client websites?
 Yes, as long as the client has authorised it. The CSV export makes a simple client report.

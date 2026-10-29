@@ -1,7 +1,7 @@
 -- Free-use limits for the generator and Website Audit (see src/lib/server/tool-quota.ts).
--- One row per key per day: keys are "<tool>:user:<id>", "<tool>:device:<id>", "<tool>:guest:<id>"
--- and "<tool>:ip:<hash>". Guest allowances are lifetime and stored under day 2000-01-01.
--- "day" is UTC (current_date on Supabase), so daily allowances reset at 05:30 IST.
+-- One row per key per day: keys are "<tool>:device:<id>", "<tool>:user:<id>" and "<tool>:ip:<hash>".
+-- Lifetime allowances (the one free run) are stored under day 2000-01-01; the per-IP cap is daily,
+-- by UTC date (current_date on Supabase), so it resets at 05:30 IST.
 create table if not exists public.lp_tool_usage (
   key text not null,
   day date not null default current_date,

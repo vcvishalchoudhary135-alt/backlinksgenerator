@@ -65,7 +65,7 @@ You do not need a big budget. Start with the links that are easy and legitimate:
 4. **Useful content.** Guides, data, tools and templates are the things other sites link to without being asked.
 5. **Discovery mentions.** Public lookup pages such as site statistics, WHOIS and SEO analysis pages can mention your domain and give crawlers a path to it.
 
-For the last step, [Backlink Generator](/generator) submits your URL to public lookup pages and shows each one loading in front of you. The free plan creates up to 100 backlinks per run: the first run needs no signup, then a free account gets three runs a day. These are mostly nofollow discovery links: they can help a new site get found, but they do not guarantee rankings. Read [what discovery backlinks are](/blog/what-are-discovery-backlinks) before you use them.
+For the last step, [Backlink Generator](/generator) submits your URL to public lookup pages and shows each one loading in front of you. Your first run of up to 100 backlinks is free with no signup; after that, Pro gives unlimited runs. These are mostly nofollow discovery links: they can help a new site get found, but they do not guarantee rankings. Read [what discovery backlinks are](/blog/what-are-discovery-backlinks) before you use them.
 
 ## What to avoid
 

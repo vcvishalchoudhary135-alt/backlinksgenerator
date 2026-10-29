@@ -22,6 +22,9 @@ export const SOCIAL_PROFILES: string[] = [
 export const PRICE_MONTHLY = 199;
 export const PRICE_YEARLY = 1499;
 export const YEARLY_SAVING = PRICE_MONTHLY * 12 - PRICE_YEARLY;
+// Launch offer: the regular Pro Monthly price, shown crossed out next to PRICE_MONTHLY.
+// Only show a price Pro will really return to; set to null to hide the strikethrough.
+export const PRICE_MONTHLY_REGULAR: number | null = 499;
 
 // Bump this when the main pages change in a meaningful way; it feeds the sitemap lastmod.
 export const SITE_LAST_UPDATED = "2026-10-25";

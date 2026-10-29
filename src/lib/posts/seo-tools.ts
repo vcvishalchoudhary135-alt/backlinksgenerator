@@ -201,7 +201,7 @@ Work through them in that order. A beautiful page that Google can't index earns 
 3. Keep **Core Web Vitals** ticked to include Google's speed test.
 4. Read **Fix these first**: the failed and high-impact checks, already sorted by importance.
 
-Your first audit is free with no signup. A free account then gives you 3 audits a day, and Pro adds unlimited audits and a branded PDF report you can send to a client or developer. The rest of this guide explains each part of the report.
+Your first audit is free with no signup. After that, Pro adds unlimited audits and a branded PDF report you can send to a client or developer. The rest of this guide explains each part of the report.
 
 ## 1. Indexing: can Google see the page?
 

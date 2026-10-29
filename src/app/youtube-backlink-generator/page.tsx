@@ -40,7 +40,7 @@ const body = `
 | Pause, resume, stop | Yes | Rarely |
 | Popularity rank of each linking site | Yes, Tranco rank | No |
 | Export and run history | CSV, TXT and history | Copy list at best |
-| Website backlinks in the same plan | Yes, 500+ sources | Separate tool |
+| Website backlinks in the same plan | Yes, 2,500+ sources | Separate tool |
 | Honest about rankings | Yes, no guarantees | Often promises "rank boosts" |
 
 ## Get more from your video backlinks

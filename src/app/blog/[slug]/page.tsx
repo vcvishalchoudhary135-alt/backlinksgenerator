@@ -96,7 +96,7 @@ export default async function BlogPost({ params }: Props) {
           </div>
         </div>
       </section>
-      <section className="marketing-cta"><div className="container"><div><span className="eyebrow">START FREE</span><h2>Create 100 free backlinks now.</h2><p>First run needs no signup. See every link in a live log, then export your report.</p></div><Link className="button button-primary button-large" href="/generator">Open the generator</Link></div></section>
+      <section className="marketing-cta"><div className="container"><div><span className="eyebrow">START FREE</span><h2>Create 100 free backlinks now.</h2><p>Free account, no credit card. See every link in a live log, then export your report.</p></div><Link className="button button-primary button-large" href="/generator">Open the generator</Link></div></section>
     </MarketingShell>
   );
 }

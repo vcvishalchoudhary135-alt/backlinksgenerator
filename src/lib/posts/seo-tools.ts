@@ -158,7 +158,7 @@ Authority follows links from other websites, so there are no shortcuts:
 - Publish pages worth citing: original data, useful tools, clear guides.
 - Earn mentions through [digital PR](/blog/digital-pr-for-small-business) and genuine partnerships.
 - List your business where customers look, such as [local business directories](/blog/local-citations-india).
-- Help search engines discover new pages quickly with discovery links from our [free backlink generator](/generator).
+- Help search engines discover new pages quickly with discovery links from our [free backlink generator](/).
 
 Read our [free backlink strategies](/blog/free-backlink-strategies) for a full plan.
 
@@ -201,7 +201,7 @@ Work through them in that order. A beautiful page that Google can't index earns 
 3. Keep **Core Web Vitals** ticked to include Google's speed test.
 4. Read **Fix these first**: the failed and high-impact checks, already sorted by importance.
 
-Your first audit is free with no signup. After that, Pro adds unlimited audits and a branded PDF report you can send to a client or developer. The rest of this guide explains each part of the report.
+You get a free preview with no signup, and a free account unlocks one full report. After that, Pro adds unlimited audits and a branded PDF report you can send to a client or developer. The rest of this guide explains each part of the report.
 
 ## 1. Indexing: can Google see the page?
 
@@ -290,7 +290,7 @@ Don't try to fix everything at once. Work in this order:
 4. Speed problems on mobile, starting with the server and the largest images.
 5. Everything else, from structured data to accessibility.
 
-Audit again after each round of fixes to confirm the score improves. Then build authority: compare linking sites with the [DA PA Checker](/domain-authority-checker), and create discovery links with the [backlink generator](/generator).
+Audit again after each round of fixes to confirm the score improves. Then build authority: compare linking sites with the [DA PA Checker](/domain-authority-checker), and create discovery links with the [backlink generator](/).
 
 ## Key takeaways
 

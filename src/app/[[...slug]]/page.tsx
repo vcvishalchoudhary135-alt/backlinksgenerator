@@ -6,7 +6,7 @@ import { PRICE_MONTHLY, PRICE_YEARLY, SITE_NAME, SITE_URL, SOCIAL_PROFILES, SUPP
 type PageSeo = { title: string; description: string; crumb?: string; noIndex?: boolean };
 
 const seo: Record<string, PageSeo> = {
-  "/": { title: "Free Backlink Generator – Create 100 Backlinks Instantly", description: "Generate 100 free backlinks in minutes; your first run needs no signup. See every link in a live log, then export a CSV report. Honest, transparent, no ranking hype." },
+  "/": { title: "Free Backlink Generator Online – Create 100 Backlinks Instantly", description: "Free online backlink generator: create 100 discovery backlinks with a free account, no credit card. Watch every link in a live log and export a CSV report." },
   "/generator": { title: "Backlink Generator Tool – Run 100 Free Backlinks Online", crumb: "Generator", description: "Paste your URL and run up to 100 free discovery backlinks online. Choose speed and order, follow each link in a live log, then copy or download the results." },
   "/pricing": { title: `Backlink Generator Pricing – Free & Pro from ₹${PRICE_MONTHLY}`, crumb: "Pricing", description: `Start with one free run of 100 backlinks. Pro (₹${PRICE_MONTHLY}/month or ₹${PRICE_YEARLY}/year) unlocks 2,500+ backlink sources, YouTube backlinks, unlimited runs and run history.` },
   "/platform": { title: "How Our Backlink Generator Works – Features & Reports", crumb: "Platform", description: "See how the backlink generator validates your URL, loads each public lookup page visibly, gives you pause and stop controls, and exports CSV reports." },

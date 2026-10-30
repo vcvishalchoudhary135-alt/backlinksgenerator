@@ -7,6 +7,7 @@ import { posts as backlinkBasics } from "./posts/backlink-basics";
 import { posts as toolLists } from "./posts/tool-lists";
 import { posts as youtubeTechnical } from "./posts/youtube-technical";
 import { posts as seoTools } from "./posts/seo-tools";
+import { posts as youtubeGrowth } from "./posts/youtube-growth";
 
 export type { BlogPost };
 
@@ -33,7 +34,7 @@ We compared five popular free tools on the things that actually matter when you 
 
 | Tool | Free to use | Signup needed | Creates links automatically | See each link in a live log | Export results |
 |---|---|---|---|---|---|
-| Backlink Generator | Yes, 100 links per run | No | Yes | Yes, live activity log | CSV and TXT |
+| Backlink Generator | Yes, 100 links with a free account | Yes, free account | Yes | Yes, live activity log | CSV and TXT |
 | SmallSEOTools Backlink Maker | Yes | Not stated | Yes | Status tick per link | Not stated |
 | W3era Backlink Maker | Yes | No | No, gives a list to submit manually | Not applicable | Not stated |
 | Sitechecker Backlinks Generator | Link generation is free | Yes, account required | Yes, from 17 sites | Listed with status codes | Tracking in account |
@@ -45,7 +46,7 @@ We compared five popular free tools on the things that actually matter when you 
 
 **Why we rank it first:**
 
-- **One free run of 100 backlinks, no signup.** Paste your URL and start. After that, Pro gives unlimited runs.
+- **One free run of 100 backlinks with a free account.** Sign in, paste your URL and start. After that, Pro gives unlimited runs.
 - **Every link is logged.** Every destination is requested one at a time and listed in a live activity log, so you can see exactly which page is being created. Most generators only show a final list.
 - **Real controls.** Pause, resume or stop a run instantly, choose the speed, and shuffle the order.
 - **Quality signal on every link.** Each result shows the Tranco popularity rank of the linking domain, so you can see at a glance which links come from well-known sites.
@@ -90,7 +91,7 @@ Ahrefs does not generate backlinks, but its free Backlink Checker belongs on thi
 
 ## How to choose
 
-- **You want links quickly and want to see what is happening:** use [Backlink Generator](/generator).
+- **You want links quickly and want to see what is happening:** use [Backlink Generator](/).
 - **You are a local business with time to spare:** work through W3era's manual list.
 - **You want to monitor links over time:** pair any generator with a backlink checker.
 
@@ -261,7 +262,7 @@ Then move on to the work that compounds: content, internal links, Google Search 
 
 ## A safe way to try it
 
-[Backlink Generator](/generator) creates 100 free discovery backlinks (your first run needs no account) and shows every page as it loads, so you know exactly what was created. You can export the full list as CSV for your records.
+[Backlink Generator](/) creates 100 free discovery backlinks (with a free account) and shows every page as it loads, so you know exactly what was created. You can export the full list as CSV for your records.
 
 ## What a discovery backlink looks like in practice
 
@@ -433,7 +434,7 @@ Crawlers follow links. Make sure every important page is linked from your naviga
 
 ## 6. Create discovery backlinks
 
-Mentions of your URL on public, frequently crawled websites give Google more ways to find your domain. A [free backlink generator](/generator) can create 100 of these in a few minutes. They are a helpful extra step, not a replacement for steps 1 to 5.
+Mentions of your URL on public, frequently crawled websites give Google more ways to find your domain. A [free backlink generator](/) can create 100 of these in a few minutes. They are a helpful extra step, not a replacement for steps 1 to 5.
 
 ## 7. Share it where people are
 
@@ -503,7 +504,7 @@ No tool can guarantee indexing. Discovery backlinks give crawlers more paths to 
     updated: "2026-10-13",
     readingMinutes: 5,
     body: `
-A backlink generator is quick to use, but a few minutes of preparation make the results more useful and keep your site safe. Here is the process we recommend, using [Backlink Generator](/generator) as the example.
+A backlink generator is quick to use, but a few minutes of preparation make the results more useful and keep your site safe. Here is the process we recommend, using [Backlink Generator](/) as the example.
 
 ## Step 1: Use your final, canonical URL
 
@@ -563,7 +564,7 @@ When a run finishes, each destination shows as **Sent** or **Failed** in the liv
 | Many destinations fail | Check your URL for typos and that the site loads. Try the other loading mode and run again later |
 | Nothing seems to load | Check your connection and that your browser is not blocking the page |
 | The run stopped early | You may have paused or stopped it. Start a new run, or resume if it is paused |
-| Free run used up | Each device gets one free run. See the [Pro plan](/pricing) for unlimited runs |
+| Free run used up | Each account gets one free run. See the [Pro plan](/pricing) for unlimited runs |
 
 ## What to do next
 
@@ -572,7 +573,7 @@ A generator is the first step, not the last. Learn what these links are in [what
 ## FAQ
 
 ### Do I need an account?
-No. Backlink Generator gives you one free run of 100 links with no signup. A Pro pass (₹199 for 30 days) unlocks unlimited runs, 2,500+ sources, YouTube mode and run history.
+Yes, a free one. Sign in with Google or email to get one free run of 100 links, no credit card. A Pro pass (₹199 for 30 days) unlocks unlimited runs, 2,500+ sources, YouTube mode and run history.
 
 ### Can I use it for client websites?
 Yes, as long as the client has authorised it. The CSV export makes a simple client report.
@@ -586,7 +587,7 @@ After a launch, a redesign or an important new page. Running the same URL every 
   },
 ];
 
-export const posts: BlogPost[] = [...corePosts, ...toolLists, ...backlinkBasics, ...linkBuilding, ...youtubeTechnical, ...seoTools];
+export const posts: BlogPost[] = [...corePosts, ...toolLists, ...backlinkBasics, ...linkBuilding, ...youtubeTechnical, ...seoTools, ...youtubeGrowth];
 
 export function getPost(slug: string) {
   return posts.find(post => post.slug === slug);

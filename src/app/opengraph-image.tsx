@@ -14,7 +14,7 @@ export default function OpengraphImage() {
           <span>Backlink <span style={{ color: "#2f6fdb", marginLeft: 12 }}>Generator</span></span>
         </div>
         <div style={{ marginTop: 48, fontSize: 72, fontWeight: 800, lineHeight: 1.1, maxWidth: 950 }}>Create 100 free backlinks in minutes</div>
-        <div style={{ marginTop: 28, fontSize: 32, color: "#667085" }}>First run free · See every link live · Export CSV</div>
+        <div style={{ marginTop: 28, fontSize: 32, color: "#667085" }}>Free account · See every link live · Export CSV</div>
         <div style={{ marginTop: "auto", fontSize: 28, color: "#2f6fdb", fontWeight: 700 }}>backlinkgenerator.in</div>
       </div>
     ),

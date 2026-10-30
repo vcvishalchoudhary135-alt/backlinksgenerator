@@ -6,7 +6,7 @@ import { SITE_NAME, SITE_URL } from "../../lib/site";
 
 const path = "/free-seo-tools";
 const title = "Free SEO Tools – Website Audit, Backlink Generator, Link & DA PA Checker";
-const description = "Free SEO tools you can start with no signup: audit any website with 65+ checks, create discovery backlinks, check the links on any page, and compare the authority of up to 10 domains.";
+const description = "Free SEO tools: audit any website with 65+ checks, create discovery backlinks with a free account, check the links on any page, and compare the authority of up to 10 domains.";
 
 export const metadata: Metadata = {
   title: { absolute: title },
@@ -50,7 +50,7 @@ const tools = [
 ];
 
 const perks = [
-  { icon: UserX, title: "Start without signup", copy: "Try every tool with no account or card. Checkers never need one." },
+  { icon: UserX, title: "Checkers need no signup", copy: "The generator and full audit need only a free account, no card." },
   { icon: Download, title: "Export everything", copy: "Download results as CSV to keep or share." },
   { icon: ShieldCheck, title: "Honest numbers", copy: "We label estimates and never promise rankings." },
 ];
@@ -96,7 +96,7 @@ export default function FreeSeoTools() {
           <div className="container">
             <span className="eyebrow">FREE SEO TOOLS</span>
             <h1>Free SEO tools to audit, build and check links.</h1>
-            <p>Audit any website, create discovery backlinks, check the links on any page and compare website authority. Start with no signup or credit card.</p>
+            <p>Audit any website, create discovery backlinks, check the links on any page and compare website authority. No credit card needed.</p>
             <div className="inner-hero-actions">
               <Link className="button button-primary button-large" href="/generator">Start with 100 free backlinks</Link>
               <Link className="button button-secondary button-large" href="#tools">Browse the tools</Link>

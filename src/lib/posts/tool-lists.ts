@@ -87,7 +87,7 @@ Keyword Planner lives inside Google Ads. You can use it without running ads, tho
 
 ## 10. Backlink Generator
 
-A brand-new site has a discovery problem: search engines have no links leading to it. [Backlink Generator](/generator) submits your URL to public lookup pages such as site statistics, WHOIS, SEO analysis and archive pages, which then mention your domain. Your first run of 100 backlinks is free with no signup (Pro after that), and you can follow every link in a live activity log, pause or stop the run, and export the results as CSV or TXT.
+A brand-new site has a discovery problem: search engines have no links leading to it. [Backlink Generator](/) submits your URL to public lookup pages such as site statistics, WHOIS, SEO analysis and archive pages, which then mention your domain. Your first run of 100 backlinks is free with a free account (Pro after that), and you can follow every link in a live activity log, pause or stop the run, and export the results as CSV or TXT.
 
 Be clear about what it is: most of these links are nofollow discovery mentions. They help crawlers find a new domain or page; they do not guarantee rankings. Read [what discovery backlinks are](/blog/what-are-discovery-backlinks) for the full picture.
 
@@ -208,7 +208,7 @@ Each index crawls a different part of the web at a different pace. A small blog 
 
 ## Pair a checker with a discovery tool
 
-Checkers show what exists. For a new site, the problem is often that there is almost nothing to check yet. [Backlink Generator](/generator) can create a set of discovery mentions on public lookup pages (100 per run on the free plan; the first run needs no signup) and exports the full list as CSV or TXT. A few weeks later, you can see which of those referring domains your checker has picked up. Most are nofollow and they do not guarantee rankings, but they give crawlers more paths to a new domain.
+Checkers show what exists. For a new site, the problem is often that there is almost nothing to check yet. [Backlink Generator](/) can create a set of discovery mentions on public lookup pages (one free run of 100 with a free account) and exports the full list as CSV or TXT. A few weeks later, you can see which of those referring domains your checker has picked up. Most are nofollow and they do not guarantee rankings, but they give crawlers more paths to a new domain.
 
 ## FAQ
 
@@ -289,7 +289,7 @@ The free version crawls up to 500 URLs, which covers almost every small business
 
 ## 8. Backlink Generator for discovery
 
-A new business website usually has zero links pointing to it, so search engines have few paths to find it. [Backlink Generator](/generator) submits your URL to public lookup pages (site statistics, WHOIS, SEO analysis and archives) that then mention your domain. Your first run of 100 backlinks is free with no signup, with a live activity log showing every link and a CSV or TXT export.
+A new business website usually has zero links pointing to it, so search engines have few paths to find it. [Backlink Generator](/) submits your URL to public lookup pages (site statistics, WHOIS, SEO analysis and archives) that then mention your domain. Your first run of 100 backlinks is free with a free account, with a live activity log showing every link and a CSV or TXT export.
 
 Pro costs ₹199 for 30 days or ₹1,499 for 365 days as a one-time payment with no auto-renewal, and adds 2,500+ sources, unlimited runs, run history and faster speed. See [pricing](/pricing) for details.
 
@@ -438,7 +438,7 @@ Site owners often frame this as either-or: use an automated backlink generator, 
 
 ## What each approach actually produces
 
-**A backlink generator** such as [Backlink Generator](/generator) submits your URL to public lookup pages: website statistics, WHOIS, SEO analysis and archive pages. Each page then mentions your domain. These are discovery backlinks. They exist for almost every domain on the web, most are nofollow, and their value is giving crawlers more paths to a new site or page.
+**A backlink generator** such as [Backlink Generator](/) submits your URL to public lookup pages: website statistics, WHOIS, SEO analysis and archive pages. Each page then mentions your domain. These are discovery backlinks. They exist for almost every domain on the web, most are nofollow, and their value is giving crawlers more paths to a new site or page.
 
 **Manual link building** means earning or placing links by hand: guest posts, broken link outreach, digital PR, local citations, partner and supplier links, resource pages and genuine community participation. These links sit on real pages, in context, chosen by a real editor. They are slower to get, and they are the links that build authority.
 
@@ -462,7 +462,7 @@ Site owners often frame this as either-or: use an automated backlink generator, 
 - **You changed domains or URLs** and want the new address mentioned in more places.
 - **You want a quick, documented baseline** of mentions you can export and share with a client.
 
-Backlink Generator's first run of 100 backlinks is free with no signup; after that, Pro gives unlimited runs. You can follow every link in a live activity log, pause or stop the run, shuffle the order, see the Tranco popularity rank of each linking domain and export the results as CSV or TXT. It does not guarantee rankings, and we say so plainly. Our guide on [how to use a backlink generator](/blog/how-to-use-a-backlink-generator) covers the sensible way to run it.
+Backlink Generator's first run of 100 backlinks is free with a free account; after that, Pro gives unlimited runs. You can follow every link in a live activity log, pause or stop the run, shuffle the order, see the Tranco popularity rank of each linking domain and export the results as CSV or TXT. It does not guarantee rankings, and we say so plainly. Our guide on [how to use a backlink generator](/blog/how-to-use-a-backlink-generator) covers the sensible way to run it.
 
 ## When manual link building is the only real answer
 
@@ -563,7 +563,7 @@ Read [free backlink strategies](/blog/free-backlink-strategies) for step-by-step
 
 ## Where discovery backlinks fit
 
-[Backlink Generator](/generator) is free to start: your first run of 100 backlinks needs no signup, then Pro gives unlimited runs. It submits your URL to public pages such as site statistics, WHOIS, SEO analysis and archives, which then mention your domain. These pages exist for nearly every domain, so this is not a link scheme. Most of the links are nofollow, and their job is discovery, not authority. They do not guarantee rankings.
+[Backlink Generator](/) is free to start: your first run of 100 backlinks needs only a free account, then Pro gives unlimited runs. It submits your URL to public pages such as site statistics, WHOIS, SEO analysis and archives, which then mention your domain. These pages exist for nearly every domain, so this is not a link scheme. Most of the links are nofollow, and their job is discovery, not authority. They do not guarantee rankings.
 
 The Pro plan is a payment for software features (more sources, YouTube mode, unlimited runs, run history), not for links that pass ranking credit. It costs ₹199 for 30 days or ₹1,499 for 365 days, one-time, with no auto-renewal.
 
@@ -680,7 +680,7 @@ Our guide to [local citations in India](/blog/local-citations-india) explains ho
 
 ## Help search engines find your website too
 
-Listings point customers to your business, but your website still needs to be crawled and indexed. Submit your sitemap in Search Console, and if the site is new, a discovery pass with [Backlink Generator](/generator) can add mentions on public lookup pages: 100 per run on the free plan, and the first run needs no signup. These are mostly nofollow discovery links and do not guarantee rankings; your listings and reviews do far more for local visibility. For more ideas, see [free backlink strategies](/blog/free-backlink-strategies).
+Listings point customers to your business, but your website still needs to be crawled and indexed. Submit your sitemap in Search Console, and if the site is new, a discovery pass with [Backlink Generator](/) can add mentions on public lookup pages: one free run of 100 with a free account. These are mostly nofollow discovery links and do not guarantee rankings; your listings and reviews do far more for local visibility. For more ideas, see [free backlink strategies](/blog/free-backlink-strategies).
 
 ## FAQ
 
@@ -728,9 +728,9 @@ Before the alternatives, credit where it is due. The SmallSEOTools Backlink Make
 
 ## 1. Backlink Generator: best overall alternative
 
-[Backlink Generator](/generator) also submits your URL to public lookup pages such as site statistics, WHOIS, SEO analysis and archive pages. The difference is in visibility and control.
+[Backlink Generator](/) also submits your URL to public lookup pages such as site statistics, WHOIS, SEO analysis and archive pages. The difference is in visibility and control.
 
-- **One free run of 100 backlinks, no signup; Pro for unlimited runs.**
+- **One free run of 100 backlinks with a free account; Pro for unlimited runs.**
 - **Every link is logged live** one at a time, loaded in the background or in a single reusable tab, so you can see exactly what page is being created.
 - **Pause, resume or stop** at any moment, choose slow or normal speed, and shuffle the order.
 - **Tranco popularity rank** shown for each linking domain, so you can see which links come from well-known sites.
@@ -848,9 +848,9 @@ Bing Webmaster Tools gives you Bing's own URL Inspection, sitemap submission, a 
 
 ## 6. Backlink Generator for discovery links
 
-Search engines find new pages mainly by following links. A brand-new domain has none, which is one reason it can sit undiscovered. [Backlink Generator](/generator) submits your URL to public lookup pages (site statistics, WHOIS, SEO analysis and archive pages) that then mention it, giving crawlers more paths to your domain.
+Search engines find new pages mainly by following links. A brand-new domain has none, which is one reason it can sit undiscovered. [Backlink Generator](/) submits your URL to public lookup pages (site statistics, WHOIS, SEO analysis and archive pages) that then mention it, giving crawlers more paths to your domain.
 
-Your first run of 100 backlinks is free with no signup; after that, Pro gives unlimited runs. Every link is logged live, you can pause or stop the run, and you can export the list as CSV or TXT. Most links are nofollow discovery mentions; they can help discovery but they do not guarantee indexing or rankings. Our guide on [getting a website indexed faster](/blog/get-website-indexed-faster) puts this in context.
+Your first run of 100 backlinks is free with a free account; after that, Pro gives unlimited runs. Every link is logged live, you can pause or stop the run, and you can export the list as CSV or TXT. Most links are nofollow discovery mentions; they can help discovery but they do not guarantee indexing or rankings. Our guide on [getting a website indexed faster](/blog/get-website-indexed-faster) puts this in context.
 
 **Best for:** new domains and important new pages with no inbound links yet.
 

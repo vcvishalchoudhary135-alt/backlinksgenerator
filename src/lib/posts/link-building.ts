@@ -17,7 +17,7 @@ The list moves from quick wins to slower, higher-value work. Pick three or four 
 ## Quick wins (first week)
 
 ### 1. Run a discovery backlink tool
-A tool like [Backlink Generator](/generator) submits your URL to public lookup pages such as site statistics, WHOIS and SEO analysis pages. Each page mentions your domain, giving crawlers another path to it. Your first run of 100 backlinks is free with no signup; after that, Pro gives unlimited runs. These are mostly nofollow discovery mentions: useful for getting found, not a replacement for earned links, and no tool can guarantee rankings. Read [what discovery backlinks are](/blog/what-are-discovery-backlinks) before you start.
+A tool like [Backlink Generator](/) submits your URL to public lookup pages such as site statistics, WHOIS and SEO analysis pages. Each page mentions your domain, giving crawlers another path to it. Your first run of 100 backlinks is free with a free account; after that, Pro gives unlimited runs. These are mostly nofollow discovery mentions: useful for getting found, not a replacement for earned links, and no tool can guarantee rankings. Read [what discovery backlinks are](/blog/what-are-discovery-backlinks) before you start.
 
 ### 2. Claim your business and brand profiles
 Create profiles on Google Business Profile, LinkedIn, and the social networks your audience actually uses. Add your website link to each. These links are usually nofollow, but they confirm your brand exists and help people find you.
@@ -298,7 +298,7 @@ The reverse tactic is even easier. Check which external links point to pages on 
 
 ## Where broken link building fits
 
-Broken link building is slower than automated tools but produces editorial links on relevant pages. A sensible combination for a new site is a quick discovery run with [Backlink Generator](/generator) to help crawlers find you, followed by steady manual tactics like this one for the links that build authority. If you are new to link building, start with our list of [free backlink strategies](/blog/free-backlink-strategies).
+Broken link building is slower than automated tools but produces editorial links on relevant pages. A sensible combination for a new site is a quick discovery run with [Backlink Generator](/) to help crawlers find you, followed by steady manual tactics like this one for the links that build authority. If you are new to link building, start with our list of [free backlink strategies](/blog/free-backlink-strategies).
 
 ## FAQ
 
@@ -392,7 +392,7 @@ Many news sites mention businesses without linking, and some use nofollow links.
 
 ## Measuring digital PR
 
-Track coverage, links, referral visits and branded searches over time. Check new links with a free backlink checker. Digital PR is slower than tools like [Backlink Generator](/generator), which help search engines discover your site, but each earned news link can carry far more weight. For more ideas, see our [free backlink strategies](/blog/free-backlink-strategies) and [what makes a high-quality backlink](/blog/high-quality-backlinks).
+Track coverage, links, referral visits and branded searches over time. Check new links with a free backlink checker. Digital PR is slower than tools like [Backlink Generator](/), which help search engines discover your site, but each earned news link can carry far more weight. For more ideas, see our [free backlink strategies](/blog/free-backlink-strategies) and [what makes a high-quality backlink](/blog/high-quality-backlinks).
 
 ## FAQ
 
@@ -490,7 +490,7 @@ Keep a citation sheet with the site, listing URL, login email, date created and 
 
 ## Citations and backlinks
 
-Most directory links are nofollow and carry limited ranking value on their own. Their main job is consistency and visibility. For links that build authority, combine citations with local partnerships, local press and genuinely useful content. A quick discovery run with [Backlink Generator](/generator) can help crawlers find a new website, but it is a separate tactic from citations and does not create NAP listings.
+Most directory links are nofollow and carry limited ranking value on their own. Their main job is consistency and visibility. For links that build authority, combine citations with local partnerships, local press and genuinely useful content. A quick discovery run with [Backlink Generator](/) can help crawlers find a new website, but it is a separate tactic from citations and does not create NAP listings.
 
 ## FAQ
 
@@ -538,7 +538,7 @@ Our [new website SEO checklist](/blog/new-website-seo-checklist) covers this in 
 The goal in the first two weeks is to give crawlers clear paths to your site.
 
 1. **Submit your sitemap** in Google Search Console and Bing Webmaster Tools.
-2. **Run a discovery backlink scan.** [Backlink Generator](/generator) submits your URL to public lookup pages such as site statistics, WHOIS and SEO analysis pages, which then mention your domain. Your first run of 100 backlinks is free with no signup (Pro after that), and you can export a CSV or TXT report. These are mostly nofollow discovery mentions; they help crawlers find a new domain but do not guarantee rankings.
+2. **Run a discovery backlink scan.** [Backlink Generator](/) submits your URL to public lookup pages such as site statistics, WHOIS and SEO analysis pages, which then mention your domain. Your first run of 100 backlinks is free with a free account (Pro after that), and you can export a CSV or TXT report. These are mostly nofollow discovery mentions; they help crawlers find a new domain but do not guarantee rankings.
 3. **Claim brand profiles** on the social networks your audience uses, plus LinkedIn, and link each to your site.
 4. **Create your Google Business Profile** if you serve customers locally.
 
@@ -678,7 +678,7 @@ Bloggers and publications publish gift guides around Diwali, Raksha Bandhan, Chr
 
 ## 10. Use discovery links for new collections
 
-When you launch a new store or domain, crawlers need to find it. A quick scan with [Backlink Generator](/generator) submits your URL to public lookup pages that mention your domain. Most of these links are nofollow discovery mentions, so they help crawling rather than rankings, and they are no substitute for the tactics above. Pro adds 2,500+ sources and unlimited runs; see [pricing](/pricing).
+When you launch a new store or domain, crawlers need to find it. A quick scan with [Backlink Generator](/) submits your URL to public lookup pages that mention your domain. Most of these links are nofollow discovery mentions, so they help crawling rather than rankings, and they are no substitute for the tactics above. Pro adds 2,500+ sources and unlimited runs; see [pricing](/pricing).
 
 ## Do not forget internal links
 
@@ -770,7 +770,7 @@ A low-pressure email for a blogger you already follow:
 
 ## Part 5: Let tools handle the busywork
 
-Some link tasks do not need your attention at all. When you launch a new blog or move to a new domain, a quick run with [Backlink Generator](/generator) submits your URL to public lookup pages so crawlers can discover it, with 100 free backlinks per run and no signup for the first run. These are mostly nofollow discovery mentions, not authority links, and they do not guarantee rankings. They are a five-minute first step, not a strategy. For video bloggers, Pro also includes a [YouTube backlink mode](/youtube-backlink-generator).
+Some link tasks do not need your attention at all. When you launch a new blog or move to a new domain, a quick run with [Backlink Generator](/) submits your URL to public lookup pages so crawlers can discover it, with 100 free backlinks in one free run on a free account. These are mostly nofollow discovery mentions, not authority links, and they do not guarantee rankings. They are a five-minute first step, not a strategy. For video bloggers, Pro also includes a [YouTube backlink mode](/youtube-backlink-generator).
 
 Use a free backlink checker once a month to see which posts earned new links. That tells you which content types to write more of.
 
@@ -866,7 +866,7 @@ More ideas are in our list of [free backlink strategies](/blog/free-backlink-str
 
 ## What about automated discovery links?
 
-Discovery backlink tools work differently from Web 2.0 networks. [Backlink Generator](/generator) does not create blogs or publish articles. It submits your URL to existing public lookup pages, such as site statistics, WHOIS and SEO analysis pages, which exist for every domain. Most of these are nofollow mentions that help crawlers discover a site. They do not guarantee rankings, and we recommend them as a quick first step alongside earned links, not as a substitute. You can see each link load one at a time and export the full list.
+Discovery backlink tools work differently from Web 2.0 networks. [Backlink Generator](/) does not create blogs or publish articles. It submits your URL to existing public lookup pages, such as site statistics, WHOIS and SEO analysis pages, which exist for every domain. Most of these are nofollow mentions that help crawlers discover a site. They do not guarantee rankings, and we recommend them as a quick first step alongside earned links, not as a substitute. You can see each link load one at a time and export the full list.
 
 ## The verdict
 

@@ -381,7 +381,7 @@ After submission, open the Pages report and filter by your sitemap to see how ma
 
 ## Sitemaps and backlinks work together
 
-A sitemap tells Google what exists on your site. Links from other sites give Google more paths to find those pages and more context about them. For a new website with almost no links, both matter. Discovery backlinks from a tool like [Backlink Generator](/generator) add public mentions of your URL, which can help crawlers find it, though neither sitemaps nor backlinks guarantee indexing. If pages still are not indexed, our guide to [fixing Search Console indexing statuses](/blog/page-not-indexed-fix) explains each status.
+A sitemap tells Google what exists on your site. Links from other sites give Google more paths to find those pages and more context about them. For a new website with almost no links, both matter. Discovery backlinks from a tool like [Backlink Generator](/) add public mentions of your URL, which can help crawlers find it, though neither sitemaps nor backlinks guarantee indexing. If pages still are not indexed, our guide to [fixing Search Console indexing statuses](/blog/page-not-indexed-fix) explains each status.
 
 ## FAQ
 
@@ -505,7 +505,7 @@ Many AI companies publish their crawler names and say they respect robots.txt. C
 
 Search Console has a robots.txt report under Settings. It shows which robots.txt files Google found for your property, when they were last crawled and any parsing warnings or errors. To check a specific page, use the URL Inspection tool and look for whether crawling is allowed. Our [Google Search Console guide](/blog/google-search-console-guide) explains where to find both.
 
-After you fix a blocking rule, use Request indexing on your most important pages. External links can also help Google rediscover them; a run with [Backlink Generator](/generator) creates public discovery mentions of your URL, though it cannot override a robots.txt block and does not guarantee indexing.
+After you fix a blocking rule, use Request indexing on your most important pages. External links can also help Google rediscover them; a run with [Backlink Generator](/) creates public discovery mentions of your URL, though it cannot override a robots.txt block and does not guarantee indexing.
 
 ## FAQ
 
@@ -614,7 +614,7 @@ Core Web Vitals shows real-user speed and responsiveness data for pages with eno
 3. Inspect and request indexing for any new important pages.
 4. Read any emails Search Console sends about new issues.
 
-For a new website, indexing is often the first hurdle. Beyond submitting a sitemap and requesting indexing, links from other sites give Google more ways to find your pages. Our checklist for [getting a website indexed faster](/blog/get-website-indexed-faster) covers the full process, and a free run with [Backlink Generator](/generator) adds up to 100 public discovery mentions of your URL, with no signup for the first run. It does not guarantee indexing, but it gives crawlers more paths to your site.
+For a new website, indexing is often the first hurdle. Beyond submitting a sitemap and requesting indexing, links from other sites give Google more ways to find your pages. Our checklist for [getting a website indexed faster](/blog/get-website-indexed-faster) covers the full process, and a free run with [Backlink Generator](/) adds up to 100 public discovery mentions of your URL with a free account. It does not guarantee indexing, but it gives crawlers more paths to your site.
 
 ## FAQ
 
@@ -731,7 +731,7 @@ Do not request indexing repeatedly without changing anything. It does not change
 
 ## Where backlinks fit
 
-For the two "currently not indexed" statuses, links from other websites can help Google find and prioritise pages. Discovery backlinks from a tool such as [Backlink Generator](/generator) create public mentions of a URL on lookup pages, giving crawlers more paths to it. They are mostly nofollow and do not guarantee indexing; they work best alongside the content and internal linking fixes above. The free plan gives 100 backlinks per run (the first run needs no signup), and our [step-by-step usage guide](/blog/how-to-use-a-backlink-generator) shows how to run one.
+For the two "currently not indexed" statuses, links from other websites can help Google find and prioritise pages. Discovery backlinks from a tool such as [Backlink Generator](/) create public mentions of a URL on lookup pages, giving crawlers more paths to it. They are mostly nofollow and do not guarantee indexing; they work best alongside the content and internal linking fixes above. A free account gets one free run of 100 backlinks, and our [step-by-step usage guide](/blog/how-to-use-a-backlink-generator) shows how to run one.
 
 ## After fixing: validate
 
@@ -859,7 +859,7 @@ Add your website to your social profiles, YouTube channel and any marketplace li
 
 ### 23. Build early backlinks
 
-New sites have few external links, which slows discovery. Start with genuine opportunities: suppliers, partners, local associations, guest articles and resources pages. For quick discovery coverage, a free run with [Backlink Generator](/generator) submits your URL to public lookup pages such as site stats, WHOIS and SEO analysis pages, creating up to 100 mostly nofollow discovery mentions per run, with no signup for the first run. These help crawlers find your site; they do not guarantee indexing or rankings.
+New sites have few external links, which slows discovery. Start with genuine opportunities: suppliers, partners, local associations, guest articles and resources pages. For quick discovery coverage, a free run with [Backlink Generator](/) submits your URL to public lookup pages such as site stats, WHOIS and SEO analysis pages, creating up to 100 mostly nofollow discovery mentions in one free run with a free account. These help crawlers find your site; they do not guarantee indexing or rankings.
 
 ### 24. Publish regularly
 
@@ -975,7 +975,7 @@ Your website and your profile should reinforce each other.
 - Embed a Google Map on your contact page
 - Add LocalBusiness structured data to your homepage or location page
 
-Prominence also comes from mentions across the web. List your business consistently in reputable directories and local platforms; our guide to [local citations in India](/blog/local-citations-india) covers where to start. Discovery backlinks from [Backlink Generator](/generator) can add public mentions of your website URL on lookup pages, which helps crawlers find your site, though they are not citations and do not guarantee better local rankings. If your website is new, our [new website SEO checklist](/blog/new-website-seo-checklist) covers the rest of the setup.
+Prominence also comes from mentions across the web. List your business consistently in reputable directories and local platforms; our guide to [local citations in India](/blog/local-citations-india) covers where to start. Discovery backlinks from [Backlink Generator](/) can add public mentions of your website URL on lookup pages, which helps crawlers find your site, though they are not citations and do not guarantee better local rankings. If your website is new, our [new website SEO checklist](/blog/new-website-seo-checklist) covers the rest of the setup.
 
 ## Step 11: Track performance
 

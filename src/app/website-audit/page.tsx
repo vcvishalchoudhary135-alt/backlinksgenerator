@@ -7,7 +7,7 @@ import AuditTool from "./audit-tool";
 
 const path = "/website-audit";
 const title = "Free Website SEO Audit Tool – 65+ Checks & Fixes";
-const description = "Audit any website free: SEO score, meta tags, headings, broken links, SSL, redirects, sitemap, Core Web Vitals, security headers and AI search readiness. First audit needs no signup.";
+const description = "Audit any website free: SEO score, meta tags, headings, broken links, SSL, redirects, sitemap, Core Web Vitals, security headers and AI search readiness. Free preview with no signup; full report with a free account.";
 
 export const metadata: Metadata = {
   title: { absolute: title },
@@ -23,14 +23,14 @@ const faqs: [string, string][] = [
   ["What are Core Web Vitals?", "Google's measures of real page experience: Largest Contentful Paint (loading), Interaction to Next Paint (responsiveness) and Cumulative Layout Shift (visual stability). We fetch them from Google PageSpeed Insights. When Chrome has enough real visits to your page, you see real-visitor data; otherwise you see lab results from a simulated mobile phone."],
   ["What is AI search readiness?", "Whether AI answer engines like ChatGPT search, Perplexity and Claude can read and cite your page. We check that their crawlers aren't blocked in robots.txt, that your content is in the HTML rather than loaded by JavaScript, that you have brand entity markup and answer-friendly formatting, and whether you publish an optional llms.txt file."],
   ["Does it crawl my whole website?", "It audits one page in depth plus the site-wide settings around it. Run it on your home page first, then on your most important pages, such as top products, services or blog posts, because each page can have different issues."],
-  ["Is it free?", `Yes. Every device gets one full audit free, with no signup, and the whole report is free to read on screen. Pro (from ₹${PRICE_MONTHLY} for 30 days, one-time payment) adds unlimited audits, a branded PDF report with desktop and mobile screenshots, CSV export, 2,500+ backlink sources and YouTube mode.`],
+  ["Is it free?", `Yes. Guests get a free preview with no signup: the SEO score, area scores and top 3 issues. A free account unlocks one full report with every check and fix. Pro (from ₹${PRICE_MONTHLY} for 30 days, one-time payment) adds unlimited audits, a branded PDF report with desktop and mobile screenshots, CSV export, 2,500+ backlink sources and YouTube mode.`],
   ["What's in the PDF report?", "A branded cover page with your score and desktop and mobile screenshots of the site, an executive summary with charts, a prioritised fix list, Core Web Vitals, search and social previews, keyword and heading charts, and every check with its fix. It's ready to send to a client or developer."],
 ];
 
 const body = `
 ## How to audit your website
 
-1. **Enter your home page or any important page.** "example.com" works too.
+1. **Enter your home page or any important page.** "example.com" works too. You get a free preview at once; sign in free for the full report.
 2. **Keep Core Web Vitals ticked** to add Google's speed test. It takes about 20 seconds longer, so the main report appears first.
 3. **Start with "Fix these first".** These are the failed and high-impact checks that matter most for rankings.
 4. **Work through each section.** Every check explains what it found and exactly how to fix it.
@@ -38,7 +38,7 @@ const body = `
 
 ## What makes this audit different
 
-Most free audit tools ask you to sign up before you see a full report. Here your first complete audit needs no account, and every check comes with a plain-English fix. It also covers checks that many free tools skip:
+Most free audit tools show nothing until you sign up. Here you see your score and top 3 issues with no signup, a free account unlocks one full report, and every check comes with a plain-English fix. It also covers checks that many free tools skip:
 
 - **AI search readiness.** Are ChatGPT, Perplexity and Claude allowed to read your page? Is your content visible without JavaScript?
 - **Real Core Web Vitals** from Google, not just an estimate.
@@ -56,7 +56,7 @@ Most free audit tools ask you to sign up before you see a full report. Here your
 
 For a full walkthrough of every check and what to fix first, read our [website SEO audit checklist](/blog/website-seo-audit-checklist).
 
-After fixing on-page issues, build authority: check every link on a page with the [Link Checker](/link-checker), compare sites with the [DA PA Checker](/domain-authority-checker), and create discovery links with the [backlink generator](/generator). See all our [free SEO tools](/free-seo-tools).
+After fixing on-page issues, build authority: check every link on a page with the [Link Checker](/link-checker), compare sites with the [DA PA Checker](/domain-authority-checker), and create discovery links with the [backlink generator](/). See all our [free SEO tools](/free-seo-tools).
 `;
 
 const jsonLd = {

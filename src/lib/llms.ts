@@ -4,7 +4,7 @@ import { PRICE_MONTHLY, PRICE_YEARLY, SITE_NAME, SITE_URL, SUPPORT_EMAIL, SUPPOR
 // llms.txt follows the llmstxt.org proposal: H1 name, blockquote summary, details, then H2 link lists.
 
 const pages: [string, string, string][] = [
-  ["Free Backlink Generator", "/", "Create 100 free discovery backlinks per run; the first run needs no signup"],
+  ["Free Backlink Generator", "/", "Create 100 free discovery backlinks with a free account"],
   ["Generator tool", "/generator", "The backlink generator app: paste a URL, choose speed and order, follow each link in a live log, export CSV/TXT"],
   ["YouTube Backlink Generator", "/youtube-backlink-generator", "Pro mode that creates discovery backlinks for YouTube videos"],
   ["Free SEO tools", "/free-seo-tools", "Hub of the free tools: backlink generator, website audit, link checker, domain authority checker"],
@@ -33,8 +33,8 @@ const intro = `# ${SITE_NAME}
 
 Key facts:
 
-- Free: one run of 100 backlinks per device, ever, with no signup, plus CSV and TXT export. After that, Pro is required.
-- Website audit: one free audit per device, with no signup. Pro adds unlimited audits and PDF reports.
+- Free account (Google or email, no credit card): one run of 100 backlinks, ever, plus CSV and TXT export. After that, Pro is required.
+- Website audit: free preview (score, area scores, top 3 issues) with no signup; one full report with a free account. Pro adds unlimited audits and PDF reports.
 - Pro: 2,500+ backlink sources, YouTube mode, unlimited runs, run history and faster speed. ₹${PRICE_MONTHLY} for 30 days or ₹${PRICE_YEARLY} for 365 days, one-time payment, no auto-renewal, 7-day refund on the first payment.
 - Each result shows the Tranco popularity rank of the linking domain.
 - Most generated links are nofollow discovery mentions. ${SITE_NAME} does not guarantee search rankings and says so openly.

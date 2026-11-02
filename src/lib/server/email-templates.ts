@@ -26,20 +26,41 @@ function detailRows(rows: [string, string][]) {
     .join("")}</table>`;
 }
 
-export function receiptEmail(details: { period: string; amount: string; currency: string; paymentId: string; proUntil: string }) {
+export function receiptEmail(details: { plan: string; amount: string; currency: string; paymentId: string; proUntil: string }) {
   const html = layout({
-    preview: "Thanks for upgrading to Backlink Generator Pro",
-    title: "Thanks for upgrading to Pro",
-    intro: "Your payment went through and Pro is active on your account. Here's your receipt.",
+    preview: `Thanks for upgrading to Backlink Generator ${details.plan}`,
+    title: "Thanks for upgrading",
+    intro: `Your payment went through and ${escapeHtml(details.plan)} is active on your account. Here's your receipt.`,
     body: detailRows([
-      ["Plan", `Pro ${details.period}`],
+      ["Plan", details.plan],
       ["Amount", `${details.amount} ${details.currency}`],
       ["Payment ID", details.paymentId],
-      ["Pro access until", details.proUntil],
+      ["Access until", details.proUntil],
     ]),
-    footer: "First-time Pro payments can be refunded within 7 days. Pro passes do not renew automatically.",
+    footer: "First-time payments can be refunded within 7 days. Passes do not renew automatically.",
   });
-  const text = `Thanks for upgrading to Backlink Generator Pro!\n\nPlan: Pro ${details.period}\nAmount: ${details.amount} ${details.currency}\nPayment ID: ${details.paymentId}\nPro access until: ${details.proUntil}\n\nFirst-time Pro payments can be refunded within 7 days.`;
+  const text = `Thanks for upgrading to Backlink Generator ${details.plan}!\n\nPlan: ${details.plan}\nAmount: ${details.amount} ${details.currency}\nPayment ID: ${details.paymentId}\nAccess until: ${details.proUntil}\n\nFirst-time payments can be refunded within 7 days.`;
+  return { html, text };
+}
+
+// Sent after the weekly run of a saved site, from the admin's Pending runs.
+export function weeklyProgressEmail(details: { host: string; linksAdded: number; linksTotal: number; runs: number; score: number | null; scoreChange: number | null; siteUrl: string }) {
+  const n = (value: number) => value.toLocaleString("en-IN");
+  const scoreText = details.score === null ? "Not checked" : `${details.score}/100${details.scoreChange ? ` (${details.scoreChange > 0 ? "+" : ""}${details.scoreChange})` : ""}`;
+  const html = layout({
+    preview: `${n(details.linksAdded)} new links for ${details.host} this week`,
+    title: `Your weekly report for ${details.host}`,
+    intro: `This week's run is done: <strong>${n(details.linksAdded)}</strong> new discovery links were sent for your site.`,
+    body: `${detailRows([
+      ["Links this week", n(details.linksAdded)],
+      ["Total links so far", n(details.linksTotal)],
+      ["Runs so far", n(details.runs)],
+      ["SEO audit score", scoreText],
+    ])}
+<p style="margin:24px 0 0;"><a href="${escapeHtml(details.siteUrl)}" style="display:inline-block;background:${BRAND};color:#ffffff;text-decoration:none;font-weight:600;font-size:14px;padding:12px 20px;border-radius:10px;">See your site's growth</a></p>`,
+    footer: "You get this email after each weekly run. Turn weekly runs off for a site from My sites in your dashboard.",
+  });
+  const text = `Your weekly report for ${details.host}\n\nLinks this week: ${n(details.linksAdded)}\nTotal links so far: ${n(details.linksTotal)}\nRuns so far: ${n(details.runs)}\nSEO audit score: ${scoreText}\n\nSee your site's growth: ${details.siteUrl}`;
   return { html, text };
 }
 

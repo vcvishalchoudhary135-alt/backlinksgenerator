@@ -1,13 +1,17 @@
 import { createClient } from "@supabase/supabase-js";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
+import { FREE_LINKS, PLANS } from "../site";
+import type { Tier } from "../site";
 
-export const FREE_LINKS_PER_RUN = 100;
+export const FREE_LINKS_PER_RUN = FREE_LINKS;
 export const FREE_RUNS_PER_DAY = 3;
 
 export type ProfileRow = {
   id: string;
   email: string;
   plan: "free" | "pro";
+  // Which paid plan; only meaningful while plan is "pro".
+  tier: Tier;
   pro_until: string | null;
   runs_today: number;
   last_run_date: string | null;
@@ -95,16 +99,29 @@ export async function getProfile(user: User): Promise<ProfileRow> {
   }
   const today = new Date().toISOString().slice(0, 10);
   if (profile.last_run_date !== today) profile = { ...profile, runs_today: 0 };
-  return profile;
+  // Until the plans migration runs there is no tier column; Pro then means Pro Ranker.
+  return { ...profile, tier: profile.tier === "mid" ? "mid" : "pro" };
 }
 
-// Supabase returns at most 1000 rows per request, so read in pages.
-export async function selectAll<T>(build: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>) {
+// Links per run for a profile: 100 free, 50,000 Mid Ranker, every link Pro Ranker.
+export function linksPerRun(profile: Pick<ProfileRow, "plan" | "tier"> | null) {
+  if (profile?.plan !== "pro") return FREE_LINKS_PER_RUN;
+  return PLANS[profile.tier].links ?? Infinity;
+}
+
+// Supabase returns at most 1000 rows per request, so read in pages, a few at a
+// time. max caps the rows read, so a growing table can never stall a request.
+const PAGE = 1000;
+export async function selectAll<T>(build: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>, max = 20_000, parallel = 4) {
   const rows: T[] = [];
-  for (let from = 0; ; from += 1000) {
-    const { data, error } = await build(from, from + 999);
-    if (error) throw error;
-    rows.push(...(data ?? []));
-    if (!data || data.length < 1000) return rows;
+  for (let from = 0; from < max; from += PAGE * parallel) {
+    const starts = Array.from({ length: parallel }, (_, i) => from + i * PAGE).filter(start => start < max);
+    const pages = await Promise.all(starts.map(start => build(start, Math.min(start + PAGE, max) - 1)));
+    for (const { data, error } of pages) {
+      if (error) throw error;
+      rows.push(...(data ?? []));
+    }
+    if (pages.some(page => !page.data || page.data.length < PAGE)) break;
   }
+  return rows.slice(0, max);
 }

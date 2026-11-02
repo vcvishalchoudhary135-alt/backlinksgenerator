@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { MarketingShell } from "../routes";
 import Markdown from "../../lib/markdown";
-import { PRICE_MONTHLY, PRICE_YEARLY, SITE_NAME, SITE_URL } from "../../lib/site";
+import { LIBRARY_LABEL, PLANS, PRICE_MONTHLY, SITE_NAME, SITE_URL } from "../../lib/site";
 
 const path = "/youtube-backlink-generator";
 const title = "YouTube Backlink Generator – Create Video Backlinks Online";
-const description = `Generate backlinks for your YouTube videos. Paste a watch or youtu.be link, follow every link in a live log and export a report. Pro from ₹${PRICE_MONTHLY}/month.`;
+const description = `Generate backlinks for your YouTube videos. Paste a watch or youtu.be link, follow every link in a live log and export a report. Paid plans from ₹${PRICE_MONTHLY} for 30 days.`;
 
 export const metadata: Metadata = {
   title: { absolute: title },
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 const faqs = [
   ["What is a YouTube backlink generator?", "It submits your video URL to public lookup and video information pages, so those pages mention and link to your video. This gives search engines more paths to discover it."],
   ["Which YouTube links are supported?", "Standard youtube.com/watch?v= links and youtu.be short links. Backlink Generator validates the link and extracts the video ID before a run starts."],
-  ["Is YouTube mode free?", `YouTube mode is part of Pro: ₹${PRICE_MONTHLY} for 30 days or ₹${PRICE_YEARLY} for 365 days, as a one-time payment with no auto-renewal. A free account gets one website run of 100 links.`],
+  ["Is YouTube mode free?", `YouTube mode comes with both paid plans: ${PLANS.mid.name} (₹${PLANS.mid.monthly} for 30 days or ₹${PLANS.mid.yearly.toLocaleString("en-IN")} for 365 days) and ${PLANS.pro.name} (₹${PLANS.pro.monthly} for 30 days or ₹${PLANS.pro.yearly.toLocaleString("en-IN")} for 365 days), as a one-time payment with no auto-renewal. A free account gets one website run of 100 links.`],
   ["Will it make my video rank higher?", "No tool can guarantee that. YouTube ranks videos mainly on watch time, engagement and relevance. Video backlinks help discovery; strong titles, thumbnails and content drive rankings."],
   ["Is it safe for my channel?", "Yes. Runs only request public pages about your video URL. They never touch your YouTube account, and no views, likes or subscribers are bought."],
 ];
@@ -40,7 +40,7 @@ const body = `
 | Pause, resume, stop | Yes | Rarely |
 | Popularity rank of each linking site | Yes, Tranco rank | No |
 | Export and run history | CSV, TXT and history | Copy list at best |
-| Website backlinks in the same plan | Yes, 2,500+ sources | Separate tool |
+| Website backlinks in the same plan | Yes, ${LIBRARY_LABEL} sources | Separate tool |
 | Honest about rankings | Yes, no guarantees | Often promises "rank boosts" |
 
 ## Get more from your video backlinks
@@ -65,8 +65,10 @@ const jsonLd = {
       operatingSystem: "Web browser",
       publisher: { "@id": `${SITE_URL}/#organization` },
       offers: [
-        { "@type": "Offer", name: "Pro Monthly (30 days)", price: String(PRICE_MONTHLY), priceCurrency: "INR" },
-        { "@type": "Offer", name: "Pro Yearly (365 days)", price: String(PRICE_YEARLY), priceCurrency: "INR" },
+        { "@type": "Offer", name: `${PLANS.mid.name} Monthly (30 days)`, price: String(PLANS.mid.monthly), priceCurrency: "INR" },
+        { "@type": "Offer", name: `${PLANS.mid.name} Yearly (365 days)`, price: String(PLANS.mid.yearly), priceCurrency: "INR" },
+        { "@type": "Offer", name: `${PLANS.pro.name} Monthly (30 days)`, price: String(PLANS.pro.monthly), priceCurrency: "INR" },
+        { "@type": "Offer", name: `${PLANS.pro.name} Yearly (365 days)`, price: String(PLANS.pro.yearly), priceCurrency: "INR" },
       ],
     },
     {
@@ -92,7 +94,7 @@ export default function YoutubeBacklinkGenerator() {
             <p>Paste a YouTube link and create discovery backlinks across public video lookup pages. Follow every link in a live log, then export a report.</p>
             <div className="inner-hero-actions">
               <Link className="button button-primary button-large" href="/generator">Open the generator</Link>
-              <Link className="button button-secondary button-large" href="/pricing">See Pro pricing</Link>
+              <Link className="button button-secondary button-large" href="/pricing">See pricing</Link>
             </div>
           </div>
         </section>
@@ -107,7 +109,7 @@ export default function YoutubeBacklinkGenerator() {
             </div>
           </div>
         </section>
-        <section className="marketing-cta"><div className="container"><div><span className="eyebrow">PRO</span><h2>Promote your next video with a clear report.</h2><p>₹{PRICE_MONTHLY} for 30 days or ₹{PRICE_YEARLY} for a year. 7-day refund on your first payment.</p></div><Link className="button button-primary button-large" href="/pricing">Unlock YouTube mode</Link></div></section>
+        <section className="marketing-cta"><div className="container"><div><span className="eyebrow">PAID PLANS</span><h2>Promote your next video with a clear report.</h2><p>From ₹{PRICE_MONTHLY} for 30 days, one-time payment. 7-day refund on your first payment.</p></div><Link className="button button-primary button-large" href="/pricing">Unlock YouTube mode</Link></div></section>
       </div>
     </MarketingShell>
   );

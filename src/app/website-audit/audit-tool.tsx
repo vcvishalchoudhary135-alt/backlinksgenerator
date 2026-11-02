@@ -7,7 +7,7 @@ import {
   ListTree, LoaderCircle, Lock, RotateCcw, ScanSearch, Share2, Shield, Sparkles, Zap,
 } from "lucide-react";
 import { supabase } from "../../lib/supabase";
-import { PRICE_MONTHLY, PRICE_MONTHLY_REGULAR } from "../../lib/site";
+import { LIBRARY_LABEL, PRICE_MONTHLY, PRICE_MONTHLY_REGULAR } from "../../lib/site";
 import { SignInGate, UpgradeModal, useAuth } from "../routes";
 
 type Status = "pass" | "warn" | "fail" | "info";
@@ -64,11 +64,11 @@ const VITALS = {
 } as const;
 const LIMIT_UPSELL: Upsell = {
   title: "You've used your free audit",
-  copy: "Pick a Pro pass for unlimited audits, branded PDF reports with screenshots, 2,500+ backlink sources and YouTube mode.",
+  copy: `Pick a paid plan for unlimited audits, branded PDF reports with screenshots, up to ${LIBRARY_LABEL} backlink sources and YouTube mode.`,
 };
 const PRO_UPSELL: Upsell = {
   title: "Unlock unlimited audits",
-  copy: "Pro gives you unlimited website audits, branded PDF reports with desktop and mobile screenshots, 2,500+ backlink sources and YouTube mode.",
+  copy: `Mid Ranker and Pro Ranker give you unlimited website audits, branded PDF reports with desktop and mobile screenshots, up to ${LIBRARY_LABEL} backlink sources and YouTube mode.`,
 };
 
 const band = (score: number) => score >= 80 ? { tone: "strong", label: "Strong", Icon: CircleCheck } : score >= 50 ? { tone: "fair", label: "Needs work", Icon: CircleAlert } : { tone: "weak", label: "Critical issues", Icon: CircleX };
@@ -377,9 +377,9 @@ export default function AuditTool() {
                 <span className="audit-paywall-icon"><Lock /></span>
                 <div>
                   <strong>{paywall}</strong>
-                  <p>Pro gives you unlimited audits, PDF reports with screenshots, 2,500+ backlink sources and YouTube mode, from ₹{PRICE_MONTHLY} for 30 days. One-time payment, no auto-renewal.</p>
+                  <p>Paid plans give you unlimited audits, PDF reports with screenshots, up to {LIBRARY_LABEL} backlink sources and YouTube mode, from ₹{PRICE_MONTHLY} for 30 days. One-time payment, no auto-renewal.</p>
                   <div className="audit-paywall-actions">
-                    <button type="button" className="button button-gold" onClick={() => setUpsell(LIMIT_UPSELL)}><Crown /> See Pro plans</button>
+                    <button type="button" className="button button-gold" onClick={() => setUpsell(LIMIT_UPSELL)}><Crown /> See plans</button>
                     {!session && <Link className="button button-secondary" href="/login">I already have Pro</Link>}
                   </div>
                 </div>
@@ -585,12 +585,12 @@ export default function AuditTool() {
                 <div>
                   <span className="audit-pro-tag"><Crown /> PRO</span>
                   <h3>Send a professional PDF report</h3>
-                  <p>Branded cover with desktop and mobile screenshots, score charts, Core Web Vitals and every fix explained. Plus unlimited audits, 2,500+ backlink sources and YouTube mode.</p>
+                  <p>Branded cover with desktop and mobile screenshots, score charts, Core Web Vitals and every fix explained. Plus unlimited audits, up to {LIBRARY_LABEL} backlink sources and YouTube mode.</p>
                   <ul><li><Check /> Unlimited audits</li><li><Check /> PDF and CSV export</li><li><Check /> One-time payment, no auto-renewal</li></ul>
                 </div>
                 <div className="audit-pro-cta">
                   <strong>{PRICE_MONTHLY_REGULAR && <s className="was-price">₹{PRICE_MONTHLY_REGULAR}</s>}₹{PRICE_MONTHLY}<small> / 30 days</small></strong>
-                  <button type="button" className="button button-gold button-large" onClick={() => setUpsell(PRO_UPSELL)}><Crown /> Upgrade to Pro</button>
+                  <button type="button" className="button button-gold button-large" onClick={() => setUpsell(PRO_UPSELL)}><Crown /> See plans</button>
                 </div>
               </div>
             )}

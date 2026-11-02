@@ -18,16 +18,30 @@ export const SOCIAL_PROFILES: string[] = [
   // "https://x.com/<handle>",
 ];
 
-// Pro pass prices shown on the site; the charged amounts come from RZP_PRICE_* (in paise).
-export const PRICE_MONTHLY = 199;
-export const PRICE_YEARLY = 1499;
+// Paid plans. Prices shown on the site; the charged amounts come from
+// RZP_PRICE_<TIER>_<PERIOD> (in paise), which default to these values.
+// links: links per run (null = the whole library).
+export type Tier = "mid" | "pro";
+export const PLANS: Record<Tier, { name: string; short: string; links: number | null; monthly: number; yearly: number }> = {
+  mid: { name: "Mid Ranker", short: "MID", links: 50_000, monthly: 299, yearly: 1999 },
+  pro: { name: "Pro Ranker", short: "PRO", links: null, monthly: 499, yearly: 2999 },
+};
+export const FREE_LINKS = 100;
+// Size of the full link library, as shown in copy. Keep it true to the active
+// template count in lp_templates; raise it only after new links are imported.
+export const LIBRARY_LABEL = "1 lakh+";
+export const MID_LINKS_LABEL = "50,000";
+
+// "From ₹X" entry prices, used by marketing copy and structured data.
+export const PRICE_MONTHLY = PLANS.mid.monthly;
+export const PRICE_YEARLY = PLANS.mid.yearly;
 export const YEARLY_SAVING = PRICE_MONTHLY * 12 - PRICE_YEARLY;
-// Launch offer: the regular Pro Monthly price, shown crossed out next to PRICE_MONTHLY.
-// Only show a price Pro will really return to; set to null to hide the strikethrough.
-export const PRICE_MONTHLY_REGULAR: number | null = 499;
+// Regular monthly price, shown crossed out next to PRICE_MONTHLY during an offer.
+// Only show a price the plan will really return to; null hides the strikethrough.
+export const PRICE_MONTHLY_REGULAR: number | null = null;
 
 // Bump this when the main pages change in a meaningful way; it feeds the sitemap lastmod.
-export const SITE_LAST_UPDATED = "2026-10-25";
+export const SITE_LAST_UPDATED = "2026-11-02";
 
 // Public, indexable pages. Keep in sync with the routes in src/app/routes.tsx.
 export const INDEXABLE_PATHS = [

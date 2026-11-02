@@ -66,7 +66,9 @@ import {
 import type { Session } from "@supabase/supabase-js";
 import { isDisposableEmail } from "../lib/disposable-emails";
 import { api, supabase } from "../lib/supabase";
-import { BILLING_EMAIL, PRICE_MONTHLY, PRICE_MONTHLY_REGULAR, PRICE_YEARLY, SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_PHONE_HREF, YEARLY_SAVING } from "../lib/site";
+import { BILLING_EMAIL, FREE_LINKS, LIBRARY_LABEL, MID_LINKS_LABEL, PLANS, PRICE_MONTHLY, SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_PHONE_HREF } from "../lib/site";
+import type { Tier } from "../lib/site";
+import { AreaChart, BarList, ColumnChart } from "./admin/charts";
 
 type LinkProps = Omit<ComponentProps<typeof NextLink>, "href"> & { to: string };
 
@@ -102,10 +104,22 @@ type Profile = {
   id: string;
   email: string;
   plan: "free" | "pro";
+  // Which paid plan; only meaningful while plan is "pro".
+  tier?: Tier;
   pro_until: string | null;
   runs_today: number;
   last_run_date: string | null;
 };
+
+// "free", "mid" or "pro" for badges and copy.
+function planKey(profile: Profile | null): "free" | Tier {
+  return profile?.plan === "pro" ? (profile.tier === "mid" ? "mid" : "pro") : "free";
+}
+
+function planName(profile: Profile | null) {
+  const key = planKey(profile);
+  return key === "free" ? "Free" : PLANS[key].name;
+}
 
 // Free runs left, from /api/get-templates (see src/lib/server/tool-quota.ts).
 type Usage = { pro: boolean; signedIn: boolean; scope: "guest" | "daily" | "pro"; limit: number; used: number; remaining: number | null };
@@ -238,10 +252,10 @@ function Button({
   );
 }
 
-function Badge({ plan }: { plan: "free" | "pro" }) {
+function Badge({ plan }: { plan: "free" | Tier }) {
   return (
-    <span className={`plan-badge ${plan}`}>
-      {plan === "pro" && <Crown size={12} />} {plan.toUpperCase()}
+    <span className={`plan-badge ${plan === "free" ? "free" : "pro"}`}>
+      {plan !== "free" && <Crown size={12} />} {plan === "free" ? "FREE" : PLANS[plan].short}
     </span>
   );
 }
@@ -288,13 +302,13 @@ function PublicHeader() {
       <div className="top-rails">
         <div className="announcement-bar">
           <span>New</span>
-          <p>YouTube discovery and 3× faster runs are now included with Pro.</p>
-          <Link to="/pricing">See what’s new <ArrowRight /></Link>
+          <p>New plans: Mid Ranker and Pro Ranker, with saved sites and weekly runs.</p>
+          <Link to="/pricing">See the plans <ArrowRight /></Link>
         </div>
         <div className="urgency-bar">
-          <strong><Clock3 /> Launch offer</strong>
-          <p>Save ₹{YEARLY_SAVING} with Pro Yearly and keep unlimited runs all year.</p>
-          <Link to="/pricing">View yearly plan <ArrowRight /></Link>
+          <strong><Clock3 /> Yearly saving</strong>
+          <p>Pro Ranker Yearly is ₹{PLANS.pro.yearly.toLocaleString("en-IN")}: save ₹{(PLANS.pro.monthly * 12 - PLANS.pro.yearly).toLocaleString("en-IN")} compared with monthly.</p>
+          <Link to="/pricing">View yearly plans <ArrowRight /></Link>
         </div>
       </div>
       <div className="container nav-row">
@@ -389,9 +403,9 @@ function Footer() {
         <div>
           <strong>Compare</strong>
           <Link to="/pricing">Free plan</Link>
-          <Link to="/pricing">Pro Monthly</Link>
-          <Link to="/pricing">Pro Yearly</Link>
-          <Link to="/pricing#compare">Free vs Pro</Link>
+          <Link to="/pricing">{PLANS.mid.name}</Link>
+          <Link to="/pricing">{PLANS.pro.name}</Link>
+          <Link to="/pricing#compare">Compare plans</Link>
         </div>
         <div>
           <strong>Legal</strong>
@@ -448,8 +462,9 @@ export function MarketingShell({ children }: { children: ReactNode }) {
 }
 
 const faqItems = [
-  ["Will these backlinks improve my rankings?", "There are no ranking guarantees. Most links come from public lookup, stats, WHOIS, SEO, and archive pages and are nofollow. They can help crawlers discover a URL, but quality content and authoritative links matter more."],
+  ["Will these backlinks improve my rankings?", "There are no ranking guarantees. Most links come from public lookup, search, stats, WHOIS, SEO and archive pages and are nofollow. They can help crawlers discover a URL, but quality content and authoritative links matter more."],
   ["Is this safe to use?", "Backlink Generator loads one public lookup URL at a time and never hides activity. Use it as a discovery aid, not as a replacement for a thoughtful SEO strategy."],
+  ["How is this different from a backlink service?", "A backlink service has people place links by hand, which takes days or weeks and is priced per link. Backlink Generator is software: one click submits your URL to up to 1 lakh+ public lookup and search pages, and you watch every link load in a live log. Those links are mostly nofollow discovery mentions, so they help search engines find your site rather than replacing editorial links you earn over time."],
   ["What does the free plan include?", "The free plan includes 100 discovery backlinks per run and CSV or TXT export of every result, with no credit card. Sign in free with Google or email for one free run, ever; after that, Pro gives unlimited runs. Each row shows the destination page and the Tranco popularity rank of the linking domain, so you can judge the quality yourself. Most of these links are nofollow discovery mentions: they help search engines find your URL, and they do not guarantee a ranking change."],
   ["Can I use YouTube URLs?", "Yes, with Pro. YouTube mode accepts both watch links and youtu.be short links, validates them, and extracts the video ID before the run starts. The run then submits that video URL to the same kind of public lookup pages a website run uses, and the live log and CSV export work identically. Website runs on the free plan do not accept YouTube URLs."],
 ];
@@ -492,7 +507,7 @@ const explorerStages = [
     title: "Scale when ready",
     feature: "Pro Discovery Workflows",
     body: "Move from 100 free links to the full library, YouTube discovery, run history, and faster execution.",
-    items: ["2,500+ link library", "Unlimited Pro runs"],
+    items: [`${LIBRARY_LABEL} link library`, "Unlimited paid runs"],
     accent: "One workflow from free to Pro",
   },
 ];
@@ -569,8 +584,8 @@ function Landing() {
         <div className="hero-glow" />
         <div className="container hero-grid">
           <div className="hero-copy">
-            <h1 className="eyebrow"><Sparkles size={15} /> FREE BACKLINK GENERATOR · 100 FREE LINKS</h1>
-            <p>Submit your URL to WHOIS, site stats and SEO lookup pages so search engines find it. 100 free links with a free account.</p>
+            <h1 className="eyebrow"><Sparkles size={15} /> 1 LAKH+ BACKLINKS IN ONE CLICK · START FREE</h1>
+            <p>Backlink services place links by hand over days or weeks. Paste your URL and submit it to {LIBRARY_LABEL} public lookup and search pages in one click, so search engines can find it. 100 free links with a free account.</p>
             <form className="hero-form" onSubmit={startFromHero}>
               <div className="hero-input-grid">
                 <label>Target website URL
@@ -589,7 +604,7 @@ function Landing() {
                 {profile?.plan === "pro"
                   ? <span><Zap /> Pro: <strong>unlimited runs</strong></span>
                   : <span><Zap /> 100 free links: <strong>free account</strong></span>}
-                <span><CheckCircle2 /> {profile?.plan === "pro" ? "2,500+ link sources" : "No credit card · Pro for unlimited"}</span>
+                <span><CheckCircle2 /> {profile?.plan === "pro" ? `${planName(profile)} plan` : "No credit card · paid plans for more"}</span>
               </div>
             </form>
             <p className="hero-disclaimer"><ShieldCheck /> Links are public indexing and lookup-page mentions designed to support search-engine discovery. Rankings are never guaranteed.</p>
@@ -736,7 +751,7 @@ function Landing() {
           <div className="impact-grid">
             <article><strong>100</strong><span>free links per run</span><p>Free account, no credit card.</p></article>
             <article><strong>3×</strong><span>faster Pro speed</span><p>Move from 1.5s to 0.8s pacing.</p></article>
-            <article><strong>2,500+</strong><span>Pro link library</span><p>Website and YouTube discovery.</p></article>
+            <article><strong>{LIBRARY_LABEL}</strong><span>link library</span><p>Website and YouTube discovery.</p></article>
             <article><strong>100%</strong><span>visible workflow</span><p>Pause, resume, or stop instantly.</p></article>
           </div>
         </div>
@@ -748,7 +763,7 @@ function Landing() {
           <div className="use-case-list">
             {[
               ["01", "Launch a new website", "Create initial public lookup mentions and give crawlers more paths to discover a new domain.", "100 free links"],
-              ["02", "Refresh after a redesign", "Run your updated URL through public stats, archive, WHOIS, and SEO lookup destinations.", "Full visibility"],
+              ["02", "Refresh after a redesign", "Run your updated URL through public stats, archive, WHOIS, search and SEO lookup destinations.", "Full visibility"],
               ["03", "Support content launches", "Use keyword-aware template patterns to organize a repeatable discovery workflow.", "Reusable settings"],
               ["04", "Promote a YouTube video", "Give Pro videos their own validated discovery run using watch or youtu.be links.", "Pro YouTube mode"],
               ["05", "Document every run", "Search completed results and export a clean CSV or TXT report for your records.", "Instant exports"],
@@ -759,7 +774,7 @@ function Landing() {
 
       <section className="section tinted">
         <div className="container split-heading">
-          <div><span className="eyebrow">SIMPLE PRICING</span><h2>Start free. Go further with Pro.</h2></div>
+          <div><span className="eyebrow">SIMPLE PRICING</span><h2>Start free. Grow with Mid or Pro Ranker.</h2></div>
           <Link className="text-link" to="/pricing">Compare all features <ArrowRight size={16} /></Link>
         </div>
         <div className="container pricing-preview">
@@ -768,10 +783,15 @@ function Landing() {
             <ul><li><Check /> 100 links per run</li><li><Check /> 1 free run (free account)</li><li><Check /> Website URLs</li><li><Check /> CSV export</li></ul>
             <Link className="button button-secondary full" to="/generator">Start free</Link>
           </article>
+          <article className="price-card">
+            <Badge plan="mid" /><h3>{PLANS.mid.name}</h3><div className="price">₹{PLANS.mid.monthly} <small>/ 30 days</small></div>
+            <ul><li><Check /> Up to {MID_LINKS_LABEL} links per run</li><li><Check /> Unlimited runs</li><li><Check /> YouTube mode</li><li><Check /> Saved sites + weekly runs</li></ul>
+            <Link className="button button-secondary full" to="/pricing">Choose {PLANS.mid.name}</Link>
+          </article>
           <article className="price-card featured">
-            <span className="popular">MOST POPULAR</span><Badge plan="pro" /><h3>Pro</h3><div className="price">{PRICE_MONTHLY_REGULAR && <s className="was-price">₹{PRICE_MONTHLY_REGULAR}</s>}₹{PRICE_MONTHLY} <small>/ month</small></div>
-            <ul><li><Check /> Full 2,500+ link library</li><li><Check /> Unlimited runs</li><li><Check /> YouTube mode</li><li><Check /> History and priority speed</li></ul>
-            <Link className="button button-gold full" to="/pricing">Unlock Pro <Crown size={16} /></Link>
+            <span className="popular">MOST POPULAR</span><Badge plan="pro" /><h3>{PLANS.pro.name}</h3><div className="price">₹{PLANS.pro.monthly} <small>/ 30 days</small></div>
+            <ul><li><Check /> Full {LIBRARY_LABEL} link library</li><li><Check /> Unlimited runs</li><li><Check /> YouTube mode</li><li><Check /> Saved sites, weekly runs + reports</li></ul>
+            <Link className="button button-gold full" to="/pricing">Choose {PLANS.pro.name} <Crown size={16} /></Link>
           </article>
         </div>
       </section>
@@ -941,7 +961,7 @@ function CompanyPage() {
           </div>
         </div>
       </section>
-      <section className="company-stats"><div className="container"><article><strong>100</strong><span>free links per run</span></article><article><strong>1</strong><span>free run with a free account</span></article><article><strong>2,500+</strong><span>Pro template capacity</span></article><article><strong>7 days</strong><span>refund policy</span></article></div></section>
+      <section className="company-stats"><div className="container"><article><strong>100</strong><span>free links per run</span></article><article><strong>1</strong><span>free run with a free account</span></article><article><strong>{LIBRARY_LABEL}</strong><span>link sources</span></article><article><strong>7 days</strong><span>refund policy</span></article></div></section>
       <MarketingCta />
     </div>
   );
@@ -960,7 +980,7 @@ function FaqPage() {
           <aside><strong>Browse topics</strong><a href="#product">Product</a><a href="#plans">Plans & billing</a><a href="#seo">SEO expectations</a><a href="#privacy">Privacy & control</a></aside>
           <div>
             <section id="product"><span className="eyebrow">PRODUCT</span>{[faqItems[2], faqItems[3], ["Does Backlink Generator run in the background?", "No. A run starts only after you click, and the destination currently being processed stays visible on screen the whole time. Pause, resume and stop respond immediately, so you can halt a run at any point. Nothing is queued, hidden or continued after you close the tab — what you see in the live log is the entire activity."], ["What can I export?", "Every completed run can be copied to the clipboard or downloaded as a CSV or TXT file. The export lists each destination URL, its status, and the Tranco popularity rank of the linking domain, which makes it usable as a client-ready report. Exports are available on the free plan as well as Pro, with no watermark or row limit."]].map(([q, a], index) => <Faq key={q} q={q} a={a} initiallyOpen={index === 0} />)}</section>
-            <section id="plans"><span className="eyebrow">PLANS & BILLING</span>{[["What is included for free?", "Free users get 100 website links per run and CSV or TXT exports, with no card details. A free account gets one free run, ever; after that, Pro gives unlimited runs. The live activity log, run controls and Tranco ranks are included too — the free plan is the full workflow, just capped in volume and source count."], ["What does Pro unlock?", "Pro unlocks the full active template library of 2,500+ backlink sources, YouTube mode for video URLs, unlimited runs per day, faster run speed, and saved run history across sessions. It is a one-time pass with no auto-renewal: when it expires the account simply returns to the free plan, and nothing is charged again unless you buy another pass."], ["What is the refund policy?", "A first-time Pro purchase can be refunded in full if you request it within seven days of payment. Email support with the address used at checkout and the refund is processed back to the original payment method. The policy covers the first payment only, so renewals and repeat passes are not refundable."]].map(([q, a]) => <Faq key={q} q={q} a={a} />)}</section>
+            <section id="plans"><span className="eyebrow">PLANS & BILLING</span>{[["What is included for free?", "Free users get 100 website links per run and CSV or TXT exports, with no card details. A free account gets one free run, ever; after that, Pro gives unlimited runs. The live activity log, run controls and Tranco ranks are included too — the free plan is the full workflow, just capped in volume and source count."], ["What do the paid plans unlock?", "Mid Ranker gives up to 50,000 links per run and Pro Ranker the full library of 1 lakh+ backlink sources. Both add YouTube mode for video URLs, unlimited runs per day, saved sites with weekly runs, faster run speed, and saved run history across sessions. It is a one-time pass with no auto-renewal: when it expires the account simply returns to the free plan, and nothing is charged again unless you buy another pass."], ["What is the refund policy?", "A first-time Pro purchase can be refunded in full if you request it within seven days of payment. Email support with the address used at checkout and the refund is processed back to the original payment method. The policy covers the first payment only, so renewals and repeat passes are not refundable."]].map(([q, a]) => <Faq key={q} q={q} a={a} />)}</section>
             <section id="seo"><span className="eyebrow">SEO EXPECTATIONS</span>{[faqItems[0], faqItems[1]].map(([q, a]) => <Faq key={q} q={q} a={a} />)}</section>
             <section id="privacy"><span className="eyebrow">PRIVACY & CONTROL</span>{[["Are raw templates exposed?", "No. Backlink templates never reach the browser in raw form — the server fills each one with your target URL and returns only the finished links your current plan is allowed to use. That keeps the source library protected while still letting you see and export every destination the run actually visits."], ["What is stored for guest users?", "Guests can use the link and authority checkers and preview the website audit. To enforce limits, including the audit preview cap, we store an anonymous random device ID in a cookie (lp_did) and a one-way hash of your IP address; tool settings stay in your own browser. Neither identifies you as a person; they are used only to enforce limits and for aggregate stats. Run history is saved server-side only for signed-in accounts, where it is protected by row-level security so one account cannot read another account’s runs."]].map(([q, a]) => <Faq key={q} q={q} a={a} />)}</section>
           </div>
@@ -1013,7 +1033,7 @@ const legalCopy = {
     title: "Privacy, explained clearly.",
     intro: "This policy describes the information Backlink Generator processes and the controls available to you.",
     sections: [
-      ["Information we process", "For signed-in accounts, Backlink Generator processes an email address, plan status, run limits, and completed run records. Tool settings stay in your browser. To enforce free limits and the audit preview cap, we store an anonymous random device ID in a cookie (lp_did) and a one-way hash of the IP address; neither identifies a person, and they are used only for those limits and aggregate stats. The free run is limited to one per account and device, and accounts made with temporary email addresses can't get it."],
+      ["Information we process", "For signed-in accounts, Backlink Generator processes an email address, plan status, run limits, and completed run records. Tool settings stay in your browser. To enforce free limits and the audit preview cap, we store an anonymous random device ID in a cookie (lp_did) and a one-way hash of the IP address; neither identifies a person, and they are used only for those limits and aggregate stats. The free run is limited to one per account and device, and accounts made with temporary email addresses can't get it. For signed-in accounts we also keep a short description of the device you were last active on (browser, operating system and device type, such as \"Chrome · Windows · Desktop\") so our support team can help with account issues; we do not store your full browser details or IP address with your account."],
       ["How information is used", "Information is used to authenticate accounts, enforce plan limits, deliver allowed templates, provide run history, and administer subscriptions."],
       ["Service providers", "Supabase provides authentication and database infrastructure. Razorpay processes Pro payments. Backlink Generator does not store complete payment-card details."],
       ["Your choices", "You can sign out, clear guest settings and the device cookie through browser controls, export run results, or request account deletion through the account page or support."],
@@ -1349,9 +1369,9 @@ function loadRazorpayScript() {
 
 // Opens Razorpay checkout as a popup on this page. Resolves "paid" after the server
 // has verified the payment, or "dismissed" if the buyer closed the popup.
-async function payWithRazorpay(period: "monthly" | "yearly"): Promise<"paid" | "dismissed"> {
+async function payWithRazorpay(tier: Tier, period: "monthly" | "yearly"): Promise<"paid" | "dismissed"> {
   const [order] = await Promise.all([
-    api<{ orderId: string; keyId: string; amount: number; currency: string; description: string; email: string }>("/create-checkout", { method: "POST", body: JSON.stringify({ period }) }),
+    api<{ orderId: string; keyId: string; amount: number; currency: string; description: string; email: string }>("/create-checkout", { method: "POST", body: JSON.stringify({ tier, period }) }),
     loadRazorpayScript(),
   ]);
   return new Promise((resolve, reject) => {
@@ -1381,12 +1401,20 @@ async function payWithRazorpay(period: "monthly" | "yearly"): Promise<"paid" | "
 const UpgradeContext = createContext<() => void>(() => undefined);
 const useUpgrade = () => useContext(UpgradeContext);
 
+const TIER_PERKS: Record<Tier, string[]> = {
+  mid: [`Up to ${MID_LINKS_LABEL} links per run (free gets ${FREE_LINKS})`, "Unlimited runs, 3× faster", "YouTube backlink mode", "Saved sites with weekly runs"],
+  pro: [`Every link: the full ${LIBRARY_LABEL} library`, "Unlimited runs, 3× faster", "YouTube backlink mode", "Saved sites, weekly runs + progress emails"],
+};
+
 export function UpgradeModal({ onClose, title, copy }: { onClose: () => void; title?: string; copy?: string }) {
   const { session, profile } = useAuth();
   const navigate = useNavigate();
+  const current = planKey(profile);
+  // Pro Ranker members only extend Pro Ranker; everyone else starts on the bigger plan.
+  const [tier, setTier] = useState<Tier>(current === "mid" ? "mid" : "pro");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
-  const isPro = profile?.plan === "pro";
+  const isPaid = current !== "free";
 
   const checkout = async (period: "monthly" | "yearly") => {
     if (!session) {
@@ -1396,7 +1424,7 @@ export function UpgradeModal({ onClose, title, copy }: { onClose: () => void; ti
     }
     setBusy(period); setError("");
     try {
-      if ((await payWithRazorpay(period)) === "paid") {
+      if ((await payWithRazorpay(tier, period)) === "paid") {
         window.location.assign("/account?payment=success");
         return;
       }
@@ -1412,39 +1440,40 @@ export function UpgradeModal({ onClose, title, copy }: { onClose: () => void; ti
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  const discount = PRICE_MONTHLY_REGULAR ? Math.round((1 - PRICE_MONTHLY / PRICE_MONTHLY_REGULAR) * 100) : 0;
+  const plan = PLANS[tier];
+  const saving = plan.monthly * 12 - plan.yearly;
   const options = [
-    { period: "monthly" as const, name: "Pro Monthly", price: PRICE_MONTHLY, was: PRICE_MONTHLY_REGULAR, suffix: "/ 30 days", note: "One-time payment, no auto-renewal", badge: discount ? `−${discount}%` : "" },
-    { period: "yearly" as const, name: "Pro Yearly", price: PRICE_YEARLY, was: null, suffix: "/ 365 days", note: `≈ ₹${Math.round(PRICE_YEARLY / 12)}/month · save ₹${YEARLY_SAVING}`, badge: "", best: true },
+    { period: "monthly" as const, name: `${plan.name} Monthly`, price: plan.monthly, suffix: "/ 30 days", note: "One-time payment, no auto-renewal" },
+    { period: "yearly" as const, name: `${plan.name} Yearly`, price: plan.yearly, suffix: "/ 365 days", note: `≈ ₹${Math.round(plan.yearly / 12)}/month · save ₹${saving.toLocaleString("en-IN")}`, best: true },
   ];
-  const perks = ["2,500+ link sources (free gets 100)", "Unlimited runs, 3× faster", "YouTube backlink mode", "Unlimited SEO audits + PDF reports"];
+  const tiers: Tier[] = current === "pro" ? ["pro"] : ["mid", "pro"];
 
   return (
     <div className="modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
       <section className="completion-modal upgrade-modal" role="dialog" aria-modal="true" aria-labelledby="upgrade-title">
         <Button variant="ghost" className="modal-close" onClick={onClose} aria-label="Close"><X /></Button>
         <div className="upgrade-hero">
-          <div className="upgrade-hero-top">
-            <span className="completion-icon"><Crown /></span>
-            {discount > 0 && !isPro && <span className="upgrade-ribbon"><Sparkles /> LAUNCH OFFER · SAVE {discount}%</span>}
-          </div>
-          <h2 id="upgrade-title">{title ?? (isPro ? "Extend your Pro access" : "Upgrade to Pro")}</h2>
-          <p>{copy ?? "2,500+ link sources, YouTube mode, unlimited runs, unlimited website audits with PDF reports, and run history."}{isPro && profile?.pro_until ? ` Your Pro runs until ${new Date(profile.pro_until).toLocaleDateString()}; new time is added on top.` : ""}</p>
+          <div className="upgrade-hero-top"><span className="completion-icon"><Crown /></span></div>
+          <h2 id="upgrade-title">{title ?? (isPaid ? `Extend or upgrade your ${planName(profile)} plan` : "Choose your plan")}</h2>
+          <p>{copy ?? "More links per run, YouTube mode, unlimited runs, saved sites with weekly runs, and unlimited website audits with PDF reports."}{isPaid && profile?.pro_until ? ` Your plan runs until ${new Date(profile.pro_until).toLocaleDateString()}; new time is added on top.` : ""}</p>
         </div>
-        <ul className="upgrade-perks">{perks.map(perk => <li key={perk}><Check /> {perk}</li>)}</ul>
+        {tiers.length > 1 && (
+          <div className="segmented upgrade-tiers" role="group" aria-label="Plan">
+            {tiers.map(key => <button key={key} type="button" className={tier === key ? "active" : ""} onClick={() => setTier(key)}>{PLANS[key].name}<small>{PLANS[key].links ? `${PLANS[key].links!.toLocaleString("en-IN")} links` : `${LIBRARY_LABEL} links`}</small></button>)}
+          </div>
+        )}
+        <ul className="upgrade-perks">{TIER_PERKS[tier].map(perk => <li key={perk}><Check /> {perk}</li>)}</ul>
         <div className="upgrade-options">
           {options.map(option => (
             <button key={option.period} type="button" className={option.best ? "upgrade-option best" : "upgrade-option"} onClick={() => checkout(option.period)} disabled={!!busy}>
               {option.best && <em>BEST VALUE</em>}
-              {option.badge && <i className="upgrade-off">{option.badge}</i>}
               <strong>{option.name}</strong>
-              <span className="upgrade-price">{option.was && <s className="was-price">₹{option.was}</s>}₹{option.price.toLocaleString("en-IN")} <small>{option.suffix}</small></span>
+              <span className="upgrade-price">₹{option.price.toLocaleString("en-IN")} <small>{option.suffix}</small></span>
               <small>{option.note}</small>
               <span className="upgrade-cta">{busy === option.period ? <><LoaderCircle className="spin" /> Opening…</> : <>Get {option.period === "yearly" ? "1 year" : "30 days"} <ArrowRight /></>}</span>
             </button>
           ))}
         </div>
-        {discount > 0 && !isPro && <p className="upgrade-urgency"><Clock3 /> Launch price · returns to ₹{PRICE_MONTHLY_REGULAR} after the offer</p>}
         {error && <div className="form-message">{error}</div>}
         <div className="upgrade-trust"><span><ShieldCheck /> Secure Razorpay checkout</span><span><CheckCircle2 /> One-time payment</span><span><Clock3 /> 7-day refund</span></div>
       </section>
@@ -1459,6 +1488,7 @@ function AppShell({ children }: { children: ReactNode }) {
   const location = useLocation();
   useEffect(() => setOpen(false), [location.pathname]);
   const openUpgrade = () => { setOpen(false); setUpgradeOpen(true); };
+  const upgradeLabel = planKey(profile) === "pro" ? "Extend plan" : planKey(profile) === "mid" ? "Upgrade plan" : "See plans";
   // A guest who picked a plan was sent to sign up first; reopen the plans once they're in.
   useEffect(() => {
     if (!profile || profile.plan === "pro") return;
@@ -1476,20 +1506,23 @@ function AppShell({ children }: { children: ReactNode }) {
         <div className="sidebar-head"><Logo /><Button variant="ghost" className="sidebar-close" onClick={() => setOpen(false)}><X /></Button></div>
         <nav>
           <NavLink to="/generator"><LayoutDashboard /> Generator</NavLink>
-          <NavLink to="/history"><HistoryIcon /> History {profile?.plan !== "pro" && <LockKeyhole size={14} />}</NavLink>
-          <a href="#upgrade" onClick={event => { event.preventDefault(); openUpgrade(); }}><Crown /> {profile?.plan === "pro" ? "Extend Pro" : "Upgrade to Pro"}</a>
-          <NavLink to="/account"><UserRound /> Account</NavLink>        </nav>
-        <div className="sidebar-upgrade">
-          <span><Sparkles size={17} /></span><strong>Unlock every link</strong><p>2,500+ links, YouTube mode and unlimited runs.</p>
-          <Button type="button" variant="gold" className="full" onClick={openUpgrade}>{profile?.plan === "pro" ? "Extend Pro" : "Upgrade to Pro"}</Button>
-        </div>
-        <div className="sidebar-profile"><span>{profile?.email?.[0]?.toUpperCase()}</span><div><strong>{profile?.email}</strong><Badge plan={profile?.plan ?? "free"} /></div></div>
+          <NavLink to="/sites"><Globe /> My sites</NavLink>
+          <NavLink to="/analytics"><BarChart3 /> Analytics</NavLink>
+          <NavLink to="/history"><HistoryIcon /> History</NavLink>
+          <a href="#upgrade" onClick={event => { event.preventDefault(); openUpgrade(); }}><Crown /> {upgradeLabel}</a>
+          <NavLink to="/account"><UserRound /> Account</NavLink>
+        </nav>
+        {planKey(profile) !== "pro" && <div className="sidebar-upgrade">
+          <span><Sparkles size={17} /></span><strong>{planKey(profile) === "mid" ? "Unlock every link" : "Get more links"}</strong><p>{planKey(profile) === "mid" ? `Pro Ranker runs the full ${LIBRARY_LABEL} library.` : `Up to ${LIBRARY_LABEL} links, YouTube mode and weekly runs.`}</p>
+          <Button type="button" variant="gold" className="full" onClick={openUpgrade}>{upgradeLabel}</Button>
+        </div>}
+        <div className="sidebar-profile"><span>{profile?.email?.[0]?.toUpperCase()}</span><div><strong>{profile?.email}</strong><Badge plan={planKey(profile)} /></div></div>
       </aside>
       <div className="app-main">
         <header className="app-header">
           <Button variant="ghost" className="menu-button app-menu" onClick={() => setOpen(true)}><Menu /></Button>
           <div><strong>{pageTitle(location.pathname)}</strong><span>Turn public lookup pages into discovery signals</span></div>
-          <div><ThemeButton />{profile?.plan !== "pro" && <Button type="button" variant="gold" className="header-upgrade" onClick={openUpgrade}><Crown size={15} /> Upgrade</Button>}<Badge plan={profile?.plan ?? "free"} /></div>
+          <div><ThemeButton />{profile?.plan !== "pro" && <Button type="button" variant="gold" className="header-upgrade" onClick={openUpgrade}><Crown size={15} /> Upgrade</Button>}<Badge plan={planKey(profile)} /></div>
         </header>
         <main className="app-content">{children}</main>
       </div>
@@ -1502,6 +1535,8 @@ function AppShell({ children }: { children: ReactNode }) {
 
 function pageTitle(path: string) {
   if (path.includes("history")) return "Run history";
+  if (path.includes("sites")) return "My sites";
+  if (path.includes("analytics")) return "Analytics";
   if (path.includes("pricing")) return "Plans & pricing";
   if (path.includes("account")) return "Account";
   if (path.includes("admin")) return "Admin";
@@ -1528,6 +1563,16 @@ function Generator() {
   const [gate, setGate] = useState(false);
   const [signIn, setSignIn] = useState(false);
   const [available, setAvailable] = useState(0);
+  // Paid plans pick how many links a run uses (0 = the plan maximum).
+  const [runSize, setRunSize] = useState(5000);
+  // Paid runs load several links at once in background frames; tab mode stays one at a time.
+  const parallel = pro && mode === "iframe" ? 5 : 1;
+  // The saved run behind this session. offset = links it had already sent
+  // before this session (non-zero when resuming); results hold only this session's.
+  const [runId, setRunId] = useState<string | null>(null);
+  const [offset, setOffset] = useState(0);
+  const [unfinished, setUnfinished] = useState<RunSummary[]>([]);
+  const savedDone = useRef(0);
   const openUpgrade = useUpgrade();
   const timer = useRef<number | null>(null);
   const started = useRef(0);
@@ -1549,13 +1594,18 @@ function Generator() {
       } else if (saved.url) setUrl(saved.url);
       if (saved.mode) setMode(saved.mode);
       if (saved.speed) setSpeed(saved.speed);
+      if (typeof saved.runSize === "number") setRunSize(saved.runSize);
       if (typeof saved.shuffle === "boolean") setShuffle(saved.shuffle);
     } catch { /* Ignore inaccessible or malformed local storage. */ }
   }, []);
 
   useEffect(() => {
-    try { localStorage.setItem("linkpulse-settings", JSON.stringify({ url, mode, speed, shuffle })); } catch { /* Storage can be blocked. */ }
-  }, [url, mode, speed, shuffle]);
+    try { localStorage.setItem("linkpulse-settings", JSON.stringify({ url, mode, speed, shuffle, runSize })); } catch { /* Storage can be blocked. */ }
+  }, [url, mode, speed, shuffle, runSize]);
+
+  // Unfinished runs that can be resumed, shown above the form.
+  const loadUnfinished = () => { if (session) api<{ runs: RunSummary[] }>("/runs?unfinished=1").then(data => setUnfinished(data.runs)).catch(() => undefined); };
+  useEffect(() => { if (status === "idle" || status === "finished") loadUnfinished(); }, [session?.access_token, status]);
 
   // Runs left, counted on the server per account, device and IP.
   useEffect(() => {
@@ -1581,28 +1631,68 @@ function Generator() {
     } catch { return "Enter a complete URL beginning with http:// or https://."; }
   };
 
+  // Saves how far the run has got, so it can be resumed later. keepalive lets
+  // the save finish while the tab is closing.
+  const saveProgress = (state: "running" | "paused" | "stopped", done: number, keepalive = false) => {
+    if (!runId) return;
+    savedDone.current = done;
+    api(`/runs/${runId}`, { method: "PATCH", body: JSON.stringify({ done, status: state }), keepalive }).catch(() => undefined);
+  };
+
+  const startRun = (data: { links: string[]; ranks?: (number | null)[]; available: number; runId?: string | null; offset?: number }) => {
+    setLinks(data.links);
+    setRanks(data.ranks ?? []);
+    setAvailable(data.available);
+    setRunId(data.runId ?? null);
+    setOffset(data.offset ?? 0);
+    savedDone.current = data.offset ?? 0;
+    setResults([]);
+    started.current = Date.now();
+    setElapsed(0);
+    setStatus("running");
+  };
+
+  const resumeRun = async (id: string) => {
+    setError("");
+    try {
+      const data = await api<{ links: string[]; ranks: (number | null)[]; available: number; runId: string; offset: number; targetUrl: string; type: "website" | "youtube" }>("/get-templates", { method: "POST", body: JSON.stringify({ resumeRunId: id }) });
+      setUrl(data.targetUrl);
+      setType(data.type);
+      setUnfinished(list => list.filter(run => run.id !== id));
+      startRun(data);
+    } catch (cause) {
+      if ((cause as { status?: number }).status === 402) return openUpgrade();
+      setError(cause instanceof Error ? cause.message : "Could not resume this run.");
+      loadUnfinished();
+    }
+  };
+
+  // "Resume" pressed on the History page.
+  useEffect(() => {
+    if (authLoading || !session) return;
+    try {
+      const id = localStorage.getItem("linkpulse-resume-run");
+      if (id) { localStorage.removeItem("linkpulse-resume-run"); resumeRun(id); }
+    } catch { /* Storage can be blocked. */ }
+  }, [authLoading, session?.access_token]);
+
   const generate = async () => {
     const validation = validate();
     if (validation) return setError(validation);
-    if (type === "youtube" && !pro) return setError("YouTube mode is available on Pro.");
+    if (type === "youtube" && !pro) return setError("YouTube mode is available on Mid Ranker and Pro Ranker.");
     if (!session) return askToSignIn();
     if (!pro && usage?.remaining === 0) return blockedByLimit();
     setError("");
     setResults([]);
     try {
-      const data = await api<{ links: string[]; ranks?: (number | null)[]; available: number; usage?: Usage }>("/get-templates", {
+      const data = await api<{ links: string[]; ranks?: (number | null)[]; available: number; usage?: Usage; runId?: string | null }>("/get-templates", {
         method: "POST",
-        body: JSON.stringify({ targetUrl: url, type, shuffle, keyword, siteCategory: category }),
+        body: JSON.stringify({ targetUrl: url, type, shuffle, keyword, siteCategory: category, limit: pro ? runSize : undefined }),
       });
       if (!data.links.length) throw new Error("No active templates are available.");
-      setLinks(data.links);
-      setRanks(data.ranks ?? []);
-      setAvailable(data.available);
       if (data.usage) setUsage(data.usage);
       if (session) refresh();
-      started.current = Date.now();
-      setElapsed(0);
-      setStatus("running");
+      startRun(data);
     } catch (cause) {
       if ((cause as { status?: number }).status === 401) return askToSignIn();
       if ((cause as { status?: number }).status === 402) {
@@ -1625,46 +1715,87 @@ function Generator() {
     if (status !== "running" || results.length >= links.length) return;
     const delay = speed === "slow" ? 3000 : speed === "fast" ? 800 : 1500;
     timer.current = window.setTimeout(() => {
-      const next = links[results.length];
-      if (mode === "tab") popup.current = window.open(next, "linkpulse-reusable-tab");
-      const domain = new URL(next).hostname.replace("www.", "");
-      setResults(current => [...current, { id: current.length + 1, url: next, domain, rank: ranks[current.length] ?? null, status: "sent", time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }) }]);
+      const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      if (mode === "tab") popup.current = window.open(links[results.length], "linkpulse-reusable-tab");
+      setResults(current => {
+        const batch = links.slice(current.length, current.length + parallel).map((next, i) => ({ id: offset + current.length + i + 1, url: next, domain: new URL(next).hostname.replace("www.", ""), rank: ranks[current.length + i] ?? null, status: "sent" as const, time }));
+        return [...current, ...batch];
+      });
       setElapsed(Math.floor((Date.now() - started.current) / 1000));
     }, delay);
     return () => { if (timer.current) window.clearTimeout(timer.current); };
-  }, [status, results, links, ranks, speed, mode]);
+  }, [status, results, links, ranks, speed, mode, parallel, offset]);
+
+  // Save progress every 25 links.
+  useEffect(() => {
+    if (status === "running" && offset + results.length - savedDone.current >= 25) saveProgress("running", offset + results.length);
+  }, [results.length, status]);
+
+  // Closing or leaving the tab pauses the run where it is.
+  const live = useRef({ runId, done: 0, status });
+  live.current = { runId, done: offset + results.length, status };
+  useEffect(() => {
+    const onHide = () => {
+      const { runId: id, done, status: state } = live.current;
+      if (id && (state === "running" || state === "paused")) api(`/runs/${id}`, { method: "PATCH", body: JSON.stringify({ done, status: "paused" }), keepalive: true }).catch(() => undefined);
+    };
+    window.addEventListener("pagehide", onHide);
+    return () => { window.removeEventListener("pagehide", onHide); onHide(); };
+  }, []);
 
   useEffect(() => {
     if (status === "running" && links.length && results.length === links.length) {
       setStatus("finished");
-      if (session) {
-        api("/runs", { method: "POST", body: JSON.stringify({ targetUrl: url, linksTotal: links.length, linksSuccess: results.filter(r => r.status === "sent").length }) }).then(refresh).catch(() => undefined);
+      if (session && runId) {
+        api(`/runs/${runId}`, { method: "PATCH", body: JSON.stringify({ done: offset + links.length, status: "running" }) }).then(refresh).catch(() => undefined);
+      } else if (session) {
+        api("/runs", { method: "POST", body: JSON.stringify({ targetUrl: url, type, linksTotal: links.length, linksSuccess: results.filter(r => r.status === "sent").length }) }).then(refresh).catch(() => undefined);
       }
     }
   }, [results.length, links.length, status, session]);
 
+  const pause = () => { setStatus("paused"); saveProgress("paused", offset + results.length); };
   const stop = () => {
+    if (results.length < links.length) saveProgress("stopped", offset + results.length);
     setStatus("finished");
     if (popup.current && !popup.current.closed) popup.current.close();
   };
 
-  const progress = links.length ? Math.round((results.length / links.length) * 100) : 0;
-  const currentUrl = links[results.length] || results.at(-1)?.url;
-  const remaining = Math.max(links.length - results.length, 0);
-  const perItem = speed === "slow" ? 3 : speed === "fast" ? .8 : 1.5;
+  // Totals for the whole run, including links sent before a resume.
+  const done = offset + results.length;
+  const total = offset + links.length;
+  const progress = total ? Math.round((done / total) * 100) : 0;
+  const remaining = Math.max(total - done, 0);
+  const perItem = (speed === "slow" ? 3 : speed === "fast" ? .8 : 1.5) / parallel;
+  // The links loading right now: one in the free plan, a batch of PARALLEL on paid plans.
+  const loadingNow = mode === "iframe" ? (results.length < links.length ? links.slice(results.length, results.length + parallel) : results.slice(-parallel).map(r => r.url)) : [];
+  const maxRun = planKey(profile) === "mid" ? PLANS.mid.links! : null;
+  const runSizes = [1000, 5000, 25000, 50000, 0].filter(size => size === 0 ? !maxRun : size <= (maxRun ?? Infinity));
   const runsLeft = usage?.remaining ?? 1;
 
   return (
     <div className="dashboard-stack">
       <div className="dashboard-intro">
-        <div><h1>Generate discovery backlinks</h1><p>{pro ? "Unlimited runs across the full library of 2,500+ link sources." : session ? "Your first run of 100 links is free. After that, Pro gives unlimited runs and 2,500+ links." : "Sign in free to get your first 100 backlinks. After that, Pro gives unlimited runs and 2,500+ links."}</p></div>
+        <div><h1>Generate discovery backlinks</h1><p>{pro ? (planKey(profile) === "mid" ? `Unlimited runs with up to ${MID_LINKS_LABEL} links each. Every site you run is saved under My sites.` : `Unlimited runs across the full ${LIBRARY_LABEL} link library. Every site you run is saved under My sites.`) : session ? `Your first run of ${FREE_LINKS} links is free. After that, Mid Ranker and Pro Ranker give unlimited runs with far more links.` : `Sign in free to get your first ${FREE_LINKS} backlinks. After that, Mid Ranker and Pro Ranker give unlimited runs with far more links.`}</p></div>
         {!pro && <div className="runs-left"><span><Zap size={17} /></span><div><strong>{runsLeft ? "1 free run" : "Free run used"}</strong><small>{!runsLeft ? <button type="button" className="link-button" onClick={() => setGate(true)}>See Pro plans</button> : session ? "Ready to use" : <button type="button" className="link-button" onClick={askToSignIn}>Sign in to start</button>}</small></div></div>}
       </div>
+
+      {status !== "running" && status !== "paused" && unfinished.length > 0 && (
+        <section className="panel resume-panel">
+          <div className="resume-head"><HistoryIcon /><strong>Unfinished runs</strong><small>Pick up where you left off. Links already sent are not repeated.</small></div>
+          {unfinished.slice(0, 3).map(run => (
+            <div className="resume-row" key={run.id}>
+              <div><strong>{run.target_url}</strong><small>{run.links_success.toLocaleString()} added · {run.left.toLocaleString()} left · {new Date(run.updated_at).toLocaleString()}</small><i className="progress-track"><span style={{ width: `${Math.round((run.links_success / Math.max(1, run.links_total)) * 100)}%` }} /></i></div>
+              <Button variant="secondary" onClick={() => resumeRun(run.id)}><Play /> Resume</Button>
+            </div>
+          ))}
+        </section>
+      )}
 
       <section className="panel generator-panel">
         <div className="tabs">
           <button className={type === "website" ? "active" : ""} onClick={() => setType("website")}><Globe2 /> Website</button>
-          <button className={type === "youtube" ? "active" : ""} onClick={() => pro ? setType("youtube") : setError("Upgrade to Pro to unlock YouTube mode.")}><Youtube /> YouTube video {!pro && <span><LockKeyhole size={12} /> PRO</span>}</button>
+          <button className={type === "youtube" ? "active" : ""} onClick={() => pro ? setType("youtube") : setError("Upgrade to Mid Ranker or Pro Ranker to unlock YouTube mode.")}><Youtube /> YouTube video {!pro && <span><LockKeyhole size={12} /> PRO</span>}</button>
         </div>
         <div className="url-row">
           <div className="url-field"><Globe2 /><input value={url} onChange={e => setUrl(e.target.value)} placeholder={type === "youtube" ? "https://youtube.com/watch?v=..." : "https://yourwebsite.com"} aria-label="Target URL" /></div>
@@ -1673,31 +1804,33 @@ function Generator() {
         {error && <div className="inline-error"><CircleHelp /> {error}</div>}
         <div className="options-grid">
           <fieldset><legend>Loading mode</legend><label className={mode === "iframe" ? "option active" : "option"}><input type="radio" checked={mode === "iframe"} onChange={() => setMode("iframe")} /><span><LayoutDashboard /></span><div><strong>In this page</strong><small>Loads in the background</small></div></label><label className={mode === "tab" ? "option active" : "option"}><input type="radio" checked={mode === "tab"} onChange={() => setMode("tab")} /><span><ExternalLink /></span><div><strong>Reusable tab</strong><small>One named browser tab</small></div></label></fieldset>
-          <fieldset><legend>Speed</legend><div className="segmented">{[["slow", "Slow", "3s"], ["normal", "Normal", "1.5s"], ["fast", "Fast", "0.8s"]].map(([value, label, sub]) => <button key={value} className={speed === value ? "active" : ""} onClick={() => value === "fast" && !pro ? setError("Fast speed is a Pro feature.") : setSpeed(value)}>{label}<small>{sub} {value === "fast" && !pro && <LockKeyhole size={10} />}</small></button>)}</div></fieldset>
+          <fieldset><legend>Speed</legend><div className="segmented">{[["slow", "Slow", "3s"], ["normal", "Normal", "1.5s"], ["fast", "Fast", "0.8s"]].map(([value, label, sub]) => <button key={value} className={speed === value ? "active" : ""} onClick={() => value === "fast" && !pro ? setError("Fast speed comes with Mid Ranker and Pro Ranker.") : setSpeed(value)}>{label}<small>{sub} {value === "fast" && !pro && <LockKeyhole size={10} />}</small></button>)}</div></fieldset>
+          {pro && <fieldset><legend>Run size</legend><select className="run-size" value={runSize} onChange={e => setRunSize(Number(e.target.value))} aria-label="Links per run">{runSizes.map(size => <option key={size} value={size}>{size ? `${size.toLocaleString("en-IN")} links` : `All links (${LIBRARY_LABEL})`}</option>)}</select></fieldset>}
           <fieldset><legend>Order</legend><label className="toggle-row"><span><Shuffle /> Shuffle links<small>Vary the order each run</small></span><input type="checkbox" checked={shuffle} onChange={e => setShuffle(e.target.checked)} /><i /></label></fieldset>
         </div>
       </section>
 
       {(status !== "idle" || results.length > 0) && (
         <section className="panel progress-panel">
-          <div className="panel-title"><div><span className={`run-state ${status}`} /> <strong>{status === "finished" ? "Run complete" : status === "paused" ? "Run paused" : "Generating backlinks"}</strong></div><div className="run-controls">{status === "running" && <Button variant="secondary" onClick={() => setStatus("paused")}><Pause /> Pause</Button>}{status === "paused" && <Button variant="secondary" onClick={() => setStatus("running")}><Play /> Resume</Button>}{status !== "finished" && <Button variant="ghost" onClick={stop}><Square /> Stop</Button>}</div></div>
-          <div className="progress-meta"><div><strong>{results.length} <span>/ {links.length} links</span></strong><small>{progress}% complete</small></div><div><span>Elapsed <strong>{formatTime(elapsed)}</strong></span><span>ETA <strong>{formatTime(Math.round(remaining * perItem))}</strong></span></div></div>
+          <div className="panel-title"><div><span className={`run-state ${status}`} /> <strong>{status === "finished" ? "Run complete" : status === "paused" ? "Run paused" : "Generating backlinks"}</strong></div><div className="run-controls">{status === "running" && <Button variant="secondary" onClick={pause}><Pause /> Pause</Button>}{status === "paused" && <Button variant="secondary" onClick={() => setStatus("running")}><Play /> Resume</Button>}{status !== "finished" && <Button variant="ghost" onClick={stop}><Square /> Stop</Button>}</div></div>
+          <div className="progress-meta"><div><strong>{done.toLocaleString()} <span>/ {total.toLocaleString()} links</span></strong><small>{progress}% complete{offset ? ` · resumed at ${offset.toLocaleString()}` : ""}</small></div><div><span>Elapsed <strong>{formatTime(elapsed)}</strong></span><span>ETA <strong>{formatTime(Math.round(remaining * perItem))}</strong></span></div></div>
           <div className="progress-track"><span style={{ width: `${progress}%` }} /></div>
-          <div className="stat-strip"><div><CheckCircle2 /><span>Sent<strong>{results.filter(r => r.status === "sent").length}</strong></span></div><div><XCircle /><span>Failed<strong>{results.filter(r => r.status === "failed").length}</strong></span></div><div><Clock3 /><span>Remaining<strong>{remaining}</strong></span></div></div>
+          <div className="stat-strip"><div><CheckCircle2 /><span>Sent<strong>{results.filter(r => r.status === "sent").length}</strong></span></div><div><XCircle /><span>Failed<strong>{results.filter(r => r.status === "failed").length}</strong></span></div><div><Clock3 /><span>Remaining<strong>{remaining.toLocaleString()}</strong></span></div></div>
+          {status === "finished" && remaining > 0 && runId && <div className="run-saved"><HistoryIcon /> Run saved at {done.toLocaleString()} of {total.toLocaleString()} links. <button type="button" className="link-button" onClick={() => resumeRun(runId)}>Resume now</button> or later from History.</div>}
           <div className="live-grid">
             {/* Each destination is requested in an off-screen frame; the activity log below records it. */}
-            {mode === "iframe" && currentUrl && <iframe className="background-loader" key={currentUrl} src={currentUrl} title="Backlink destination loading in the background" aria-hidden="true" tabIndex={-1} sandbox="allow-scripts allow-same-origin" />}
+            {loadingNow.map(link => <iframe className="background-loader" key={link} src={link} title="Backlink destination loading in the background" aria-hidden="true" tabIndex={-1} sandbox="allow-scripts allow-same-origin" />)}
             <div className="log-card"><div className="log-head"><strong>Live activity</strong><span>{results.length} events</span></div><div className="log-list">{results.length === 0 && <div className="empty-log"><LoaderCircle className="spin" /> Waiting for the first link…</div>}{[...results].reverse().map(row => <div className="log-row" key={row.id}><span className={`status-icon ${row.status === "sent" ? "success" : "failed"}`}>{row.status === "sent" ? <Check /> : <X />}</span><div><strong>{row.domain} <RankBadge rank={row.rank} /></strong><a href={row.url} target="_blank" rel="noreferrer">{row.url}</a></div><time>{row.time}</time></div>)}</div></div>
           </div>
         </section>
       )}
 
-      {status === "finished" && !pro && <div className="upgrade-banner"><span><Crown /></span><div><strong>You generated {results.length} of {available} available links</strong><p>Unlock the remaining {Math.max(available - results.length, 0)} with Pro, plus YouTube mode and unlimited runs.</p></div><Link className="button button-gold" to="/pricing">Unlock all links <ArrowRight /></Link></div>}
+      {status === "finished" && !pro && <div className="upgrade-banner"><span><Crown /></span><div><strong>You generated {results.length} of {available} available links</strong><p>Unlock the remaining {Math.max(available - results.length, 0)} with Mid Ranker or Pro Ranker, plus YouTube mode, unlimited runs and weekly runs for your sites.</p></div><Link className="button button-gold" to="/pricing">See plans <ArrowRight /></Link></div>}
 
       {results.length > 0 && <Results results={results} />}
       {status === "finished" && !pro && results.length >= 100 && <CompletionModal results={results} />}
       {signIn && <SignInGate title="Sign in to get 100 free backlinks" copy="Create your free account to start. Your first run of 100 links begins as soon as you're in, with the URL you entered." next="/generator" onClose={() => setSignIn(false)} />}
-      {gate && <UpgradeModal title="You've used your free run" copy="Pick a Pro pass to keep going: unlimited runs, 2,500+ link sources, YouTube mode, unlimited website audits with PDF reports, and run history." onClose={() => setGate(false)} />}
+      {gate && <UpgradeModal title="You've used your free run" copy="Pick a plan to keep going: unlimited runs with far more links, YouTube mode, saved sites with weekly runs, and unlimited website audits with PDF reports." onClose={() => setGate(false)} />}
     </div>
   );
 }
@@ -1736,11 +1869,11 @@ function CompletionModal({ results }: { results: Result[] }) {
         <span className="completion-icon"><Sparkles /></span>
         <Badge plan="free" />
         <h2 id="completion-title">Your 100 free backlinks are done!</h2>
-        <p>That was your free run. Pro unlocks 2,400+ more link sources, unlimited runs, YouTube mode and 3× faster speed.</p>
+        <p>That was your free run. Mid Ranker and Pro Ranker unlock far more link sources, unlimited runs, YouTube mode, weekly runs for your sites and 3× faster speed.</p>
         <div className="completion-summary"><span><CheckCircle2 /> 100 links sent</span><span><Clock3 /> Report ready</span></div>
-        <Button type="button" variant="gold" className="button-large full" onClick={() => { setOpen(false); openUpgrade(); }}>See Pro plans (from ₹{PRICE_MONTHLY}) <Crown /></Button>
+        <Button type="button" variant="gold" className="button-large full" onClick={() => { setOpen(false); openUpgrade(); }}>See plans (from ₹{PRICE_MONTHLY}) <Crown /></Button>
         <Button variant="secondary" className="full" onClick={() => downloadResults(results, "csv")}><Download /> Download your 100-link CSV</Button>
-        <small>One-time payment, no auto-renewal. 7-day refund on your first Pro payment.</small>
+        <small>One-time payment, no auto-renewal. 7-day refund on your first payment.</small>
       </section>
     </div>
   );
@@ -1766,50 +1899,307 @@ function Results({ results }: { results: Result[] }) {
   );
 }
 
-const plans = [
-  { name: "Free", price: "₹0", suffix: "forever", copy: "For trying Backlink Generator once with a free account.", features: ["100 links, 1 free run", "No credit card needed", "1 full website audit", "Website URLs", "CSV and TXT export"], action: "Start free", period: "free" },
-  { name: "Pro Monthly", price: `₹${PRICE_MONTHLY}`, was: PRICE_MONTHLY_REGULAR, suffix: "/ month", copy: "30 days of full Pro access for a one-time payment. No auto-renewal.", features: ["Full 2,500+ link list", "Unlimited runs", "Unlimited website audits + PDF reports", "YouTube backlinks", "Run history", "Priority speed"], action: "Choose monthly", period: "monthly" },
-  { name: "Pro Yearly", price: `₹${PRICE_YEARLY}`, suffix: "/ year", copy: "365 days of full Pro access for a one-time payment. The best value.", features: ["Everything in Pro", `Save ₹${YEARLY_SAVING} each year`, "Unlimited website audits + PDF reports", "YouTube backlinks", "Run history", "Priority speed"], action: "Choose yearly", period: "yearly" },
+const PLAN_CARDS: { key: "free" | Tier; copy: string; features: string[] }[] = [
+  { key: "free", copy: "For trying Backlink Generator once with a free account.", features: [`${FREE_LINKS} links, 1 free run`, "No credit card needed", "1 full website audit", "Website URLs", "CSV and TXT export"] },
+  { key: "mid", copy: "For growing sites that want regular, bigger runs.", features: [`Up to ${MID_LINKS_LABEL} links per run`, "Unlimited runs", "YouTube backlinks", "Saved sites + weekly runs", "Growth chart and audit score tracking", "Unlimited website audits + PDF reports"] },
+  { key: "pro", copy: "Every link in the library on every run. The best value for serious growth.", features: [`Every link: the full ${LIBRARY_LABEL} library`, "Unlimited runs", "YouTube backlinks", "Saved sites + weekly runs", "Weekly progress email", "Unlimited website audits + PDF reports"] },
 ];
 
 function Pricing() {
   const { session } = useAuth();
   const navigate = useNavigate();
+  const [period, setPeriod] = useState<"monthly" | "yearly">("monthly");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
-  const checkout = async (period: string) => {
-    if (period === "free") return navigate("/generator");
+  const checkout = async (key: "free" | Tier) => {
+    if (key === "free") return navigate("/generator");
     if (!session) return navigate("/login");
-    setBusy(period); setError("");
+    setBusy(key); setError("");
     try {
-      if ((await payWithRazorpay(period as "monthly" | "yearly")) === "paid") { window.location.assign("/account?payment=success"); return; }
+      if ((await payWithRazorpay(key, period)) === "paid") { window.location.assign("/account?payment=success"); return; }
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Checkout unavailable."); }
     setBusy("");
   };
+  const yes = "Yes";
   return (
     <div className="pricing-page">
-      <section className="pricing-hero"><span className="eyebrow"><Crown /> PRICING</span><h1>A simple plan for every stage.</h1><p>Start free and upgrade when you need the full library, YouTube mode, and unlimited runs.</p></section>
+      <section className="pricing-hero"><span className="eyebrow"><Crown /> PRICING</span><h1>A simple plan for every stage.</h1><p>Start free, then pick Mid Ranker or Pro Ranker for more links, YouTube mode, unlimited runs and weekly runs for your sites.</p>
+        <div className="segmented pricing-period" role="group" aria-label="Billing period">
+          <button className={period === "monthly" ? "active" : ""} onClick={() => setPeriod("monthly")}>Monthly<small>30 days</small></button>
+          <button className={period === "yearly" ? "active" : ""} onClick={() => setPeriod("yearly")}>Yearly<small>save up to {Math.round((1 - PLANS.pro.yearly / (PLANS.pro.monthly * 12)) * 100)}%</small></button>
+        </div>
+      </section>
       {error && <div className="pricing-error">{error}</div>}
       <div className="container plan-grid">
-        {plans.map((plan, index) => <article className={`plan-card ${index === 1 ? "recommended" : ""}`} key={plan.name}>{index === 1 && <span className="recommended-label">MOST POPULAR</span>}<div className="plan-card-top"><Badge plan={index ? "pro" : "free"} /><h2>{plan.name}</h2><p>{plan.copy}</p></div><div className="price">{"was" in plan && plan.was && <s className="was-price">₹{plan.was}</s>}{plan.price} <small>{plan.suffix}</small></div><Button variant={index ? "gold" : "secondary"} className="full" onClick={() => checkout(plan.period)} disabled={busy === plan.period}>{busy === plan.period && <LoaderCircle className="spin" />}{plan.action}</Button><ul>{plan.features.map(f => <li key={f}><CheckCircle2 /> {f}</li>)}</ul></article>)}
+        {PLAN_CARDS.map(card => {
+          const paid = card.key !== "free";
+          const plan = paid ? PLANS[card.key as Tier] : null;
+          const price = plan ? plan[period] : 0;
+          return (
+            <article className={`plan-card ${card.key === "pro" ? "recommended" : ""}`} key={card.key}>
+              {card.key === "pro" && <span className="recommended-label">MOST POPULAR</span>}
+              <div className="plan-card-top"><Badge plan={card.key} /><h2>{plan ? plan.name : "Free"}</h2><p>{card.copy}</p></div>
+              <div className="price">₹{price.toLocaleString("en-IN")} <small>{plan ? (period === "monthly" ? "/ 30 days" : "/ 365 days") : "forever"}</small></div>
+              {plan && period === "yearly" && <small className="plan-saving">≈ ₹{Math.round(plan.yearly / 12)}/month · save ₹{(plan.monthly * 12 - plan.yearly).toLocaleString("en-IN")} a year</small>}
+              <Button variant={card.key === "pro" ? "gold" : "secondary"} className="full" onClick={() => checkout(card.key)} disabled={busy === card.key}>{busy === card.key && <LoaderCircle className="spin" />}{plan ? `Choose ${plan.name}` : "Start free"}</Button>
+              <ul>{card.features.map(f => <li key={f}><CheckCircle2 /> {f}</li>)}</ul>
+            </article>
+          );
+        })}
       </div>
-      <p className="refund-note"><ShieldCheck /> 7-day refund policy. Contact us within seven days of your first payment.</p>
-      <section className="container comparison" id="compare"><div><span className="eyebrow">COMPARE PLANS</span><h2>Everything you need to choose.</h2></div><table><thead><tr><th>Feature</th><th>Free</th><th>Pro</th></tr></thead><tbody>{[["Links per run", "100", "2,500+"], ["Runs", "1 free run (lifetime)", "Unlimited"], ["Website mode", "Yes", "Yes"], ["YouTube mode", "—", "Yes"], ["Exports", "CSV / TXT", "CSV / TXT"], ["Run history", "—", "Yes"], ["Fast speed", "—", "Yes"]].map(row => <tr key={row[0]}>{row.map((cell, i) => <td key={i}>{i > 0 && cell === "Yes" ? <CheckCircle2 className="check-cell" /> : cell}</td>)}</tr>)}</tbody></table></section>
-      <section className="honesty container"><ShieldCheck /><div><h3>A clear promise, not a ranking guarantee.</h3><p>Backlink Generator links are mostly nofollow links from public lookup pages. They can help search engines discover a site, but they do not guarantee higher rankings.</p></div></section>
+      <p className="refund-note"><ShieldCheck /> One-time payments, no auto-renewal. 7-day refund policy: contact us within seven days of your first payment.</p>
+      <section className="container comparison" id="compare"><div><span className="eyebrow">COMPARE PLANS</span><h2>Everything you need to choose.</h2></div><table><thead><tr><th>Feature</th><th>Free</th><th>{PLANS.mid.name}</th><th>{PLANS.pro.name}</th></tr></thead><tbody>{[
+        ["Price", "₹0", `₹${PLANS.mid.monthly} / 30 days`, `₹${PLANS.pro.monthly} / 30 days`],
+        ["Yearly price", "—", `₹${PLANS.mid.yearly.toLocaleString("en-IN")}`, `₹${PLANS.pro.yearly.toLocaleString("en-IN")}`],
+        ["Links per run", String(FREE_LINKS), `Up to ${MID_LINKS_LABEL}`, `All (${LIBRARY_LABEL})`],
+        ["Runs", "1 free run (lifetime)", "Unlimited", "Unlimited"],
+        ["YouTube mode", "—", yes, yes],
+        ["Saved sites + weekly runs", "—", yes, yes],
+        ["Growth chart + audit score tracking", "—", yes, yes],
+        ["Weekly progress email", "—", yes, yes],
+        ["Run history", "—", yes, yes],
+        ["Fast speed", "—", yes, yes],
+        ["Exports", "CSV / TXT", "CSV / TXT", "CSV / TXT"],
+      ].map(row => <tr key={row[0]}>{row.map((cell, i) => <td key={i}>{i > 0 && cell === yes ? <CheckCircle2 className="check-cell" /> : cell}</td>)}</tr>)}</tbody></table></section>
+      <section className="honesty container"><ShieldCheck /><div><h3>A clear promise, not a ranking guarantee.</h3><p>Backlink Generator links are mostly nofollow links from public lookup and search pages. They can help search engines discover a site, but they do not guarantee higher rankings.</p></div></section>
     </div>
   );
 }
 
-function HistoryPage() {
-  const [runs, setRuns] = useState<Array<{ id: string; target_url: string; links_total: number; links_success: number; created_at: string }>>([]);
-  const [loading, setLoading] = useState(true);
-  useEffect(() => { api<{ runs: typeof runs }>("/runs").then(data => setRuns(data.runs)).finally(() => setLoading(false)); }, []);
+type Analytics = {
+  days: number;
+  kpis: { linksTotal: number; linksWindow: number; runsWindow: number; avgPerRun: number; completion: number; linksLeft: number; sites: number; streak: number };
+  daily: { date: string; links: number; runs: number }[];
+  cumulative: { date: string; value: number }[];
+  bySite: { label: string; value: number }[];
+  byType: { label: string; value: number }[];
+  byStatus: { label: string; value: number }[];
+  bySource: { label: string; value: number }[];
+  scores: { host: string; points: { date: string; score: number }[] }[];
+};
+
+// One site's SEO score over time: a small line on a fixed 0-100 scale, so sites compare at a glance.
+function ScoreSpark({ points }: { points: { date: string; score: number }[] }) {
+  const width = 160, height = 44, pad = 4;
+  const x = (i: number) => pad + (points.length > 1 ? (i / (points.length - 1)) * (width - pad * 2) : (width - pad * 2) / 2);
+  const y = (score: number) => height - pad - (score / 100) * (height - pad * 2);
+  const line = points.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(p.score).toFixed(1)}`).join(" ");
   return (
-    <div className="dashboard-stack"><div className="dashboard-intro"><div><h1>Run history</h1><p>Review and re-download your completed Pro runs.</p></div></div><section className="panel"><div className="history-list">{loading && <div className="empty-state"><LoaderCircle className="spin" /> Loading history…</div>}{!loading && !runs.length && <div className="empty-state"><HistoryIcon /><h3>No completed runs yet</h3><p>Your completed generator runs will appear here.</p><Link className="button button-primary" to="/generator">Start a run</Link></div>}{runs.map(run => <div className="history-row" key={run.id}><span><Globe2 /></span><div><strong>{run.target_url}</strong><small>{new Date(run.created_at).toLocaleString()}</small></div><div><strong>{run.links_success}/{run.links_total}</strong><small>links sent</small></div><Button variant="secondary"><Download /> Download</Button></div>)}</div></section></div>
+    <svg className="score-spark" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`SEO score ${points.map(p => p.score).join(", ")}`}>
+      <path d={line} className="ad-line" />
+      {points.map((p, i) => <circle key={p.date} cx={x(i)} cy={y(p.score)} r={i === points.length - 1 ? 3.5 : 2} className="ad-dot"><title>{`${new Date(p.date).toLocaleDateString()}: ${p.score}/100`}</title></circle>)}
+    </svg>
   );
 }
 
-type Purchase = { id: string; period: string; amount: number; currency: string; razorpay_payment_id: string | null; paid_at: string | null; created_at: string };
+function ChartPanel({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
+  return <section className="panel chart-panel"><div className="chart-panel-head"><h2>{title}</h2><p>{subtitle}</p></div>{children}</section>;
+}
+
+function AnalyticsPage() {
+  const [days, setDays] = useState(30);
+  const [data, setData] = useState<Analytics | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    setLoading(true); setError("");
+    api<Analytics>(`/analytics?days=${days}`).then(setData).catch(cause => setError(cause instanceof Error ? cause.message : "Could not load analytics.")).finally(() => setLoading(false));
+  }, [days]);
+
+  const k = data?.kpis;
+  return (
+    <div className="dashboard-stack">
+      <div className="dashboard-intro"><div><h1>Analytics</h1><p>Your links, runs and site growth over time.</p></div></div>
+      <div className="analytics-filters">
+        <div className="segmented analytics-range" role="group" aria-label="Date range">
+          {[7, 30, 90].map(range => <button key={range} className={days === range ? "active" : ""} onClick={() => setDays(range)}>Last {range} days</button>)}
+        </div>
+        {loading && data && <span className="analytics-loading"><LoaderCircle className="spin" /> Updating…</span>}
+      </div>
+      {error && <div className="inline-error"><CircleHelp /> {error}</div>}
+      {!data && loading && <section className="panel"><div className="empty-state"><LoaderCircle className="spin" /> Loading analytics…</div></section>}
+      {data && k && (
+        <>
+          <section className="sites-stats analytics-kpis">
+            <div className="panel"><Link2 /><span>Links added (all time)<strong>{k.linksTotal.toLocaleString("en-IN")}</strong></span></div>
+            <div className="panel"><Zap /><span>Links, last {data.days} days<strong>{k.linksWindow.toLocaleString("en-IN")}</strong></span></div>
+            <div className="panel"><Play /><span>Runs, last {data.days} days<strong>{k.runsWindow.toLocaleString("en-IN")}</strong></span></div>
+            <div className="panel"><BarChart3 /><span>Average per run<strong>{k.avgPerRun.toLocaleString("en-IN")}</strong></span></div>
+            <div className="panel"><CheckCircle2 /><span>Runs completed<strong>{k.completion}%</strong></span></div>
+            <div className="panel"><Clock3 /><span>Links left to resume<strong>{k.linksLeft.toLocaleString("en-IN")}</strong></span></div>
+            <div className="panel"><Globe /><span>Saved sites<strong>{k.sites}</strong></span></div>
+            <div className="panel"><Sparkles /><span>Week streak<strong>{k.streak} {k.streak === 1 ? "week" : "weeks"}</strong></span></div>
+          </section>
+
+          <div className="analytics-grid">
+            <ChartPanel title="Total links over time" subtitle="Running total of links added"><AreaChart data={data.cumulative} label="Total links" /></ChartPanel>
+            <ChartPanel title="Links per day" subtitle={`Links added each day, last ${data.days} days`}><ColumnChart data={data.daily.map(d => ({ date: d.date, value: d.links }))} label="Links" format={value => value.toLocaleString("en-IN")} /></ChartPanel>
+            <ChartPanel title="Runs per day" subtitle="Runs started each day"><ColumnChart data={data.daily.map(d => ({ date: d.date, value: d.runs }))} label="Runs" /></ChartPanel>
+            <ChartPanel title="Links by site" subtitle="All-time links for your top 10 sites"><BarList rows={data.bySite} empty="No saved sites yet." /></ChartPanel>
+            <ChartPanel title="Run status" subtitle={`Runs in the last ${data.days} days`}><BarList rows={data.byStatus} empty="No runs in this period." /></ChartPanel>
+            <ChartPanel title="Website vs YouTube" subtitle={`Links by type, last ${data.days} days`}><BarList rows={data.byType} empty="No links in this period." /></ChartPanel>
+            <ChartPanel title="Your runs vs weekly runs" subtitle={`Links by source, last ${data.days} days`}><BarList rows={data.bySource} empty="No links in this period." /></ChartPanel>
+            <ChartPanel title="SEO score trend" subtitle="Weekly audit score per site (0–100)">
+              {data.scores.length ? <ul className="score-list">{data.scores.map(site => <li key={site.host}><span>{site.host}</span><ScoreSpark points={site.points} /><strong>{site.points.at(-1)?.score ?? "–"}</strong></li>)}</ul> : <p className="ad-empty">Scores appear after the first weekly run of a saved site.</p>}
+            </ChartPanel>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+type RunSummary = { id: string; target_url: string; type: "website" | "youtube"; links_total: number; links_success: number; left: number; status: "running" | "paused" | "stopped" | "done"; created_at: string; updated_at: string };
+
+const RUN_STATUS: Record<RunSummary["status"], string> = { running: "Running", paused: "Paused", stopped: "Stopped", done: "Complete" };
+
+function HistoryPage() {
+  const navigate = useNavigate();
+  const [runs, setRuns] = useState<RunSummary[]>([]);
+  const [loading, setLoading] = useState(true);
+  useEffect(() => { api<{ runs: RunSummary[] }>("/runs").then(data => setRuns(data.runs)).finally(() => setLoading(false)); }, []);
+  const resume = (run: RunSummary) => {
+    try { localStorage.setItem("linkpulse-resume-run", run.id); } catch { /* Storage can be blocked. */ }
+    navigate("/generator");
+  };
+  const added = runs.reduce((sum, run) => sum + run.links_success, 0);
+  const left = runs.reduce((sum, run) => sum + run.left, 0);
+  return (
+    <div className="dashboard-stack">
+      <div className="dashboard-intro"><div><h1>Run history</h1><p>Every run with the links it added and what is left. Unfinished runs can be resumed where they stopped.</p></div></div>
+      {runs.length > 0 && <section className="sites-stats history-stats">
+        <div className="panel"><Link2 /><span>Links added<strong>{added.toLocaleString("en-IN")}</strong></span></div>
+        <div className="panel"><Clock3 /><span>Links left<strong>{left.toLocaleString("en-IN")}</strong></span></div>
+        <div className="panel"><Zap /><span>Runs<strong>{runs.length}</strong></span></div>
+      </section>}
+      <section className="panel"><div className="history-list">
+        {loading && <div className="empty-state"><LoaderCircle className="spin" /> Loading history…</div>}
+        {!loading && !runs.length && <div className="empty-state"><HistoryIcon /><h3>No runs yet</h3><p>Your generator runs will appear here.</p><Link className="button button-primary" to="/generator">Start a run</Link></div>}
+        {runs.map(run => (
+          <div className="history-row" key={run.id}>
+            <span>{run.type === "youtube" ? <Youtube /> : <Globe2 />}</span>
+            <div><strong>{run.target_url}</strong><small>{new Date(run.created_at).toLocaleString()} · <em className={`run-status ${run.status}`}>{RUN_STATUS[run.status]}</em></small><i className="progress-track"><span style={{ width: `${Math.round((run.links_success / Math.max(1, run.links_total)) * 100)}%` }} /></i></div>
+            <div><strong>{run.links_success.toLocaleString()}/{run.links_total.toLocaleString()}</strong><small>{run.left ? `${run.left.toLocaleString()} left` : "links sent"}</small></div>
+            {run.left > 0 ? <Button variant="secondary" onClick={() => resume(run)}><Play /> Resume</Button> : <span className="history-done"><CheckCircle2 /></span>}
+          </div>
+        ))}
+      </div></section>
+    </div>
+  );
+}
+
+type SavedSite = {
+  id: string; url: string; host: string; type: "website" | "youtube"; links_total: number; runs: number;
+  last_run_at: string | null; weekly: boolean; audit_score: number | null; audit_checked_at: string | null; created_at: string;
+  growth: { date: string; added: number; total: number; weekly: boolean }[];
+  scores: { date: string; score: number }[];
+};
+type SitesData = { sites: SavedSite[]; ready: boolean; streak: number; linksTotal: number; milestones: { value: number; reached: boolean }[] };
+
+const shortNumber = (value: number) => value >= 100_000 ? `${+(value / 100_000).toFixed(1)}L` : value >= 1000 ? `${+(value / 1000).toFixed(1)}K` : String(value);
+
+// Cumulative links over time for one site, as a small area chart.
+function GrowthChart({ points }: { points: SavedSite["growth"] }) {
+  if (points.length < 2) return <div className="growth-empty">{points.length ? "The chart fills in after your next run." : "No runs yet."}</div>;
+  const width = 320, height = 90, pad = 4;
+  const max = Math.max(...points.map(p => p.total), 1);
+  const x = (i: number) => pad + (i / (points.length - 1)) * (width - pad * 2);
+  const y = (v: number) => height - pad - (v / max) * (height - pad * 2);
+  const line = points.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(p.total).toFixed(1)}`).join(" ");
+  return (
+    <svg className="growth-chart" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" role="img" aria-label={`Links grew from ${points[0].total} to ${points.at(-1)!.total} over ${points.length} runs`}>
+      <path d={`${line} L${x(points.length - 1)},${height - pad} L${x(0)},${height - pad} Z`} className="growth-area" />
+      <path d={line} className="growth-line" />
+      {points.map((p, i) => <circle key={p.date} cx={x(i)} cy={y(p.total)} r={p.weekly ? 3 : 2} className={p.weekly ? "growth-dot weekly" : "growth-dot"}><title>{`${new Date(p.date).toLocaleDateString()}: +${p.added.toLocaleString()} (${p.total.toLocaleString()} total)${p.weekly ? " · weekly run" : ""}`}</title></circle>)}
+    </svg>
+  );
+}
+
+function SitesPage() {
+  const { profile } = useAuth();
+  const navigate = useNavigate();
+  const openUpgrade = useUpgrade();
+  const [data, setData] = useState<SitesData | null>(null);
+  const [error, setError] = useState("");
+  const paid = profile?.plan === "pro";
+
+  const load = () => api<SitesData>("/sites").then(setData).catch(cause => setError(cause instanceof Error ? cause.message : "Could not load your sites."));
+  useEffect(() => { load(); }, []);
+
+  const toggleWeekly = async (site: SavedSite) => {
+    if (!paid) return openUpgrade();
+    setData(current => current && { ...current, sites: current.sites.map(s => s.id === site.id ? { ...s, weekly: !site.weekly } : s) });
+    try { await api(`/sites/${site.id}`, { method: "PATCH", body: JSON.stringify({ weekly: !site.weekly }) }); }
+    catch (cause) { setError(cause instanceof Error ? cause.message : "Could not update the site."); load(); }
+  };
+  const remove = async (site: SavedSite) => {
+    if (!window.confirm(`Remove ${site.host} from My sites? Its runs stay in your history.`)) return;
+    try { await api(`/sites/${site.id}`, { method: "DELETE" }); load(); }
+    catch (cause) { setError(cause instanceof Error ? cause.message : "Could not remove the site."); }
+  };
+  const runNow = (site: SavedSite) => {
+    try { localStorage.setItem("linkpulse-hero-intent", JSON.stringify({ url: site.url, autoStart: false })); } catch { /* Storage can be blocked. */ }
+    navigate("/generator");
+  };
+
+  const next = data?.milestones.find(m => !m.reached);
+  const previous = data?.milestones.filter(m => m.reached).at(-1)?.value ?? 0;
+  const toNext = data && next ? Math.min(100, Math.round(((data.linksTotal - previous) / (next.value - previous)) * 100)) : 100;
+
+  return (
+    <div className="dashboard-stack">
+      <div className="dashboard-intro"><div><h1>My sites</h1><p>Every site you run is saved here with its links, growth and SEO score.{paid ? " Weekly runs add new links to each site every week." : " Paid plans add a fresh run to each site every week."}</p></div></div>
+      {error && <div className="inline-error"><CircleHelp /> {error}</div>}
+      {!data && !error && <section className="panel"><div className="empty-state"><LoaderCircle className="spin" /> Loading your sites…</div></section>}
+      {data && (
+        <>
+          <section className="sites-stats">
+            <div className="panel"><Link2 /><span>Links added<strong>{data.linksTotal.toLocaleString("en-IN")}</strong></span></div>
+            <div className="panel"><Globe /><span>Saved sites<strong>{data.sites.length}</strong></span></div>
+            <div className="panel"><Zap /><span>Week streak<strong>{data.streak} {data.streak === 1 ? "week" : "weeks"}</strong></span></div>
+            <div className="panel milestone-next"><Sparkles /><span>{next ? <>Next milestone<strong>{shortNumber(next.value)} links</strong></> : <>All milestones<strong>reached</strong></>}<i className="progress-track"><span style={{ width: `${toNext}%` }} /></i></span></div>
+          </section>
+          <section className="panel milestones" aria-label="Milestones">
+            {data.milestones.map(m => <span key={m.value} className={m.reached ? "milestone reached" : "milestone"} title={m.reached ? "Reached" : `${(m.value - data.linksTotal).toLocaleString("en-IN")} links to go`}>{m.reached ? <CheckCircle2 /> : <LockKeyhole />} {shortNumber(m.value)}</span>)}
+            {data.streak >= 4 && <span className="milestone reached streak"><Zap /> {data.streak}-week streak</span>}
+          </section>
+          {!data.ready && <div className="inline-error"><CircleHelp /> Saved sites are being set up. Your next run will appear here.</div>}
+          {!data.sites.length && <section className="panel"><div className="empty-state"><Globe /><h3>No saved sites yet</h3><p>Run the generator for your website and it will be saved here automatically.</p><Link className="button button-primary" to="/generator">Start a run</Link></div></section>}
+          <div className="sites-grid">
+            {data.sites.map(site => {
+              const scores = site.scores;
+              const change = scores.length > 1 ? scores.at(-1)!.score - scores.at(-2)!.score : null;
+              const due = site.last_run_at ? new Date(new Date(site.last_run_at).getTime() + 7 * 86_400_000) : null;
+              return (
+                <article className="panel site-card" key={site.id}>
+                  <div className="site-card-head">
+                    <span className="site-icon">{site.type === "youtube" ? <Youtube /> : <Globe2 />}</span>
+                    <div><strong>{site.host}</strong><a href={site.url} target="_blank" rel="noreferrer">{site.url}</a></div>
+                    <Button variant="ghost" className="icon-button" onClick={() => remove(site)} aria-label={`Remove ${site.host}`}><Trash2 /></Button>
+                  </div>
+                  <div className="site-metrics">
+                    <div><small>Links added</small><strong>{site.links_total.toLocaleString("en-IN")}</strong></div>
+                    <div><small>Runs</small><strong>{site.runs}</strong></div>
+                    <div><small>SEO score</small><strong>{site.audit_score ?? "–"}{change ? <em className={change > 0 ? "up" : "down"}>{change > 0 ? "+" : ""}{change}</em> : null}</strong></div>
+                  </div>
+                  <GrowthChart points={site.growth} />
+                  <div className="site-card-foot">
+                    <label className="toggle-row"><span><RefreshCw /> Weekly run<small>{!paid ? "Paid plans only" : site.weekly ? (due && due > new Date() ? `Next after ${due.toLocaleDateString()}` : "Due this week") : "Off"}</small></span><input type="checkbox" checked={paid && site.weekly} onChange={() => toggleWeekly(site)} /><i /></label>
+                    <Button variant="secondary" onClick={() => runNow(site)}><Play /> Run now</Button>
+                  </div>
+                  <small className="site-last">{site.last_run_at ? `Last run ${new Date(site.last_run_at).toLocaleString()}` : "Not run yet"}{site.audit_checked_at ? ` · audited ${new Date(site.audit_checked_at).toLocaleDateString()}` : ""}</small>
+                </article>
+              );
+            })}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+type Purchase = { id: string; period: string; tier?: Tier; amount: number; currency: string; razorpay_payment_id: string | null; paid_at: string | null; created_at: string };
 
 function PurchaseHistory({ reloadKey }: { reloadKey: number }) {
   const [purchases, setPurchases] = useState<Purchase[] | null>(null);
@@ -1821,14 +2211,14 @@ function PurchaseHistory({ reloadKey }: { reloadKey: number }) {
   const money = (p: Purchase) => new Intl.NumberFormat("en-IN", { style: "currency", currency: p.currency }).format(p.amount / 100);
   return (
     <section className="panel account-section purchase-section">
-      <div><h2>Purchase history</h2><p>Your Pro payments and receipts.</p></div>
+      <div><h2>Purchase history</h2><p>Your plan payments and receipts.</p></div>
       <div className="purchase-list">
         {purchases === null && <div className="empty-state"><LoaderCircle className="spin" /> Loading purchases…</div>}
         {failed && <div className="form-message">Could not load your purchases. Please refresh.</div>}
-        {purchases && !failed && !purchases.length && <p className="purchase-empty">No purchases yet. When you upgrade to Pro, your receipts will show up here.</p>}
+        {purchases && !failed && !purchases.length && <p className="purchase-empty">No purchases yet. When you buy a plan, your receipts will show up here.</p>}
         {purchases?.map(p => (
           <div className="purchase-row" key={p.id}>
-            <div><strong>Pro {p.period === "yearly" ? "Yearly" : "Monthly"}</strong><small>{new Date(p.paid_at ?? p.created_at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}{p.razorpay_payment_id ? ` · ${p.razorpay_payment_id}` : ""}</small></div>
+            <div><strong>{PLANS[p.tier === "mid" ? "mid" : "pro"].name} {p.period === "yearly" ? "Yearly" : "Monthly"}</strong><small>{new Date(p.paid_at ?? p.created_at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}{p.razorpay_payment_id ? ` · ${p.razorpay_payment_id}` : ""}</small></div>
             <div><strong>{money(p)}</strong><span className="purchase-paid">Paid</span></div>
           </div>
         ))}
@@ -1845,8 +2235,8 @@ function Account() {
   const [purchaseKey, setPurchaseKey] = useState(0);
   useEffect(() => {
     const payment = new URLSearchParams(window.location.search).get("payment");
-    if (payment === "success") { setMessage("Payment received. Welcome to Backlink Generator Pro!"); refresh(); setPurchaseKey(k => k + 1); }
-    if (payment === "failed") setMessage("The payment was not completed. You have not been charged for Pro.");
+    if (payment === "success") { setMessage("Payment received. Your new plan is active!"); refresh(); setPurchaseKey(k => k + 1); }
+    if (payment === "failed") setMessage("The payment was not completed. You have not been charged.");
     if (payment) window.history.replaceState(null, "", "/account");
   }, []);
   const signOut = async () => { await supabase.auth.signOut(); navigate("/"); };
@@ -1854,7 +2244,7 @@ function Account() {
     <div className="dashboard-stack"><div className="dashboard-intro"><div><h1>Account settings</h1><p>Manage your profile, plan, and account security.</p></div></div>
       {message && <div className="inline-error"><CircleHelp /> {message}</div>}
       <section className="panel account-section"><div><h2>Profile</h2><p>Your sign-in details.</p></div><div className="account-fields"><label>Email address<input value={profile?.email ?? ""} disabled /></label><Button variant="secondary" onClick={signOut}><LogOut /> Sign out</Button></div></section>
-      <section className="panel account-section"><div><h2>Subscription</h2><p>Manage billing and your current plan.</p></div><div className="subscription-box"><div><Badge plan={profile?.plan ?? "free"} /><strong>{profile?.plan === "pro" ? "Backlink Generator Pro" : "Backlink Generator Free"}</strong><span>{profile?.plan === "pro" && profile.pro_until ? `Pro until ${new Date(profile.pro_until).toLocaleDateString()}` : "Upgrade any time"}</span></div>{profile?.plan === "pro" ? <Button type="button" variant="secondary" onClick={openUpgrade}>Extend Pro</Button> : <Button type="button" variant="gold" onClick={openUpgrade}>Upgrade to Pro</Button>}</div></section>
+      <section className="panel account-section"><div><h2>Subscription</h2><p>Manage billing and your current plan.</p></div><div className="subscription-box"><div><Badge plan={planKey(profile)} /><strong>Backlink Generator {planName(profile)}</strong><span>{profile?.plan === "pro" && profile.pro_until ? `Active until ${new Date(profile.pro_until).toLocaleDateString()}` : "Upgrade any time"}</span></div>{profile?.plan === "pro" ? <Button type="button" variant="secondary" onClick={openUpgrade}>{planKey(profile) === "mid" ? "Extend or upgrade" : "Extend plan"}</Button> : <Button type="button" variant="gold" onClick={openUpgrade}>See plans</Button>}</div></section>
       <section className="panel account-section danger-zone"><div><h2>Delete account</h2><p>Permanently delete your account and run history.</p></div><Button variant="danger" onClick={() => setMessage("Please contact support to verify account deletion.")}><Trash2 /> Delete account</Button></section>
       <PurchaseHistory reloadKey={purchaseKey} />
     </div>
@@ -1883,7 +2273,9 @@ export default function SiteApp() {
     case "/pricing": page = <Pricing />; break;
     case "/login": page = <Login />; layout = "standalone"; break;
     case "/generator": page = <Generator />; layout = "app"; break;
-    case "/history": page = <RequireAuth pro><HistoryPage /></RequireAuth>; layout = "app"; break;
+    case "/history": page = <RequireAuth><HistoryPage /></RequireAuth>; layout = "app"; break;
+    case "/sites": page = <RequireAuth><SitesPage /></RequireAuth>; layout = "app"; break;
+    case "/analytics": page = <RequireAuth><AnalyticsPage /></RequireAuth>; layout = "app"; break;
     case "/account": page = <RequireAuth><Account /></RequireAuth>; layout = "app"; break;
     default: page = <NotFound />; layout = "standalone";
   }

@@ -1,14 +1,15 @@
 import {
   db,
   fail,
-  FREE_LINKS_PER_RUN,
   getProfile,
   HttpError,
+  linksPerRun,
   optionalUser,
-  selectAll,
 } from "../../../lib/server/supabase-admin";
+import { buildLinks, newSeed } from "../../../lib/server/links";
+import { saveSite } from "../../../lib/server/sites";
 import { consumeTool, toolUsage, usageIds } from "../../../lib/server/tool-quota";
-import { fillTemplate, shuffleInPlace, youtubeId } from "../../../lib/server/templates";
+import { youtubeId } from "../../../lib/server/templates";
 
 // Runs left for this visitor: one free run per account and device, ever (guests sign in first).
 export async function GET(request: Request) {
@@ -19,9 +20,34 @@ export async function GET(request: Request) {
   }
 }
 
+type RunRow = { id: string; user_id: string; target_url: string; type: "website" | "youtube"; keyword: string | null; seed: number | null; links_total: number; links_success: number; created_at: string };
+
+// Continues an unfinished run: rebuilds its exact list from the stored seed and
+// start time, and returns only the links it has not sent yet. Uses no free run.
+async function resume(request: Request, runId: string) {
+  const user = await optionalUser(request);
+  if (!user) throw new HttpError(401, "Please sign in first.");
+  const { data, error } = await db().from("lp_runs").select("id, user_id, target_url, type, keyword, seed, links_total, links_success, created_at").eq("id", runId).maybeSingle();
+  if (error) throw error;
+  const run = data as RunRow | null;
+  if (!run || run.user_id !== user.id) throw new HttpError(404, "That run was not found.");
+  if (run.links_success >= run.links_total) throw new HttpError(400, "That run is already complete.");
+  const profile = await getProfile(user);
+  const pro = profile.plan === "pro";
+  if (run.links_total > linksPerRun(profile) || (run.type === "youtube" && !pro)) throw new HttpError(402, "This run needs a paid plan. Renew your plan to resume it.");
+
+  const target = new URL(run.target_url);
+  const videoId = run.type === "youtube" ? youtubeId(target.href) : "";
+  const { links, ranks } = await buildLinks({ type: run.type, target, keyword: run.keyword ?? "", videoId, paid: pro, limit: run.links_total, shuffle: run.seed !== null, seed: run.seed ?? 0, cutoff: run.created_at });
+  const offset = Math.min(run.links_success, links.length);
+  await db().rpc("lp_run_progress", { p_run: run.id, p_user: user.id, p_done: run.links_success, p_status: "running" });
+  return Response.json({ links: links.slice(offset), ranks: ranks.slice(offset), offset, total: links.length, runId: run.id, targetUrl: run.target_url, type: run.type, available: links.length });
+}
+
 export async function POST(request: Request) {
   try {
     const body = await request.json().catch(() => ({}));
+    if (typeof body.resumeRunId === "string" && body.resumeRunId) return await resume(request, body.resumeRunId);
     const type = body.type === "youtube" ? "youtube" : "website";
     const keyword = typeof body.keyword === "string" ? body.keyword.slice(0, 100) : "";
     let target: URL;
@@ -37,7 +63,7 @@ export async function POST(request: Request) {
     const pro = profile?.plan === "pro";
 
     const videoId = type === "youtube" ? youtubeId(target.href) : "";
-    if (type === "youtube" && !pro) throw new HttpError(403, "YouTube mode is available on Pro.");
+    if (type === "youtube" && !pro) throw new HttpError(403, "YouTube mode is available on Mid Ranker and Pro Ranker.");
     if (type === "youtube" && !videoId) throw new HttpError(400, "Use a valid YouTube watch or youtu.be link.");
 
     // Free-use limits per account, device and IP (Pro is unlimited): 401 = sign in first, 402 = upgrade.
@@ -45,33 +71,26 @@ export async function POST(request: Request) {
     // Keep the profile's runs_today in step, for the dashboard and admin.
     if (user && !pro) await db().rpc("lp_consume_run", { p_user: user.id, p_limit: 1_000_000 });
 
-    type Row = { template: string; domain_rank: number | null };
-    const load = (withRank: boolean) => selectAll<Row>((from, to) => {
-      let query = db().from("lp_templates").select(withRank ? "template, domain_rank" : "template").eq("active", true).eq("type", type);
-      if (!pro) query = query.eq("tier", "free");
-      if (withRank) query = query.order("domain_rank", { ascending: true, nullsFirst: false });
-      return query.order("created_at").order("id").range(from, to) as unknown as PromiseLike<{ data: Row[] | null; error: unknown }>;
-    });
-    // Until the domain_rank migration has run, fall back to unranked templates.
-    const rows = await load(true).catch(() => load(false).then(list => list.map(row => ({ ...row, domain_rank: null }))));
+    // Paid plans may ask for a smaller run; never more than the plan allows.
+    const requested = Math.floor(Number(body.limit) || 0);
+    const limit = requested > 0 ? Math.min(requested, linksPerRun(profile)) : linksPerRun(profile);
+    const shuffle = body.shuffle !== false;
+    const seed = newSeed();
+    const { links, ranks } = await buildLinks({ type, target, keyword, videoId, paid: pro, limit, shuffle, seed });
 
-    // Best-ranked domains first (#1 at the top). Shuffle only reorders the
-    // unranked tail, so the strongest links are always handed out first.
-    const ranked = rows.filter(row => row.domain_rank);
-    const unranked = rows.filter(row => !row.domain_rank);
-    if (body.shuffle !== false) shuffleInPlace(unranked);
-
-    const links: string[] = [];
-    const ranks: (number | null)[] = [];
-    const seen = new Set<string>();
-    const limit = pro ? Infinity : FREE_LINKS_PER_RUN;
-    for (const row of [...ranked, ...unranked]) {
-      const link = fillTemplate(row.template, target, keyword, videoId);
-      if (!link || seen.has(link)) continue;
-      seen.add(link);
-      links.push(link);
-      ranks.push(row.domain_rank);
-      if (links.length >= limit) break;
+    // One small row per run, so it can be resumed. Before the plans/sites
+    // migration this insert fails, and the browser saves the run when it ends instead.
+    let runId: string | null = null;
+    if (user && links.length) {
+      const siteId = await saveSite(user.id, target.href, type);
+      const { data: run, error: runError } = await db().from("lp_runs")
+        .insert({ user_id: user.id, target_url: target.href, type, keyword: keyword || null, seed: shuffle ? seed : null, links_total: links.length, links_success: 0, status: "running", site_id: siteId })
+        .select("id").single();
+      if (runError) console.warn("Run not created:", runError.message);
+      else {
+        runId = run.id as string;
+        if (siteId) await db().rpc("lp_record_site_run", { p_site: siteId, p_links: 0 });
+      }
     }
 
     // Usage log for the admin dashboard; a missing table or column must not break generation.
@@ -87,7 +106,7 @@ export async function POST(request: Request) {
     if (usageError) console.warn("Usage not logged:", usageError.message);
 
     const { count } = await db().from("lp_templates").select("id", { count: "exact", head: true }).eq("active", true).eq("type", "website");
-    return Response.json({ links, ranks, available: count ?? links.length, usage });
+    return Response.json({ links, ranks, available: count ?? links.length, usage, runId, offset: 0, total: links.length });
   } catch (cause) {
     return fail(cause);
   }

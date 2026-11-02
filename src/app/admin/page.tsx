@@ -32,24 +32,24 @@ type Stats = {
   paymentMode: "live" | "test" | "unconfigured";
   usageTracked: boolean;
   kpis: {
-    totalUsers: number; newUsers: number; proUsers: number; freeUsers: number; activeUsers: number;
+    totalUsers: number; newUsers: number; proUsers: number; midUsers?: number; freeUsers: number; activeUsers: number;
     runs: number; guestRuns: number | null; uniqueGuests: number | null; guestsConverted: number | null; links: number; revenue: number; revenueAllTime: number; payingUsers: number;
   };
   daily: { date: string; signups: number; runs: number; links: number; guestRuns: number; revenue: number }[];
   users: AdminUser[];
-  payments: { id: string; email: string; period: string; amount: number; currency: string; status: string; razorpay_payment_id: string | null; created_at: string; paid_at: string | null }[];
+  payments: { id: string; email: string; period: string; tier?: "mid" | "pro" | null; amount: number; currency: string; status: string; razorpay_payment_id: string | null; created_at: string; paid_at: string | null }[];
   topTargets: { host: string; runs: number }[];
 };
 
 type AdminUser = {
-  id: string; email: string; plan: "free" | "pro"; pro_until: string | null; created_at: string;
-  last_sign_in_at: string | null; provider: string; runs_today: number; runs_total: number;
+  id: string; email: string; plan: "free" | "pro"; tier?: "mid" | "pro" | null; pro_until: string | null; created_at: string;
+  last_sign_in_at: string | null; provider: string; device?: string | null; last_seen_at?: string | null; runs_today: number; runs_total: number;
   runs_window: number; links_total: number; last_run_at: string | null; paid_total: number;
 };
 
 type Template = { id: string; name: string; template: string; category: string; type: string; tier: string; active: boolean; domain_rank?: number | null };
 
-const TABS = ["Overview", "Users", "Payments", "Templates"] as const;
+const TABS = ["Overview", "Pending runs", "Users", "Payments", "Templates"] as const;
 type Tab = (typeof TABS)[number];
 
 export default function AdminDashboard() {
@@ -60,6 +60,7 @@ export default function AdminDashboard() {
   const [stats, setStats] = useState<Stats | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [pendingCount, setPendingCount] = useState<number | null>(null);
 
   const load = async (range = days) => {
     setBusy(true);
@@ -85,7 +86,12 @@ export default function AdminDashboard() {
 
   useEffect(() => {
     try { document.documentElement.dataset.theme = localStorage.getItem("linkpulse-theme") === "dark" ? "dark" : "light"; } catch { /* storage blocked */ }
-    adminSupabase.auth.getSession().then(({ data }) => (data.session ? load() : router.replace("/admin/login")));
+    adminSupabase.auth.getSession().then(({ data }) => {
+      if (!data.session) return router.replace("/admin/login");
+      load();
+      // Reminder of this week's pending runs, shown on sign-in.
+      adminApi<{ pending: unknown[] }>("/admin/pending").then(result => setPendingCount(result.pending.length)).catch(() => undefined);
+    });
   }, []);
 
   if (state === "loading") return <div className="ad-center"><LoaderCircle className="spin" /> Loading admin dashboard…</div>;
@@ -95,7 +101,7 @@ export default function AdminDashboard() {
       <header className="ad-header">
         <div className="ad-brand"><span><Activity size={18} /></span><div><strong>Backlink Generator Admin</strong><small>Users, plans and usage</small></div></div>
         <nav className="ad-tabs" role="tablist">
-          {TABS.map(name => <button key={name} role="tab" aria-selected={tab === name} className={tab === name ? "active" : ""} onClick={() => setTab(name)}>{name}</button>)}
+          {TABS.map(name => <button key={name} role="tab" aria-selected={tab === name} className={tab === name ? "active" : ""} onClick={() => setTab(name)}>{name}{name === "Pending runs" && !!pendingCount && <span className="ad-count">{pendingCount}</span>}</button>)}
         </nav>
         <div className="ad-header-actions">
           {stats && <PaymentModeBadge mode={stats.paymentMode} />}
@@ -106,7 +112,10 @@ export default function AdminDashboard() {
       </header>
 
       <main className="ad-main">
-        {tab !== "Templates" && (
+        {!!pendingCount && tab !== "Pending runs" && (
+          <div className="ad-notice ad-reminder"><Zap /> <span><strong>{pendingCount} weekly {pendingCount === 1 ? "run is" : "runs are"} pending.</strong> Paid customers' saved sites are due for this week's run.</span><button className="button button-primary" onClick={() => setTab("Pending runs")}>Open pending runs</button></div>
+        )}
+        {tab !== "Templates" && tab !== "Pending runs" && (
           <div className="ad-filters">
             <div className="ad-segmented" role="group" aria-label="Date range">
               {[7, 30, 90].map(range => <button key={range} className={days === range ? "active" : ""} onClick={() => { setDays(range); load(range); }}>Last {range} days</button>)}
@@ -119,6 +128,7 @@ export default function AdminDashboard() {
         {stats && tab === "Users" && <UsersTab stats={stats} reload={() => load()} />}
         {stats && tab === "Payments" && <PaymentsTab stats={stats} />}
         {tab === "Templates" && <TemplatesTab />}
+        {tab === "Pending runs" && <PendingTab onCount={setPendingCount} />}
       </main>
     </div>
   );
@@ -157,7 +167,7 @@ function Overview({ stats }: { stats: Stats }) {
     <>
       <section className="ad-tiles">
         <Tile icon={<Users />} label="Total users" value={kpis.totalUsers.toLocaleString()} note={`+${kpis.newUsers} in ${days} days`} />
-        <Tile icon={<Crown />} label="Pro users" value={kpis.proUsers.toLocaleString()} note={`${conversion}% of users · ${kpis.freeUsers} free`} />
+        <Tile icon={<Crown />} label="Paid users" value={kpis.proUsers.toLocaleString()} note={`${conversion}% of users · ${kpis.freeUsers} free`} />
         <Tile icon={<UserPlus />} label="Active users" value={kpis.activeUsers.toLocaleString()} note={`signed in, last ${days} days`} />
         <Tile icon={<Wallet />} label="Revenue" value={money(kpis.revenue, currency)} note={`${money(kpis.revenueAllTime, currency)} all time · ${kpis.payingUsers} paying`} />
         <Tile icon={<Zap />} label="Runs" value={kpis.runs.toLocaleString()} note={kpis.guestRuns === null ? "guest runs not tracked yet" : `${kpis.guestRuns.toLocaleString()} by guests`} />
@@ -179,7 +189,7 @@ function Overview({ stats }: { stats: Stats }) {
 
       <section className="ad-grid-2">
         <ChartCard title="Plan mix" subtitle="Current plan of every account">
-          <BarList rows={[{ label: "Free", value: kpis.freeUsers }, { label: "Pro", value: kpis.proUsers }]} empty="No users yet." />
+          <BarList rows={[{ label: "Free", value: kpis.freeUsers }, { label: "Mid Ranker", value: kpis.midUsers ?? 0 }, { label: "Pro Ranker", value: kpis.proUsers - (kpis.midUsers ?? 0) }]} empty="No users yet." />
         </ChartCard>
         <ChartCard title="Most promoted sites" subtitle={`Target websites with the most runs, last ${days} days`}>
           <BarList rows={stats.topTargets.map(t => ({ label: t.host, value: t.runs }))} empty="No runs in this period." />
@@ -252,13 +262,14 @@ function UsersTab({ stats, reload }: { stats: Stats; reload: () => void }) {
     return list.sort(by[sort]);
   }, [stats.users, query, plan, sort]);
 
-  const change = async (user: AdminUser, action: "grant" | "revoke", days?: number) => {
-    const confirmText = action === "grant" ? `Give ${user.email} ${days} days of Pro?` : `Remove Pro from ${user.email}?`;
+  const change = async (user: AdminUser, action: "grant" | "revoke", days?: number, tier: "mid" | "pro" = "pro") => {
+    const name = tier === "mid" ? "Mid Ranker" : "Pro Ranker";
+    const confirmText = action === "grant" ? `Give ${user.email} ${days} days of ${name}?` : `Remove the paid plan from ${user.email}?`;
     if (!window.confirm(confirmText)) return;
     setWorking(user.id); setMessage("");
     try {
-      await adminApi(`/admin/users/${user.id}`, { method: "PUT", body: JSON.stringify({ action, days }) });
-      setMessage(action === "grant" ? `${user.email} now has Pro.` : `${user.email} is back on Free.`);
+      await adminApi(`/admin/users/${user.id}`, { method: "PUT", body: JSON.stringify({ action, days, tier }) });
+      setMessage(action === "grant" ? `${user.email} now has ${name}.` : `${user.email} is back on Free.`);
       reload();
     } catch (cause) { setMessage(cause instanceof Error ? cause.message : "Update failed."); }
     finally { setWorking(""); }
@@ -273,18 +284,18 @@ function UsersTab({ stats, reload }: { stats: Stats; reload: () => void }) {
       </div>
       <div className="ad-toolbar">
         <label className="ad-search"><Search /><input value={query} onChange={e => { setQuery(e.target.value); setPage(0); }} placeholder="Search email…" /></label>
-        <select value={plan} onChange={e => { setPlan(e.target.value); setPage(0); }} aria-label="Plan"><option value="all">All plans</option><option value="free">Free</option><option value="pro">Pro</option></select>
+        <select value={plan} onChange={e => { setPlan(e.target.value); setPage(0); }} aria-label="Plan"><option value="all">All plans</option><option value="free">Free</option><option value="pro">Paid</option></select>
         <select value={sort} onChange={e => setSort(e.target.value)} aria-label="Sort"><option value="newest">Newest first</option><option value="active">Last signed in</option><option value="runs">Most runs</option><option value="paid">Most paid</option></select>
       </div>
       {message && <div className="ad-notice">{message}</div>}
       <div className="ad-table-wrap">
         <table className="ad-table">
-          <thead><tr><th>User</th><th>Plan</th><th className="num">Runs today</th><th className="num">Runs ({stats.days}d)</th><th className="num">Total runs</th><th className="num">Links</th><th className="num">Paid</th><th>Joined</th><th>Last sign-in</th><th /></tr></thead>
+          <thead><tr><th>User</th><th>Plan</th><th className="num">Runs today</th><th className="num">Runs ({stats.days}d)</th><th className="num">Total runs</th><th className="num">Links</th><th className="num">Paid</th><th>Joined</th><th>Last sign-in</th><th>Device</th><th /></tr></thead>
           <tbody>
             {visible.map(u => (
               <tr key={u.id}>
                 <td><strong>{u.email}</strong><small>{u.provider}</small></td>
-                <td><span className={`ad-plan ${u.plan}`}>{u.plan === "pro" ? <Crown size={11} /> : null}{u.plan.toUpperCase()}</span>{u.plan === "pro" && <small>until {date(u.pro_until)}</small>}</td>
+                <td><span className={`ad-plan ${u.plan}`}>{u.plan === "pro" ? <Crown size={11} /> : null}{u.plan === "pro" ? (u.tier === "mid" ? "MID" : "PRO") : "FREE"}</span>{u.plan === "pro" && <small>until {date(u.pro_until)}</small>}</td>
                 <td className="num">{u.plan === "pro" ? "∞" : `${u.runs_today}/3`}</td>
                 <td className="num">{u.runs_window}</td>
                 <td className="num">{u.runs_total}</td>
@@ -292,16 +303,18 @@ function UsersTab({ stats, reload }: { stats: Stats; reload: () => void }) {
                 <td className="num">{u.paid_total ? money(u.paid_total, stats.currency) : "—"}</td>
                 <td>{date(u.created_at)}</td>
                 <td>{relative(u.last_sign_in_at)}</td>
+                <td>{u.device ? <><span className="ad-device">{u.device}</span><small>active {relative(u.last_seen_at ?? null)}</small></> : <small>Not seen yet</small>}</td>
                 <td className="ad-actions">
                   {working === u.id ? <LoaderCircle className="spin" /> : <div>
-                    <button className="ad-link" onClick={() => change(u, "grant", 30)}>+30d Pro</button>
-                    <button className="ad-link" onClick={() => change(u, "grant", 365)}>+1y</button>
+                    <button className="ad-link" onClick={() => change(u, "grant", 30, "mid")}>+30d Mid</button>
+                    <button className="ad-link" onClick={() => change(u, "grant", 30, "pro")}>+30d Pro</button>
+                    <button className="ad-link" onClick={() => change(u, "grant", 365, u.tier === "mid" ? "mid" : "pro")}>+1y</button>
                     {u.plan === "pro" && <button className="ad-link danger" onClick={() => change(u, "revoke")}>Revoke</button>}
                   </div>}
                 </td>
               </tr>
             ))}
-            {!visible.length && <tr><td colSpan={10} className="ad-empty">No users match.</td></tr>}
+            {!visible.length && <tr><td colSpan={11} className="ad-empty">No users match.</td></tr>}
           </tbody>
         </table>
       </div>
@@ -337,7 +350,7 @@ function PaymentsTab({ stats }: { stats: Stats }) {
             {stats.payments.map(p => (
               <tr key={p.id}>
                 <td><strong>{p.email}</strong></td>
-                <td>Pro {p.period}</td>
+                <td>{p.tier === "mid" ? "Mid Ranker" : "Pro Ranker"} {p.period}</td>
                 <td className="num">{money(p.amount / 100, p.currency)}</td>
                 <td><span className={`ad-status ${p.status}`}>{p.status === "paid" ? "Paid" : "Not paid"}</span></td>
                 <td>{date(p.created_at)}</td>
@@ -457,6 +470,132 @@ function TemplatesTab() {
         </table>
       </div>
       <Pager page={page} total={data.total} size={PAGE} onPage={setPage} />
+    </section>
+  );
+}
+
+type PendingSite = {
+  id: string; url: string; host: string; type: "website" | "youtube"; links_total: number; runs: number;
+  last_run_at: string | null; audit_score: number | null; email: string; tier: "mid" | "pro";
+};
+
+// Links loaded side by side, and the pause between each group, while running a site.
+const PARALLEL = 4;
+const STEP_MS = 800;
+
+// Saved sites due for their weekly run. The admin runs them here: the owner's
+// links load in background frames, the site is re-audited, and the owner gets
+// a weekly progress email.
+function PendingTab({ onCount }: { onCount: (count: number) => void }) {
+  const [sites, setSites] = useState<PendingSite[] | null>(null);
+  const [ready, setReady] = useState(true);
+  const [batch, setBatch] = useState(1000);
+  const [queue, setQueue] = useState<string[]>([]);
+  const [current, setCurrent] = useState<{ site: PendingSite; links: string[]; done: number; score: number | null; auditDone: boolean } | null>(null);
+  const [message, setMessage] = useState("");
+  const [log, setLog] = useState<string[]>([]);
+
+  const load = () => adminApi<{ pending: PendingSite[]; ready: boolean }>("/admin/pending")
+    .then(data => { setSites(data.pending); setReady(data.ready); onCount(data.pending.length); })
+    .catch(cause => setMessage(cause instanceof Error ? cause.message : "Could not load pending runs."));
+  useEffect(() => { load(); }, []);
+
+  const start = async (site: PendingSite) => {
+    setMessage("");
+    try {
+      const { links } = await adminApi<{ links: string[] }>(`/admin/pending/${site.id}`, { method: "POST", body: JSON.stringify({ action: "links", batch }) });
+      setCurrent({ site, links, done: 0, score: null, auditDone: site.type !== "website" });
+      // Re-audit websites alongside the run; the score is saved with it.
+      if (site.type === "website") {
+        adminApi<{ score?: number }>("/tools/site-audit", { method: "POST", body: JSON.stringify({ url: site.url }) })
+          .then(report => setCurrent(c => c && c.site.id === site.id ? { ...c, score: typeof report.score === "number" ? report.score : null, auditDone: true } : c))
+          .catch(() => setCurrent(c => c && c.site.id === site.id ? { ...c, auditDone: true } : c));
+      }
+    } catch (cause) {
+      setMessage(`${site.host}: ${cause instanceof Error ? cause.message : "could not start"}`);
+      setQueue(q => q.filter(id => id !== site.id));
+    }
+  };
+
+  // Step through the links a few at a time.
+  useEffect(() => {
+    if (!current || current.done >= current.links.length) return;
+    const timer = window.setTimeout(() => setCurrent(c => c && { ...c, done: Math.min(c.links.length, c.done + PARALLEL) }), STEP_MS);
+    return () => window.clearTimeout(timer);
+  }, [current?.done, current?.links.length]);
+
+  // When the links and the audit are both done, save the run and move on.
+  useEffect(() => {
+    if (!current || current.done < current.links.length || !current.auditDone) return;
+    const { site, links, score } = current;
+    setCurrent(null);
+    adminApi<{ emailed: boolean }>(`/admin/pending/${site.id}`, { method: "POST", body: JSON.stringify({ action: "complete", linksTotal: links.length, linksSuccess: links.length, score }) })
+      .then(result => setLog(l => [`${site.host}: ${links.length.toLocaleString()} links${score !== null ? `, score ${score}` : ""}${result.emailed ? ", emailed owner" : ""}`, ...l]))
+      .catch(cause => setLog(l => [`${site.host}: run finished but not saved (${cause instanceof Error ? cause.message : "error"})`, ...l]))
+      .finally(() => {
+        setQueue(q => q.filter(id => id !== site.id));
+        setSites(list => {
+          const rest = list?.filter(s => s.id !== site.id) ?? null;
+          onCount(rest?.length ?? 0);
+          return rest;
+        });
+      });
+  }, [current?.done, current?.auditDone]);
+
+  // Run all: start the next queued site when nothing is running.
+  useEffect(() => {
+    if (current || !queue.length || !sites) return;
+    const next = sites.find(s => s.id === queue[0]);
+    if (next) start(next);
+    else setQueue(q => q.slice(1));
+  }, [current, queue, sites]);
+
+  const stop = () => { setQueue([]); setCurrent(null); setMessage("Stopped. The site stays pending."); };
+  const busy = !!current || queue.length > 0;
+  const frames = current ? current.links.slice(Math.max(0, current.done - PARALLEL), current.done) : [];
+
+  if (!sites) return <div className="ad-center">{message || <><LoaderCircle className="spin" /> Loading pending runs…</>}</div>;
+  return (
+    <section className="ad-card">
+      <div className="ad-card-head ad-row">
+        <div><h2>Pending runs</h2><p>{sites.length} saved {sites.length === 1 ? "site is" : "sites are"} due for the weekly run (paid customers, last run over 7 days ago)</p></div>
+        <div className="ad-row-actions">
+          <label className="ad-batch">Links per site<select value={batch} onChange={e => setBatch(Number(e.target.value))} disabled={busy}>{[500, 1000, 5000, 20000, 100000].map(n => <option key={n} value={n}>{n === 100000 ? "Plan maximum" : n.toLocaleString()}</option>)}</select></label>
+          {busy ? <button className="button button-secondary" onClick={stop}>Stop</button> : <button className="button button-primary" onClick={() => setQueue(sites.map(s => s.id))} disabled={!sites.length}><Zap /> Run all</button>}
+          <button className="button button-secondary" onClick={load} disabled={busy}><RefreshCw /> Refresh</button>
+        </div>
+      </div>
+      {!ready && <div className="ad-notice"><CircleHelp /> Saved sites need the plans migration. Run <code>supabase/migrations/20261031000000_linkpulse_plans_sites.sql</code> in the Supabase SQL editor.</div>}
+      {message && <div className="ad-notice">{message}</div>}
+      {current && (
+        <div className="ad-run">
+          <div className="ad-row"><strong>Running {current.site.host}</strong><span>{current.done.toLocaleString()} / {current.links.length.toLocaleString()} links · audit {current.auditDone ? (current.score !== null ? `score ${current.score}` : "skipped") : "running…"}</span></div>
+          <div className="ad-progress"><span style={{ width: `${current.links.length ? (current.done / current.links.length) * 100 : 100}%` }} /></div>
+          <small>Keep this tab open. About {Math.ceil(((current.links.length - current.done) / PARALLEL) * STEP_MS / 60000)} min left for this site.</small>
+          {frames.map(link => <iframe key={link} className="ad-frame" src={link} title="Weekly run link loading" aria-hidden="true" tabIndex={-1} sandbox="allow-scripts allow-same-origin" />)}
+        </div>
+      )}
+      <div className="ad-table-wrap">
+        <table className="ad-table">
+          <thead><tr><th>Site</th><th>Owner</th><th>Plan</th><th className="num">Links so far</th><th className="num">Runs</th><th className="num">Score</th><th>Last run</th><th /></tr></thead>
+          <tbody>
+            {sites.map(site => (
+              <tr key={site.id}>
+                <td><strong>{site.host}</strong><small className="ad-url">{site.url}</small></td>
+                <td>{site.email}</td>
+                <td><span className="ad-plan pro"><Crown size={11} />{site.tier === "mid" ? "MID" : "PRO"}</span></td>
+                <td className="num">{site.links_total.toLocaleString()}</td>
+                <td className="num">{site.runs}</td>
+                <td className="num">{site.audit_score ?? "—"}</td>
+                <td>{relative(site.last_run_at)}</td>
+                <td className="ad-actions">{current?.site.id === site.id ? <LoaderCircle className="spin" /> : queue.includes(site.id) ? <small>Queued</small> : <button className="ad-link" onClick={() => setQueue(q => [...q, site.id])}>Run</button>}</td>
+              </tr>
+            ))}
+            {!sites.length && <tr><td colSpan={8} className="ad-empty">No pending runs. Every saved site is up to date this week.</td></tr>}
+          </tbody>
+        </table>
+      </div>
+      {log.length > 0 && <div className="ad-log"><strong>Done this session</strong>{log.map((line, i) => <small key={i}>{line}</small>)}</div>}
     </section>
   );
 }

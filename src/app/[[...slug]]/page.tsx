@@ -1,28 +1,30 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import SiteApp from "../routes";
-import { PRICE_MONTHLY, PRICE_YEARLY, SITE_NAME, SITE_URL, SOCIAL_PROFILES, SUPPORT_EMAIL, SUPPORT_PHONE } from "../../lib/site";
+import { LIBRARY_LABEL, MID_LINKS_LABEL, PLANS, PRICE_MONTHLY, SITE_NAME, SITE_URL, SOCIAL_PROFILES, SUPPORT_EMAIL, SUPPORT_PHONE } from "../../lib/site";
 
 type PageSeo = { title: string; description: string; crumb?: string; noIndex?: boolean };
 
 const seo: Record<string, PageSeo> = {
-  "/": { title: "Free Backlink Generator Online – Create 100 Backlinks Instantly", description: "Free online backlink generator: create 100 discovery backlinks with a free account, no credit card. Watch every link in a live log and export a CSV report." },
-  "/generator": { title: "Backlink Generator Tool – Run 100 Free Backlinks Online", crumb: "Generator", description: "Paste your URL and run up to 100 free discovery backlinks online. Choose speed and order, follow each link in a live log, then copy or download the results." },
-  "/pricing": { title: `Backlink Generator Pricing – Free & Pro from ₹${PRICE_MONTHLY}`, crumb: "Pricing", description: `Start with one free run of 100 backlinks. Pro (₹${PRICE_MONTHLY}/month or ₹${PRICE_YEARLY}/year) unlocks 2,500+ backlink sources, YouTube backlinks, unlimited runs and run history.` },
-  "/platform": { title: "How Our Backlink Generator Works – Features & Reports", crumb: "Platform", description: "See how the backlink generator validates your URL, loads each public lookup page visibly, gives you pause and stop controls, and exports CSV reports." },
-  "/solutions": { title: "Backlinks for New Websites, Agencies & YouTube Videos", crumb: "Solutions", description: "Discovery backlink workflows for new website launches, content updates, YouTube videos and agency client reporting." },
-  "/company": { title: "About Backlink Generator – A Transparent Backlink Tool", crumb: "About", description: "Why Backlink Generator shows every link it loads, makes no ranking promises, and keeps a genuinely useful free plan." },
-  "/faq": { title: "Backlink Generator FAQ – Plans, Safety & Results", crumb: "FAQ", description: "Are free backlinks safe? Do they improve rankings? Answers about runs, Pro plans, YouTube mode, exports, privacy and refunds." },
+  "/": { title: "1 Lakh+ Backlinks in One Click – Free Backlink Generator", description: `No manual backlink service, no waiting: paste your URL and submit it to ${LIBRARY_LABEL} public lookup and search pages in one click. Start free with 100 links, live log and CSV report.` },
+  "/generator": { title: "Backlink Generator Tool – One-Click Backlink Submission", crumb: "Generator", description: `Paste your URL and run a one-click backlink submission: 100 links free, up to ${LIBRARY_LABEL} on Pro Ranker. Pause, resume, follow every link in a live log and export a report.` },
+  "/pricing": { title: `Backlink Generator Pricing – Free, Mid & Pro Ranker from ₹${PRICE_MONTHLY}`, crumb: "Pricing", description: `Start with one free run of 100 backlinks. Mid Ranker (₹${PLANS.mid.monthly}/30 days) gives up to ${MID_LINKS_LABEL} links per run; Pro Ranker (₹${PLANS.pro.monthly}/30 days) runs the full ${LIBRARY_LABEL} library. Both add YouTube backlinks, unlimited runs and weekly runs.` },
+  "/platform": { title: "How the One-Click Backlink Generator Works – Features", crumb: "Platform", description: `How Backlink Generator submits one URL to ${LIBRARY_LABEL} public lookup and search pages: ranked sources, live log, pause and resume, saved sites, weekly runs and CSV reports.` },
+  "/solutions": { title: "Backlinks for New Websites, Agencies & YouTube in One Click", crumb: "Solutions", description: "One-click discovery backlink workflows for new website launches, content updates, YouTube videos and agencies that report to clients." },
+  "/company": { title: "About Backlink Generator – One Click Instead of Manual Work", crumb: "About", description: "Why we built a one-click backlink tool instead of a manual backlink service, why we show every link it loads, and why we never promise rankings." },
+  "/faq": { title: "Backlink Generator FAQ – Plans, Safety & One-Click Runs", crumb: "FAQ", description: "Is a one-click backlink tool safe? How is it different from a backlink service? Answers about runs, Mid and Pro Ranker plans, YouTube mode, exports and refunds." },
   "/contact": { title: `Contact ${SITE_NAME} – Support & Billing Help`, crumb: "Contact", description: `Contact Backlink Generator by email or phone (${SUPPORT_PHONE}) for product questions, billing support, refunds and feedback.` },
   "/privacy": { title: `Privacy Policy | ${SITE_NAME}`, crumb: "Privacy Policy", description: "How Backlink Generator processes account information, anonymous guest device IDs, run records and payment information." },
-  "/terms": { title: `Terms of Service | ${SITE_NAME}`, crumb: "Terms of Service", description: "Backlink Generator terms for permitted use, Pro passes, availability and backlink ranking expectations." },
-  "/refund-policy": { title: `7-Day Refund Policy | ${SITE_NAME}`, crumb: "Refund Policy", description: "Backlink Generator refund eligibility for first-time Pro payments and how to request a refund." },
-  "/login": { title: `Sign In or Create an Account | ${SITE_NAME}`, description: "Sign in to access Pro generation, Pro passes, and run history.", noIndex: true },
-  "/history": { title: `Backlink Run History | ${SITE_NAME}`, description: "Review completed Pro backlink runs and prior reports.", noIndex: true },
-  "/account": { title: `Account and Subscription | ${SITE_NAME}`, description: "Manage your Backlink Generator account and Pro pass.", noIndex: true },
+  "/terms": { title: `Terms of Service | ${SITE_NAME}`, crumb: "Terms of Service", description: "Backlink Generator terms for permitted use, paid plans, availability and backlink ranking expectations." },
+  "/refund-policy": { title: `7-Day Refund Policy | ${SITE_NAME}`, crumb: "Refund Policy", description: "Backlink Generator refund eligibility for first-time Mid Ranker and Pro Ranker payments and how to request a refund." },
+  "/login": { title: `Sign In or Create an Account | ${SITE_NAME}`, description: "Sign in to run the generator, manage your plan, saved sites and run history.", noIndex: true },
+  "/history": { title: `Backlink Run History | ${SITE_NAME}`, description: "Your runs, links added and links left, with resume for unfinished runs.", noIndex: true },
+  "/account": { title: `Account and Subscription | ${SITE_NAME}`, description: "Manage your Backlink Generator account and plan.", noIndex: true },
+  "/analytics": { title: `Analytics | ${SITE_NAME}`, description: "Your links, runs and site growth over time.", noIndex: true },
+  "/sites": { title: `My Sites | ${SITE_NAME}`, description: "Your saved sites, with links added, growth, SEO score and weekly runs.", noIndex: true },
 };
 
-const shareImage = { url: "/opengraph-image", width: 1200, height: 630, alt: `${SITE_NAME} – create 100 free discovery backlinks` };
+const shareImage = { url: "/opengraph-image", width: 1200, height: 630, alt: `${SITE_NAME} – 1 lakh+ backlinks in one click, start free with 100` };
 
 // Pre-render every known page so they are served as static HTML. Anything else is a 404.
 export const dynamicParams = false;
@@ -80,11 +82,21 @@ function structuredData(path: string, page: PageSeo) {
           description: page.description,
           applicationCategory: "BusinessApplication",
           operatingSystem: "Web browser",
+          featureList: [
+            `One-click submission to ${LIBRARY_LABEL} public lookup and search pages`,
+            "100 free backlinks with a free account",
+            "Live log of every link, with pause and resume",
+            "Saved sites with weekly runs and growth charts",
+            "YouTube video backlinks",
+            "CSV and TXT export",
+          ],
           publisher: { "@id": `${SITE_URL}/#organization` },
           offers: [
             { "@type": "Offer", name: "Free", price: "0", priceCurrency: "INR" },
-            { "@type": "Offer", name: "Pro Monthly (30 days)", price: String(PRICE_MONTHLY), priceCurrency: "INR" },
-            { "@type": "Offer", name: "Pro Yearly (365 days)", price: String(PRICE_YEARLY), priceCurrency: "INR" },
+            { "@type": "Offer", name: `${PLANS.mid.name} Monthly (30 days)`, price: String(PLANS.mid.monthly), priceCurrency: "INR" },
+            { "@type": "Offer", name: `${PLANS.mid.name} Yearly (365 days)`, price: String(PLANS.mid.yearly), priceCurrency: "INR" },
+            { "@type": "Offer", name: `${PLANS.pro.name} Monthly (30 days)`, price: String(PLANS.pro.monthly), priceCurrency: "INR" },
+            { "@type": "Offer", name: `${PLANS.pro.name} Yearly (365 days)`, price: String(PLANS.pro.yearly), priceCurrency: "INR" },
           ],
         },
       ],

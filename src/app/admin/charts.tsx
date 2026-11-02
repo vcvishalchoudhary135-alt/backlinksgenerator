@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import "./charts.css";
 
 // Single-series column chart: thin columns with a 4px rounded cap, a 2px gap
 // between neighbours, hairline gridlines, and a per-day hover tooltip.
@@ -80,6 +81,89 @@ export function ColumnChart({
       {width === 0 && <div style={{ height }} />}
       {hover !== null && data[hover] && (
         <div className="ad-tooltip" style={{ left: Math.min(width - 130, Math.max(0, pad.left + hover * band + band / 2 - 65)) }}>
+          <small>{shortDate(data[hover].date)}</small>
+          <strong>{format(data[hover].value)}</strong>
+          <span>{label}</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Single-series area chart for running totals: a 2px line over a soft fill,
+// with a crosshair and tooltip that follow the nearest day.
+export function AreaChart({
+  data,
+  format = value => value.toLocaleString(),
+  label,
+}: {
+  data: { date: string; value: number }[];
+  format?: (value: number) => string;
+  label: string;
+}) {
+  const wrap = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
+  const [hover, setHover] = useState<number | null>(null);
+  const [showTable, setShowTable] = useState(false);
+
+  useEffect(() => {
+    if (!wrap.current) return;
+    const observer = new ResizeObserver(([entry]) => setWidth(Math.max(240, entry.contentRect.width)));
+    observer.observe(wrap.current);
+    return () => observer.disconnect();
+  }, []);
+
+  const height = 180;
+  const pad = { top: 12, right: 8, bottom: 24, left: 44 };
+  const plotW = width - pad.left - pad.right;
+  const plotH = height - pad.top - pad.bottom;
+  const max = niceMax(Math.max(0, ...data.map(d => d.value)));
+  const ticks = [0, max / 2, max];
+  const x = (i: number) => pad.left + (data.length > 1 ? (i / (data.length - 1)) * plotW : plotW / 2);
+  const y = (value: number) => pad.top + plotH - (value / max) * plotH;
+  const line = data.map((d, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(d.value).toFixed(1)}`).join(" ");
+  const labelIndexes = data.length > 1 ? [0, Math.floor((data.length - 1) / 2), data.length - 1] : [0];
+
+  const onMove = (event: React.MouseEvent<SVGSVGElement>) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    const position = (event.clientX - box.left - pad.left) / Math.max(1, plotW);
+    setHover(Math.min(data.length - 1, Math.max(0, Math.round(position * (data.length - 1)))));
+  };
+
+  if (showTable) {
+    return (
+      <div className="ad-chart">
+        <button className="ad-link" onClick={() => setShowTable(false)}>Show chart</button>
+        <div className="ad-mini-table"><table><thead><tr><th>Date</th><th>{label}</th></tr></thead><tbody>{[...data].reverse().map(d => <tr key={d.date}><td>{shortDate(d.date)}</td><td>{format(d.value)}</td></tr>)}</tbody></table></div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="ad-chart" ref={wrap}>
+      <button className="ad-link" onClick={() => setShowTable(true)}>Show table</button>
+      {width > 0 && data.length > 0 && <svg width={width} height={height} role="img" aria-label={`${label} over time`} onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
+        {ticks.map(tick => (
+          <g key={tick}>
+            <line x1={pad.left} x2={width - pad.right} y1={y(tick)} y2={y(tick)} className="ad-grid" />
+            <text x={pad.left - 8} y={y(tick)} className="ad-tick" textAnchor="end" dominantBaseline="middle">{compact(tick)}</text>
+          </g>
+        ))}
+        <path d={`${line} L${x(data.length - 1)},${pad.top + plotH} L${x(0)},${pad.top + plotH} Z`} className="ad-area" />
+        <path d={line} className="ad-line" />
+        {hover !== null && (
+          <g>
+            <line x1={x(hover)} x2={x(hover)} y1={pad.top} y2={pad.top + plotH} className="ad-crosshair" />
+            <circle cx={x(hover)} cy={y(data[hover].value)} r={4} className="ad-dot" />
+          </g>
+        )}
+        {labelIndexes.map(i => (
+          <text key={i} x={x(i)} y={height - 6} className="ad-tick" textAnchor={i === 0 ? "start" : i === data.length - 1 ? "end" : "middle"}>{shortDate(data[i].date)}</text>
+        ))}
+      </svg>}
+      {width === 0 && <div style={{ height }} />}
+      {hover !== null && data[hover] && (
+        <div className="ad-tooltip" style={{ left: Math.min(width - 130, Math.max(0, x(hover) - 65)) }}>
           <small>{shortDate(data[hover].date)}</small>
           <strong>{format(data[hover].value)}</strong>
           <span>{label}</span>

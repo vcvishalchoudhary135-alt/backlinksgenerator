@@ -3,8 +3,8 @@ import { paymentMode } from "../../../../lib/server/razorpay";
 
 type RunRow = { user_id: string; links_total: number; links_success: number; target_url: string; created_at: string };
 type UsageRow = { user_id: string | null; plan: string; links: number; target_host: string | null; created_at: string; device_hash?: string | null };
-type PaymentRow = { id: string; user_id: string; period: string; amount: number; currency: string; status: string; razorpay_payment_id: string | null; created_at: string; paid_at: string | null };
-type ProfileRow = { id: string; email: string; plan: string; pro_until: string | null; runs_today: number; last_run_date: string | null; created_at: string };
+type PaymentRow = { id: string; user_id: string; period: string; tier?: string | null; amount: number; currency: string; status: string; razorpay_payment_id: string | null; created_at: string; paid_at: string | null };
+type ProfileRow = { id: string; email: string; plan: string; tier?: string | null; last_device?: string | null; last_seen_at?: string | null; pro_until: string | null; runs_today: number; last_run_date: string | null; created_at: string };
 
 const day = (iso: string) => iso.slice(0, 10);
 
@@ -18,9 +18,14 @@ export async function GET(request: Request) {
     const sinceIso = since.toISOString();
 
     const [profiles, runs, payments, authUsers] = await Promise.all([
-      selectAll<ProfileRow>((from, to) => db().from("lp_profiles").select("id, email, plan, pro_until, runs_today, last_run_date, created_at").order("created_at").range(from, to)),
-      selectAll<RunRow>((from, to) => db().from("lp_runs").select("user_id, links_total, links_success, target_url, created_at").order("created_at").range(from, to)),
-      selectAll<PaymentRow>((from, to) => db().from("lp_payments").select("id, user_id, period, amount, currency, status, razorpay_payment_id, created_at, paid_at").order("created_at", { ascending: false }).range(from, to)),
+      // tier arrives with migration 20261031000000 and the device with 20261102010000; fall back until then.
+      selectAll<ProfileRow>((from, to) => db().from("lp_profiles").select("id, email, plan, tier, last_device, last_seen_at, pro_until, runs_today, last_run_date, created_at").order("created_at").range(from, to), 50_000)
+        .catch(() => selectAll<ProfileRow>((from, to) => db().from("lp_profiles").select("id, email, plan, tier, pro_until, runs_today, last_run_date, created_at").order("created_at").range(from, to), 50_000))
+        .catch(() => selectAll<ProfileRow>((from, to) => db().from("lp_profiles").select("id, email, plan, pro_until, runs_today, last_run_date, created_at").order("created_at").range(from, to), 50_000)),
+      // Newest 50,000 runs at most, so the dashboard stays fast as runs pile up.
+      selectAll<RunRow>((from, to) => db().from("lp_runs").select("user_id, links_total, links_success, target_url, created_at").order("created_at", { ascending: false }).range(from, to), 50_000),
+      selectAll<PaymentRow>((from, to) => db().from("lp_payments").select("id, user_id, period, tier, amount, currency, status, razorpay_payment_id, created_at, paid_at").order("created_at", { ascending: false }).range(from, to), 10_000)
+        .catch(() => selectAll<PaymentRow>((from, to) => db().from("lp_payments").select("id, user_id, period, amount, currency, status, razorpay_payment_id, created_at, paid_at").order("created_at", { ascending: false }).range(from, to), 10_000)),
       (async () => {
         const users = new Map<string, { last_sign_in_at: string | null; provider: string }>();
         for (let page = 1; ; page++) {
@@ -35,7 +40,7 @@ export async function GET(request: Request) {
     // Guest usage needs the lp_usage table (migration 20261005000000).
     let usage: UsageRow[] | null = null;
     // device_hash arrives with migration 20261028000000; fall back to the older columns until then.
-    const loadUsage = (columns: string) => selectAll<UsageRow>((from, to) => db().from("lp_usage").select(columns).gte("created_at", sinceIso).order("created_at").range(from, to) as unknown as PromiseLike<{ data: UsageRow[] | null; error: unknown }>);
+    const loadUsage = (columns: string) => selectAll<UsageRow>((from, to) => db().from("lp_usage").select(columns).gte("created_at", sinceIso).order("created_at").range(from, to) as unknown as PromiseLike<{ data: UsageRow[] | null; error: unknown }>, 100_000);
     try {
       usage = await loadUsage("user_id, plan, links, target_host, created_at, device_hash").catch(() => loadUsage("user_id, plan, links, target_host, created_at"));
     } catch {
@@ -103,9 +108,12 @@ export async function GET(request: Request) {
         id: p.id,
         email: p.email,
         plan: isPro(p) ? "pro" : "free",
+        tier: isPro(p) ? (p.tier === "mid" ? "mid" : "pro") : null,
         pro_until: p.pro_until,
         created_at: p.created_at,
         last_sign_in_at: auth?.last_sign_in_at ?? null,
+        device: p.last_device ?? null,
+        last_seen_at: p.last_seen_at ?? null,
         provider: auth?.provider ?? "email",
         runs_today: p.last_run_date === today ? p.runs_today : 0,
         runs_total: s?.runs ?? 0,
@@ -137,6 +145,7 @@ export async function GET(request: Request) {
         totalUsers: users.length,
         newUsers: sum("signups"),
         proUsers: proActive,
+        midUsers: users.filter(u => u.tier === "mid").length,
         freeUsers: users.length - proActive,
         activeUsers: users.filter(u => u.last_sign_in_at && u.last_sign_in_at >= sinceIso).length,
         runs: sum("runs"),

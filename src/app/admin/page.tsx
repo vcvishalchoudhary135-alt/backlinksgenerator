@@ -49,7 +49,7 @@ type AdminUser = {
 
 type Template = { id: string; name: string; template: string; category: string; type: string; tier: string; active: boolean; domain_rank?: number | null };
 
-const TABS = ["Overview", "Pending runs", "Users", "Payments", "Templates"] as const;
+const TABS = ["Overview", "Pending runs", "Tools", "Users", "Payments", "Templates"] as const;
 type Tab = (typeof TABS)[number];
 
 export default function AdminDashboard() {
@@ -129,6 +129,7 @@ export default function AdminDashboard() {
         {stats && tab === "Payments" && <PaymentsTab stats={stats} />}
         {tab === "Templates" && <TemplatesTab />}
         {tab === "Pending runs" && <PendingTab onCount={setPendingCount} />}
+        {tab === "Tools" && <ToolsTab days={days} />}
       </main>
     </div>
   );
@@ -597,5 +598,95 @@ function PendingTab({ onCount }: { onCount: (count: number) => void }) {
       </div>
       {log.length > 0 && <div className="ad-log"><strong>Done this session</strong>{log.map((line, i) => <small key={i}>{line}</small>)}</div>}
     </section>
+  );
+}
+
+type ToolStats = {
+  ready: boolean; days: number; capped?: boolean;
+  tools: { tool: string; uses: number; users: number; guests: number; guestUses: number }[];
+  daily: ({ date: string; all: number } & Record<string, number | string>)[];
+  topTargets: { tool: string; host: string; uses: number }[];
+  recent: { id: number; tool: string; who: string; signedIn: boolean; plan: string; device: string | null; target: string | null; at: string }[];
+};
+
+const TOOL_NAMES: Record<string, string> = {
+  generator: "Backlink generator",
+  "site-audit": "Website audit",
+  "audit-report": "PDF audit report",
+  "link-check": "Link checker",
+  authority: "Authority checker",
+  pagespeed: "PageSpeed",
+};
+
+// Who used which tool: totals per tool, daily uses, top checked sites and the latest uses.
+function ToolsTab({ days }: { days: number }) {
+  const [data, setData] = useState<ToolStats | null>(null);
+  const [error, setError] = useState("");
+  const [tool, setTool] = useState("all");
+  const [query, setQuery] = useState("");
+
+  useEffect(() => {
+    setError("");
+    adminApi<ToolStats>(`/admin/tools?days=${days}`).then(setData).catch(cause => setError(cause instanceof Error ? cause.message : "Could not load tool usage."));
+  }, [days]);
+
+  if (error) return <div className="ad-error"><CircleHelp /> {error}</div>;
+  if (!data) return <div className="ad-center"><LoaderCircle className="spin" /> Loading tool usage…</div>;
+  if (!data.ready) return <div className="ad-notice"><CircleHelp /> Tool tracking needs its migration. Run <code>supabase/migrations/20261102020000_linkpulse_tool_events.sql</code> in the Supabase SQL editor.</div>;
+
+  const label = tool === "all" ? "All tools" : TOOL_NAMES[tool];
+  const series = data.daily.map(d => ({ date: d.date, value: Number(tool === "all" ? d.all : d[tool] ?? 0) }));
+  const targets = data.topTargets.filter(t => tool === "all" || t.tool === tool).slice(0, 10);
+  const recent = data.recent.filter(r => (tool === "all" || r.tool === tool) && `${r.who} ${r.target ?? ""}`.toLowerCase().includes(query.toLowerCase()));
+  const total = data.tools.reduce((sum, t) => sum + t.uses, 0);
+
+  return (
+    <>
+      {data.capped && <div className="ad-notice"><CircleHelp /> Showing the newest 50,000 uses in this period.</div>}
+      <section className="ad-tiles">
+        <Tile icon={<Zap />} label="Tool uses" value={total.toLocaleString()} note={`all tools, last ${data.days} days`} />
+        {data.tools.map(t => (
+          <Tile key={t.tool} icon={<BarChart3 />} label={TOOL_NAMES[t.tool]} value={t.uses.toLocaleString()} note={`${t.users} signed-in users · ${t.guests} guest devices`} />
+        ))}
+      </section>
+
+      <div className="ad-toolbar">
+        <select value={tool} onChange={e => setTool(e.target.value)} aria-label="Tool">
+          <option value="all">All tools</option>
+          {Object.entries(TOOL_NAMES).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
+        </select>
+      </div>
+
+      <section className="ad-grid-2">
+        <ChartCard title={`${label}: uses per day`} subtitle={`Last ${data.days} days`}><ColumnChart data={series} label="Uses" /></ChartCard>
+        <ChartCard title="Most checked sites" subtitle={`${label}, last ${data.days} days`}><BarList rows={targets.map(t => ({ label: tool === "all" ? `${t.host} · ${TOOL_NAMES[t.tool]}` : t.host, value: t.uses }))} empty="No uses in this period." /></ChartCard>
+      </section>
+
+      <section className="ad-card">
+        <div className="ad-card-head ad-row">
+          <div><h2>Who used it</h2><p>Latest {Math.min(200, data.recent.length)} uses{tool === "all" ? "" : ` of the ${label.toLowerCase()}`}</p></div>
+          <button className="button button-secondary" onClick={() => downloadCsv("linkpulse-tool-uses.csv", recent.map(r => ({ time: r.at, tool: TOOL_NAMES[r.tool], user: r.who, plan: r.plan, device: r.device ?? "", site: r.target ?? "" })))}><Download /> Export CSV</button>
+        </div>
+        <div className="ad-toolbar"><label className="ad-search"><Search /><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search user or site…" /></label></div>
+        <div className="ad-table-wrap">
+          <table className="ad-table">
+            <thead><tr><th>When</th><th>Tool</th><th>User</th><th>Plan</th><th>Device</th><th>Site</th></tr></thead>
+            <tbody>
+              {recent.map(r => (
+                <tr key={r.id}>
+                  <td>{relative(r.at)}<small>{new Date(r.at).toLocaleString()}</small></td>
+                  <td>{TOOL_NAMES[r.tool] ?? r.tool}</td>
+                  <td><strong>{r.who}</strong>{!r.signedIn && <small>not signed in</small>}</td>
+                  <td><span className={`ad-plan ${r.plan === "mid" || r.plan === "pro" ? "pro" : "free"}`}>{r.plan.toUpperCase()}</span></td>
+                  <td>{r.device ?? "—"}</td>
+                  <td><span className="ad-url">{r.target ?? "—"}</span></td>
+                </tr>
+              ))}
+              {!recent.length && <tr><td colSpan={6} className="ad-empty">No uses match.</td></tr>}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </>
   );
 }

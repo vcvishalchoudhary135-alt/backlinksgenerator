@@ -1,4 +1,5 @@
 import { db, fail, HttpError } from "../../../../lib/server/supabase-admin";
+import { logToolUse } from "../../../../lib/server/tool-log";
 import { registrableDomain, UA } from "../../../../lib/server/web";
 
 // Free Authority Checker. For each domain it combines:
@@ -198,6 +199,7 @@ export async function POST(request: Request) {
     await writeCache(rows.filter((row, i) => !moz[i].error && (!opr.error || opr.error === "not-configured")));
 
     const all = new Map([...cached, ...rows.map(row => [row.domain, row] as const)]);
+    await logToolUse(request, "authority", domains.length > 1 ? `${domains[0]} +${domains.length - 1} more` : domains[0]);
     return Response.json({
       openPageRank: opr.error ?? "ok",
       mozMetrics: !fresh.length ? "ok" : moz.find(m => m.error)?.error ?? "ok",

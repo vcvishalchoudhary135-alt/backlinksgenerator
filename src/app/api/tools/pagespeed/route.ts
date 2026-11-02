@@ -1,4 +1,5 @@
 import { fail, HttpError } from "../../../../lib/server/supabase-admin";
+import { logToolUse } from "../../../../lib/server/tool-log";
 import { parseUserUrl } from "../../../../lib/server/web";
 
 // Core Web Vitals for the Website Audit, from Google PageSpeed Insights (mobile):
@@ -34,6 +35,7 @@ export async function POST(request: Request) {
     const metrics: Record<string, Field> = data.loadingExperience?.metrics ?? {};
     const field = (id: string) => metrics[id] ? { value: metrics[id].percentile ?? null, category: metrics[id].category ?? null } : null;
     const score = data.lighthouseResult?.categories?.performance?.score;
+    await logToolUse(request, "pagespeed", url.href);
 
     return Response.json({
       score: typeof score === "number" ? Math.round(score * 100) : null,

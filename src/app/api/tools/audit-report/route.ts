@@ -1,4 +1,5 @@
 import { fail, getProfile, HttpError, requireUser } from "../../../../lib/server/supabase-admin";
+import { logToolUse } from "../../../../lib/server/tool-log";
 import { htmlToPdf } from "../../../../lib/server/pdf";
 import { parseUserUrl } from "../../../../lib/server/web";
 import { SITE_NAME, SITE_URL } from "../../../../lib/site";
@@ -321,7 +322,7 @@ export async function POST(request: Request) {
     const url = parseUserUrl(String(report.finalUrl ?? "").slice(0, 2000)).href;
     report.finalUrl = url;
 
-    const [desktop, phone] = await Promise.all([screenshot(url, "desktop"), screenshot(url, "phone")]);
+    const [desktop, phone] = await Promise.all([screenshot(url, "desktop"), screenshot(url, "phone"), logToolUse(request, "audit-report", url, user)]);
     // "html" keeps the old print-in-browser page as a fallback; the default is a real PDF file.
     if (body.format === "html") {
       const html = render(report, (body.speed ?? null) as Speed, { desktop, phone }, false);

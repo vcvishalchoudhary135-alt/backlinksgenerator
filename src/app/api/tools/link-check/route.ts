@@ -1,4 +1,5 @@
 import { fail, HttpError } from "../../../../lib/server/supabase-admin";
+import { logToolUse } from "../../../../lib/server/tool-log";
 import { attr, decode, metaContent, pageTitle, plain } from "../../../../lib/server/html";
 import { linkStatus, parseUserUrl, readText, registrableDomain, safeFetch } from "../../../../lib/server/web";
 
@@ -101,6 +102,7 @@ export async function POST(request: Request) {
     }
 
     const count = (test: (link: Link) => boolean) => links.filter(test).length;
+    await logToolUse(request, "link-check", pageUrl.href);
     return Response.json({
       url: pageUrl.href,
       finalUrl: finalUrl.href,

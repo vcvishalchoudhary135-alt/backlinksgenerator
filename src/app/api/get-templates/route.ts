@@ -8,6 +8,7 @@ import {
 } from "../../../lib/server/supabase-admin";
 import { buildLinks, newSeed } from "../../../lib/server/links";
 import { saveSite } from "../../../lib/server/sites";
+import { logToolUse } from "../../../lib/server/tool-log";
 import { consumeTool, toolUsage, usageIds } from "../../../lib/server/tool-quota";
 import { youtubeId } from "../../../lib/server/templates";
 
@@ -105,6 +106,7 @@ export async function POST(request: Request) {
     if (usageError) ({ error: usageError } = await db().from("lp_usage").insert(row));
     if (usageError) console.warn("Usage not logged:", usageError.message);
 
+    await logToolUse(request, "generator", target.href, user);
     const { count } = await db().from("lp_templates").select("id", { count: "exact", head: true }).eq("active", true).eq("type", "website");
     return Response.json({ links, ranks, available: count ?? links.length, usage, runId, offset: 0, total: links.length });
   } catch (cause) {

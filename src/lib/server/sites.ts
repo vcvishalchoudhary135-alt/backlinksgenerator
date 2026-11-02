@@ -1,4 +1,5 @@
 import { db } from "./supabase-admin";
+import { youtubeId } from "./templates";
 
 export type SiteRow = {
   id: string;
@@ -21,18 +22,29 @@ export function siteHost(url: string) {
   try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return url.slice(0, 255); }
 }
 
-// Finds or creates the saved site for this URL. Returns null until the
-// plans/sites migration has run, so runs still save without it.
+// A site is a domain, not an exact URL: http://example.com and
+// https://www.example.com/page are one site. Each YouTube video is its own site.
+// Keep in step with the backfill in migration 20261102030000.
+export function siteKey(url: string, type: "website" | "youtube") {
+  if (type === "youtube") {
+    const id = youtubeId(url);
+    return id ? `youtube:${id}` : url;
+  }
+  return siteHost(url).toLowerCase();
+}
+
+// Finds or creates the saved site for this URL, and keeps the URL most recently
+// run on it (used by "Run now"). Returns null until the sites migration has run.
 export async function saveSite(userId: string, url: string, type: "website" | "youtube") {
+  const key = siteKey(url, type);
+  const host = type === "youtube" && key.startsWith("youtube:") ? `youtu.be/${key.slice(8)}` : siteHost(url);
   const { data, error } = await db()
     .from("lp_sites")
-    .upsert({ user_id: userId, url, host: siteHost(url), type }, { onConflict: "user_id,url", ignoreDuplicates: true })
+    .upsert({ user_id: userId, site_key: key, url, host, type }, { onConflict: "user_id,site_key" })
     .select("id")
     .maybeSingle();
   if (error) { console.warn("Site not saved:", error.message); return null; }
-  if (data) return data.id as string;
-  const existing = await db().from("lp_sites").select("id").eq("user_id", userId).eq("url", url).maybeSingle();
-  return (existing.data?.id as string | undefined) ?? null;
+  return (data?.id as string | undefined) ?? null;
 }
 
 // Records a finished run against its site and the user's run history.

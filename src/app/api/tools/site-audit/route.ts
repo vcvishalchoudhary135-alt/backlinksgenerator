@@ -1,5 +1,6 @@
 import { connect } from "node:tls";
 import { fail, HttpError, isAdmin, optionalUser } from "../../../../lib/server/supabase-admin";
+import { logToolUse } from "../../../../lib/server/tool-log";
 import { attr, decode, metaContent, pageTitle, plain, visibleText } from "../../../../lib/server/html";
 import { consumeTeaser, consumeTool, toolUsage } from "../../../../lib/server/tool-quota";
 import { assertPublic, linkStatus, parseUserUrl, readText, registrableDomain, safeFetch } from "../../../../lib/server/web";
@@ -634,6 +635,8 @@ export async function POST(request: Request) {
     const topIssues = checks.filter(c => c.status === "fail" || c.status === "warn")
       .sort((a, b) => rank[a.impact] - rank[b.impact] || (a.status === "fail" ? -1 : 1)).slice(0, 3);
 
+    // The admin's weekly re-audits are not customer use.
+    if (!user || !isAdmin(user)) await logToolUse(request, "site-audit", pageUrl.href, user);
     return Response.json({
       teaser,
       hiddenChecks: teaser ? checks.length - topIssues.length : 0,

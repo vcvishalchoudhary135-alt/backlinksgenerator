@@ -678,7 +678,7 @@ Bloggers and publications publish gift guides around Diwali, Raksha Bandhan, Chr
 
 ## 10. Use discovery links for new collections
 
-When you launch a new store or domain, crawlers need to find it. A quick scan with [Backlink Generator](/) submits your URL to public lookup pages that mention your domain. Most of these links are nofollow discovery mentions, so they help crawling rather than rankings, and they are no substitute for the tactics above. Pro adds 2,500+ sources and unlimited runs; see [pricing](/pricing).
+When you launch a new store or domain, crawlers need to find it. A quick scan with [Backlink Generator](/) submits your URL to public lookup pages that mention your domain. Most of these links are nofollow discovery mentions, so they help crawling rather than rankings, and they are no substitute for the tactics above. Paid plans add up to 1 lakh+ sources and unlimited runs; see [pricing](/pricing).
 
 ## Do not forget internal links
 

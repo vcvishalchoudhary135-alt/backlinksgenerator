@@ -2581,15 +2581,15 @@ button.audit-bar-row:hover, button.audit-bar-row:focus-visible, .audit-bar-row.a
 .dash-menu button.danger:hover { background: color-mix(in srgb, var(--danger) 9%, transparent); }
 .dash-menu hr { border: 0; border-top: 1px solid var(--line); margin: 4px 0; }
 
-.dash-welcome { position: relative; overflow: hidden; display: flex; justify-content: space-between; align-items: center; gap: 24px; padding: 28px 30px; border-radius: 20px; color: #fff; background: linear-gradient(135deg, #1559c4, var(--chrome-blue) 45%, #2f8f5b); box-shadow: 0 22px 50px rgba(26,115,232,.25); }
-.dash-welcome::after { content: ""; position: absolute; width: 340px; height: 340px; right: -80px; top: -160px; border-radius: 50%; background: radial-gradient(circle, rgba(251,188,4,.45), transparent 65%); pointer-events: none; }
-.dash-welcome > * { position: relative; z-index: 1; }
-.dash-welcome-tag { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 99px; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.25); font-size: 11px; font-weight: 700; }
-.dash-welcome-tag svg { width: 13px; }
-.dash-welcome h1 { margin: 12px 0 6px; font-size: clamp(22px, 3vw, 30px); letter-spacing: -1px; color: #fff; }
-.dash-welcome p { margin: 0; max-width: 560px; font-size: 13px; line-height: 1.6; color: rgba(255,255,255,.85); }
-.dash-welcome-actions { display: flex; gap: 10px; flex-wrap: wrap; flex: none; }
-.dash-welcome-actions .button-secondary { color: #fff; background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.3); }
+.dash-welcome { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 16px 20px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); box-shadow: inset 4px 0 0 var(--chrome-blue), 0 4px 14px rgba(29,45,70,.04); }
+.dash-welcome > div:first-child { min-width: 0; display: grid; gap: 4px; }
+.dash-welcome h1 { margin: 0; font-size: 20px; letter-spacing: -.5px; }
+.dash-welcome p { margin: 0; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+.dash-welcome p svg { width: 15px; color: var(--success); }
+.dash-next-link { justify-self: start; display: inline-flex; align-items: center; gap: 5px; padding: 0; border: 0; background: none; color: var(--blue); font-size: 13px; font-weight: 700; cursor: pointer; }
+.dash-next-link svg { width: 14px; transition: transform .15s ease; }
+.dash-next-link:hover svg { transform: translateX(3px); }
+.dash-welcome-actions { display: flex; gap: 8px; flex-wrap: wrap; flex: none; }
 
 .dash-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
 .dash-stat { display: grid; gap: 2px; padding: 20px; transition: transform .2s ease, box-shadow .2s ease; }
@@ -2756,17 +2756,6 @@ button.audit-bar-row:hover, button.audit-bar-row:focus-visible, .audit-bar-row.a
 @media (max-width: 560px) { .upgrade-after { margin: 12px 16px 4px; } }
 
 /* Overview: proof line, next step, "How it works" guide and stat hints */
-.dash-welcome .dash-proof { display: flex; align-items: flex-start; gap: 7px; margin-top: 12px; padding: 8px 12px; width: fit-content; border-radius: 10px; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.22); color: #fff; font-weight: 600; }
-.dash-proof svg { width: 16px; flex: none; margin-top: 2px; color: #b7f5c8; }
-
-.dash-next { display: flex; align-items: center; gap: 16px; padding: 16px 20px; border-color: color-mix(in srgb, var(--blue) 30%, var(--line)); background: linear-gradient(90deg, var(--blue-soft), var(--surface) 70%); overflow: visible; }
-.dash-next-icon { width: 40px; height: 40px; flex: none; border-radius: 12px; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, var(--chrome-blue), #4a8ef0); }
-.dash-next-icon svg { width: 18px; }
-.dash-next > div { flex: 1; min-width: 0; display: grid; gap: 2px; }
-.dash-next small { color: var(--blue); font-size: 10px; font-weight: 800; letter-spacing: .9px; text-transform: uppercase; }
-.dash-next strong { font-size: 15px; }
-.dash-next p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
-.dash-next .button { flex: none; }
 
 .dash-guide { padding: 22px; overflow: visible; display: grid; gap: 18px; }
 .dash-guide .dash-card-head { margin-bottom: 0; }
@@ -2801,12 +2790,10 @@ button.audit-bar-row:hover, button.audit-bar-row:focus-visible, .audit-bar-row.a
 @media (max-width: 760px) {
   .dash-steps { grid-template-columns: 1fr; }
   .dash-steps li:not(:last-child)::after { content: "↓"; right: auto; left: 50%; top: auto; bottom: -13px; transform: translateX(-50%); }
-  .dash-next { flex-wrap: wrap; }
-  .dash-next .button { width: 100%; }
 }
 @media (max-width: 640px) {
-  .dash-welcome { flex-direction: column; align-items: flex-start; padding: 22px 18px; }
-  .dash-welcome-actions, .dash-welcome-actions .button { width: 100%; }
+  .dash-welcome { flex-direction: column; align-items: stretch; padding: 14px 16px; }
+  .dash-welcome-actions .button { flex: 1; }
   .dash-sites { grid-template-columns: 1fr; }
   .dash-profile-text { display: none; }
   .dash-stat strong { font-size: 24px; }

@@ -2603,27 +2603,26 @@ function DashboardHome() {
 
   return (
     <div className="dashboard-stack">
+      {/* One slim header: greeting, one line of progress, the next step as a link. Plan details live in the sidebar. */}
       <section className="dash-welcome">
         <div>
-          <span className="dash-welcome-tag"><Sparkles /> {planName(profile)} plan</span>
           <h1>Welcome back, {name}</h1>
-          <p>{paid ? "Your saved sites get fresh links every week. Start a run any time to add more." : runs?.length ? `You've used your free run of ${FREE_LINKS} links. Mid Ranker and Pro Ranker give unlimited runs with up to ${LIBRARY_LABEL} links each.` : `Your first run of ${FREE_LINKS} links is free. After that, paid plans give unlimited runs with up to ${LIBRARY_LABEL} links each.`}</p>
-          {linksTotal > 0 && sites && <p className="dash-proof"><CheckCircle2 /> Your {sites.sites.length === 1 ? "site has" : `${sites.sites.length} sites have`} received {linksTotal.toLocaleString("en-IN")} discovery links so far{best && best.to > best.from ? `, and ${best.host}'s SEO score went from ${best.from} to ${best.to}` : ""}.</p>}
+          <p>
+            {linksTotal > 0 && sites
+              ? <><CheckCircle2 /> {linksTotal.toLocaleString("en-IN")} discovery links sent{sites.sites.length > 1 ? ` across ${sites.sites.length} sites` : ""}{best && best.to > best.from ? ` · ${best.host} SEO score ${best.from} → ${best.to}` : ""}</>
+              : paid ? "Start a run to send fresh links to your site." : `Your first run of ${FREE_LINKS} links is free.`}
+          </p>
+          {nextStep && (nextStep.to
+            ? <Link className="dash-next-link" to={nextStep.to}>Next: {nextStep.title} <ArrowRight /></Link>
+            : <button type="button" className="dash-next-link" onClick={openUpgrade}>Next: {nextStep.title} <ArrowRight /></button>)}
         </div>
         <div className="dash-welcome-actions">
-          <Link className="button button-gold button-large" to="/generator"><Play /> Start a run</Link>
-          {!paid && <button type="button" className="button button-secondary button-large" onClick={openUpgrade}><Crown /> See plans</button>}
-          {!guideOpen && <button type="button" className="button button-secondary button-large" onClick={() => toggleGuide(true)}><CircleHelp /> How it works</button>}
+          {!paid && runs?.length
+            ? <button type="button" className="button button-gold" onClick={openUpgrade}><Crown /> Upgrade</button>
+            : <Link className="button button-primary" to="/generator"><Play /> Start a run</Link>}
+          {!guideOpen && <button type="button" className="button button-ghost" onClick={() => toggleGuide(true)}><CircleHelp /> How it works</button>}
         </div>
       </section>
-
-      {nextStep && (
-        <section className="panel dash-next">
-          <span className="dash-next-icon"><ArrowRight /></span>
-          <div><small>Next step</small><strong>{nextStep.title}</strong><p>{nextStep.copy}</p></div>
-          {nextStep.to ? <Link className="button button-primary" to={nextStep.to}>{nextStep.cta}</Link> : <button type="button" className="button button-primary" onClick={openUpgrade}>{nextStep.cta}</button>}
-        </section>
-      )}
 
       {guideOpen && (
         <section className="panel dash-guide" aria-labelledby="dash-guide-title">

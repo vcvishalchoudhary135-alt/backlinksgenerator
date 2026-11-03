@@ -1,6 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
-import { FREE_LINKS, PLANS } from "../site";
+import { FREE_LINKS, PLANS, toTier } from "../site";
 import type { Tier } from "../site";
 
 export const FREE_LINKS_PER_RUN = FREE_LINKS;
@@ -99,11 +99,11 @@ export async function getProfile(user: User): Promise<ProfileRow> {
   }
   const today = new Date().toISOString().slice(0, 10);
   if (profile.last_run_date !== today) profile = { ...profile, runs_today: 0 };
-  // Until the plans migration runs there is no tier column; Pro then means Pro Ranker.
-  return { ...profile, tier: profile.tier === "mid" ? "mid" : "pro" };
+  // Until the plans migration runs there is no tier column; paid then means the top plan.
+  return { ...profile, tier: toTier(profile.tier) };
 }
 
-// Links per run for a profile: 100 free, 50,000 Mid Ranker, every link Pro Ranker.
+// Links per run for a profile: 100 free, then the paid plan's limit (null = every link).
 export function linksPerRun(profile: Pick<ProfileRow, "plan" | "tier"> | null) {
   if (profile?.plan !== "pro") return FREE_LINKS_PER_RUN;
   return PLANS[profile.tier].links ?? Infinity;

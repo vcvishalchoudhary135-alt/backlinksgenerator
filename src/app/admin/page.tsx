@@ -17,6 +17,7 @@ import {
   Menu,
   MessageSquare,
   Moon,
+  Pencil,
   RefreshCw,
   Search,
   Sun,
@@ -35,6 +36,8 @@ import { adminApi, adminSupabase } from "../../lib/supabase";
 import { BarList, ColumnChart, compact, shortDate } from "./charts";
 import { answerLabel, QUESTIONS } from "../../lib/onboarding";
 import type { OnboardingAnswers } from "../../lib/onboarding";
+import { PLANS, TIERS, toTier } from "../../lib/site";
+import type { Tier } from "../../lib/site";
 
 type Stats = {
   days: number;
@@ -42,17 +45,17 @@ type Stats = {
   paymentMode: "live" | "test" | "unconfigured";
   usageTracked: boolean;
   kpis: {
-    totalUsers: number; newUsers: number; proUsers: number; midUsers?: number; freeUsers: number; activeUsers: number;
+    totalUsers: number; newUsers: number; proUsers: number; midUsers?: number; liteUsers?: number; freeUsers: number; activeUsers: number;
     runs: number; guestRuns: number | null; uniqueGuests: number | null; guestsConverted: number | null; links: number; revenue: number; revenueAllTime: number; payingUsers: number;
   };
   daily: { date: string; signups: number; runs: number; links: number; guestRuns: number; revenue: number }[];
   users: AdminUser[];
-  payments: { id: string; email: string; period: string; tier?: "mid" | "pro" | null; amount: number; currency: string; status: string; razorpay_payment_id: string | null; created_at: string; paid_at: string | null }[];
+  payments: { id: string; email: string; period: string; tier?: Tier | null; amount: number; currency: string; status: string; razorpay_payment_id: string | null; created_at: string; paid_at: string | null }[];
   topTargets: { host: string; runs: number }[];
 };
 
 type AdminUser = {
-  id: string; email: string; plan: "free" | "pro"; tier?: "mid" | "pro" | null; pro_until: string | null; created_at: string;
+  id: string; email: string; plan: "free" | "pro"; tier?: Tier | null; pro_until: string | null; created_at: string;
   last_sign_in_at: string | null; provider: string; device?: string | null; last_seen_at?: string | null; runs_today: number; runs_total: number;
   runs_window: number; links_total: number; last_run_at: string | null; paid_total: number;
   onboarding?: OnboardingAnswers | null;
@@ -231,7 +234,7 @@ function Overview({ stats }: { stats: Stats }) {
 
       <section className="ad-grid-2">
         <ChartCard title="Plan mix" subtitle="Current plan of every account">
-          <BarList rows={[{ label: "Free", value: kpis.freeUsers }, { label: "Mid Ranker", value: kpis.midUsers ?? 0 }, { label: "Pro Ranker", value: kpis.proUsers - (kpis.midUsers ?? 0) }]} empty="No users yet." />
+          <BarList rows={[{ label: "Free", value: kpis.freeUsers }, { label: PLANS.lite.name, value: kpis.liteUsers ?? 0 }, { label: PLANS.mid.name, value: kpis.midUsers ?? 0 }, { label: PLANS.pro.name, value: kpis.proUsers - (kpis.midUsers ?? 0) - (kpis.liteUsers ?? 0) }]} empty="No users yet." />
         </ChartCard>
         <ChartCard title="Most promoted sites" subtitle={`Target websites with the most runs, last ${days} days`}>
           <BarList rows={stats.topTargets.map(t => ({ label: t.host, value: t.runs }))} empty="No runs in this period." />
@@ -259,7 +262,7 @@ function Overview({ stats }: { stats: Stats }) {
             <div className="ad-person" key={u.id}>
               <span className="ad-avatar">{u.email[0]?.toUpperCase()}</span>
               <div><strong>{u.email}</strong><small>{u.provider} · {u.runs_total} {u.runs_total === 1 ? "run" : "runs"}</small></div>
-              <div className="ad-person-end"><span className={`ad-plan ${u.plan}`}>{u.plan === "pro" ? <Crown size={11} /> : null}{u.plan === "pro" ? (u.tier === "mid" ? "MID" : "PRO") : "FREE"}</span><small>{relative(u.created_at)}</small></div>
+              <div className="ad-person-end"><span className={`ad-plan ${u.plan}`}>{u.plan === "pro" ? <Crown size={11} /> : null}{u.plan === "pro" ? PLANS[toTier(u.tier)].short : "FREE"}</span><small>{relative(u.created_at)}</small></div>
             </div>
           ))}
           {!stats.users.length && <p className="ad-empty">No users yet.</p>}
@@ -315,6 +318,7 @@ function UsersTab({ stats, reload }: { stats: Stats; reload: () => void }) {
   const [page, setPage] = useState(0);
   const [working, setWorking] = useState("");
   const [message, setMessage] = useState("");
+  const [editing, setEditing] = useState<AdminUser | null>(null);
   const PAGE = 50;
 
   const rows = useMemo(() => {
@@ -328,8 +332,8 @@ function UsersTab({ stats, reload }: { stats: Stats; reload: () => void }) {
     return list.sort(by[sort]);
   }, [stats.users, query, plan, sort]);
 
-  const change = async (user: AdminUser, action: "grant" | "revoke", days?: number, tier: "mid" | "pro" = "pro") => {
-    const name = tier === "mid" ? "Mid Ranker" : "Pro Ranker";
+  const change = async (user: AdminUser, action: "grant" | "revoke", days?: number, tier: Tier = "pro") => {
+    const name = PLANS[tier].name;
     const confirmText = action === "grant" ? `Give ${user.email} ${days} days of ${name}?` : `Remove the paid plan from ${user.email}?`;
     if (!window.confirm(confirmText)) return;
     setWorking(user.id); setMessage("");
@@ -338,6 +342,20 @@ function UsersTab({ stats, reload }: { stats: Stats; reload: () => void }) {
       setMessage(action === "grant" ? `${user.email} now has ${name}.` : `${user.email} is back on Free.`);
       reload();
     } catch (cause) { setMessage(cause instanceof Error ? cause.message : "Update failed."); }
+    finally { setWorking(""); }
+  };
+
+  const act = (run: () => Promise<void>) => { setEditing(null); void run(); };
+
+  const remove = async (user: AdminUser) => {
+    const paid = user.paid_total ? ` Their ${money(user.paid_total, stats.currency)} of payments will also be removed from revenue.` : "";
+    if (!window.confirm(`Permanently delete ${user.email}? Their runs, saved sites and payment records are deleted too.${paid} This can't be undone.`)) return;
+    setWorking(user.id); setMessage("");
+    try {
+      await adminApi(`/admin/users/${user.id}`, { method: "DELETE" });
+      setMessage(`${user.email} was deleted.`);
+      reload();
+    } catch (cause) { setMessage(cause instanceof Error ? cause.message : "Delete failed."); }
     finally { setWorking(""); }
   };
 
@@ -361,7 +379,7 @@ function UsersTab({ stats, reload }: { stats: Stats; reload: () => void }) {
             {visible.map(u => (
               <tr key={u.id}>
                 <td><strong>{u.email}</strong><small>{u.provider}</small></td>
-                <td><span className={`ad-plan ${u.plan}`}>{u.plan === "pro" ? <Crown size={11} /> : null}{u.plan === "pro" ? (u.tier === "mid" ? "MID" : "PRO") : "FREE"}</span>{u.plan === "pro" && <small>until {date(u.pro_until)}</small>}</td>
+                <td><span className={`ad-plan ${u.plan}`}>{u.plan === "pro" ? <Crown size={11} /> : null}{u.plan === "pro" ? PLANS[toTier(u.tier)].short : "FREE"}</span>{u.plan === "pro" && <small>until {date(u.pro_until)}</small>}</td>
                 <td className="num">{u.plan === "pro" ? "∞" : `${u.runs_today}/3`}</td>
                 <td className="num">{u.runs_window}</td>
                 <td className="num">{u.runs_total}</td>
@@ -371,12 +389,7 @@ function UsersTab({ stats, reload }: { stats: Stats; reload: () => void }) {
                 <td>{relative(u.last_sign_in_at)}</td>
                 <td>{u.device ? <><span className="ad-device">{u.device}</span><small>active {relative(u.last_seen_at ?? null)}</small></> : <small>Not seen yet</small>}</td>
                 <td className="ad-actions">
-                  {working === u.id ? <LoaderCircle className="spin" /> : <div>
-                    <button className="ad-link" onClick={() => change(u, "grant", 30, "mid")}>+30d Mid</button>
-                    <button className="ad-link" onClick={() => change(u, "grant", 30, "pro")}>+30d Pro</button>
-                    <button className="ad-link" onClick={() => change(u, "grant", 365, u.tier === "mid" ? "mid" : "pro")}>+1y</button>
-                    {u.plan === "pro" && <button className="ad-link danger" onClick={() => change(u, "revoke")}>Revoke</button>}
-                  </div>}
+                  {working === u.id ? <LoaderCircle className="spin" /> : <button className="ad-edit" onClick={() => setEditing(u)}><Pencil /> Edit</button>}
                 </td>
               </tr>
             ))}
@@ -385,6 +398,26 @@ function UsersTab({ stats, reload }: { stats: Stats; reload: () => void }) {
         </table>
       </div>
       <Pager page={page} total={rows.length} size={PAGE} onPage={setPage} />
+      {editing && (
+        <div className="ad-dialog-backdrop" onClick={() => setEditing(null)}>
+          <div className="ad-dialog" role="dialog" aria-modal="true" aria-label={`Edit ${editing.email}`} onClick={e => e.stopPropagation()}>
+            <div className="ad-dialog-head">
+              <div><h3>{editing.email}</h3><p>{editing.plan === "pro" ? `${PLANS[toTier(editing.tier)].name} until ${date(editing.pro_until)}` : "Free plan"}</p></div>
+              <button className="ad-dialog-close" onClick={() => setEditing(null)} aria-label="Close"><X /></button>
+            </div>
+            <h4>Give a plan</h4>
+            <div className="ad-dialog-grid">
+              {TIERS.map(t => <button key={t} className="button button-secondary" onClick={() => act(() => change(editing, "grant", 30, t))}>+30 days {PLANS[t].name}</button>)}
+              <button className="button button-secondary" onClick={() => act(() => change(editing, "grant", 365, toTier(editing.tier)))}>+1 year {PLANS[toTier(editing.tier)].name}</button>
+            </div>
+            <h4>Danger zone</h4>
+            <div className="ad-dialog-grid">
+              {editing.plan === "pro" && <button className="button ad-danger" onClick={() => act(() => change(editing, "revoke"))}>Revoke paid plan</button>}
+              <button className="button ad-danger" onClick={() => act(() => remove(editing))}>Delete user</button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }
@@ -465,7 +498,7 @@ function PaymentsTab({ stats }: { stats: Stats }) {
             {stats.payments.map(p => (
               <tr key={p.id}>
                 <td><strong>{p.email}</strong></td>
-                <td>{p.tier === "mid" ? "Mid Ranker" : "Pro Ranker"} {p.period}</td>
+                <td>{PLANS[toTier(p.tier)].name} {p.period}</td>
                 <td className="num">{money(p.amount / 100, p.currency)}</td>
                 <td><span className={`ad-status ${p.status}`}>{p.status === "paid" ? "Paid" : "Not paid"}</span></td>
                 <td>{date(p.created_at)}</td>
@@ -591,7 +624,7 @@ function TemplatesTab() {
 
 type PendingSite = {
   id: string; url: string; host: string; type: "website" | "youtube"; links_total: number; runs: number;
-  last_run_at: string | null; audit_score: number | null; email: string; tier: "mid" | "pro";
+  last_run_at: string | null; audit_score: number | null; email: string; tier: Tier;
 };
 
 // Links loaded side by side, and the pause between each group, while running a site.
@@ -698,7 +731,7 @@ function PendingTab({ onCount }: { onCount: (count: number) => void }) {
               <tr key={site.id}>
                 <td><strong>{site.host}</strong><small className="ad-url">{site.url}</small></td>
                 <td>{site.email}</td>
-                <td><span className="ad-plan pro"><Crown size={11} />{site.tier === "mid" ? "MID" : "PRO"}</span></td>
+                <td><span className="ad-plan pro"><Crown size={11} />{PLANS[toTier(site.tier)].short}</span></td>
                 <td className="num">{site.links_total.toLocaleString()}</td>
                 <td className="num">{site.runs}</td>
                 <td className="num">{site.audit_score ?? "—"}</td>
@@ -791,7 +824,7 @@ function ToolsTab({ days }: { days: number }) {
                   <td>{relative(r.at)}<small>{new Date(r.at).toLocaleString()}</small></td>
                   <td>{TOOL_NAMES[r.tool] ?? r.tool}</td>
                   <td><strong>{r.who}</strong>{!r.signedIn && <small>not signed in</small>}</td>
-                  <td><span className={`ad-plan ${r.plan === "mid" || r.plan === "pro" ? "pro" : "free"}`}>{r.plan.toUpperCase()}</span></td>
+                  <td><span className={`ad-plan ${r.plan === "lite" || r.plan === "mid" || r.plan === "pro" ? "pro" : "free"}`}>{r.plan.toUpperCase()}</span></td>
                   <td>{r.device ?? "—"}</td>
                   <td><span className="ad-url">{r.target ?? "—"}</span></td>
                 </tr>

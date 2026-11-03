@@ -1,5 +1,6 @@
 import { db, fail, requireAdmin, selectAll } from "../../../../lib/server/supabase-admin";
 import { paymentMode } from "../../../../lib/server/razorpay";
+import { toTier } from "../../../../lib/site";
 
 type RunRow = { user_id: string; links_total: number; links_success: number; target_url: string; created_at: string };
 type UsageRow = { user_id: string | null; plan: string; links: number; target_host: string | null; created_at: string; device_hash?: string | null };
@@ -109,7 +110,7 @@ export async function GET(request: Request) {
         id: p.id,
         email: p.email,
         plan: isPro(p) ? "pro" : "free",
-        tier: isPro(p) ? (p.tier === "mid" ? "mid" : "pro") : null,
+        tier: isPro(p) ? toTier(p.tier) : null,
         pro_until: p.pro_until,
         created_at: p.created_at,
         last_sign_in_at: auth?.last_sign_in_at ?? null,
@@ -148,6 +149,7 @@ export async function GET(request: Request) {
         newUsers: sum("signups"),
         proUsers: proActive,
         midUsers: users.filter(u => u.tier === "mid").length,
+        liteUsers: users.filter(u => u.tier === "lite").length,
         freeUsers: users.length - proActive,
         activeUsers: users.filter(u => u.last_sign_in_at && u.last_sign_in_at >= sinceIso).length,
         runs: sum("runs"),

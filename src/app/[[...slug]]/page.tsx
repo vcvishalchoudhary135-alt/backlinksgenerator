@@ -1,22 +1,22 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import SiteApp from "../routes";
-import { LIBRARY_LABEL, MID_LINKS_LABEL, PLANS, PRICE_MONTHLY, SITE_NAME, SITE_URL, SOCIAL_PROFILES, SUPPORT_EMAIL, SUPPORT_PHONE } from "../../lib/site";
+import { LIBRARY_LABEL, PLANS, TIERS, PRICE_MONTHLY, SITE_NAME, SITE_URL, SOCIAL_PROFILES, SUPPORT_EMAIL, SUPPORT_PHONE } from "../../lib/site";
 
 type PageSeo = { title: string; description: string; crumb?: string; noIndex?: boolean };
 
 const seo: Record<string, PageSeo> = {
   "/": { title: "1 Lakh+ Backlinks in One Click – Free Backlink Generator", description: `No manual backlink service, no waiting: paste your URL and submit it to ${LIBRARY_LABEL} public lookup and search pages in one click. Start free with 100 links, live log and CSV report.` },
-  "/generator": { title: "Backlink Generator Tool – One-Click Backlink Submission", crumb: "Generator", description: `Paste your URL and run a one-click backlink submission: 100 links free, up to ${LIBRARY_LABEL} on Pro Ranker. Pause, resume, follow every link in a live log and export a report.` },
-  "/pricing": { title: `Backlink Generator Pricing – Free, Mid & Pro Ranker from ₹${PRICE_MONTHLY}`, crumb: "Pricing", description: `Start with one free run of 100 backlinks. Mid Ranker (₹${PLANS.mid.monthly}/30 days) gives up to ${MID_LINKS_LABEL} links per run; Pro Ranker (₹${PLANS.pro.monthly}/30 days) runs the full ${LIBRARY_LABEL} library. Both add YouTube backlinks, unlimited runs and weekly runs.` },
+  "/generator": { title: "Backlink Generator Tool – One-Click Backlink Submission", crumb: "Generator", description: `Paste your URL and run a one-click backlink submission: 100 links free, up to ${LIBRARY_LABEL} on ${PLANS.pro.name}. Pause, resume, follow every link in a live log and export a report.` },
+  "/pricing": { title: `Backlink Generator Pricing – Free, ${PLANS.lite.name}, ${PLANS.mid.name} & ${PLANS.pro.name} from ₹${PRICE_MONTHLY}`, crumb: "Pricing", description: `Start with one free run of 100 backlinks. ${PLANS.lite.name} (₹${PLANS.lite.monthly}/30 days) gives up to ${PLANS.lite.linksLabel} links per run, ${PLANS.mid.name} (₹${PLANS.mid.monthly}/30 days) up to ${PLANS.mid.linksLabel}, and ${PLANS.pro.name} (₹${PLANS.pro.monthly}/30 days) the full ${LIBRARY_LABEL} library. All add YouTube backlinks, unlimited runs and weekly runs.` },
   "/platform": { title: "How the One-Click Backlink Generator Works – Features", crumb: "Platform", description: `How Backlink Generator submits one URL to ${LIBRARY_LABEL} public lookup and search pages: ranked sources, live log, pause and resume, saved sites, weekly runs and CSV reports.` },
   "/solutions": { title: "Backlinks for New Websites, Agencies & YouTube in One Click", crumb: "Solutions", description: "One-click discovery backlink workflows for new website launches, content updates, YouTube videos and agencies that report to clients." },
   "/company": { title: "About Backlink Generator – One Click Instead of Manual Work", crumb: "About", description: "Why we built a one-click backlink tool instead of a manual backlink service, why we show every link it loads, and why we never promise rankings." },
-  "/faq": { title: "Backlink Generator FAQ – Plans, Safety & One-Click Runs", crumb: "FAQ", description: "Is a one-click backlink tool safe? How is it different from a backlink service? Answers about runs, Mid and Pro Ranker plans, YouTube mode, exports and refunds." },
+  "/faq": { title: "Backlink Generator FAQ – Plans, Safety & One-Click Runs", crumb: "FAQ", description: "Is a one-click backlink tool safe? How is it different from a backlink service? Answers about runs, paid plans, YouTube mode, exports and refunds." },
   "/contact": { title: `Contact ${SITE_NAME} – Support & Billing Help`, crumb: "Contact", description: `Contact Backlink Generator by email or phone (${SUPPORT_PHONE}) for product questions, billing support, refunds and feedback.` },
   "/privacy": { title: `Privacy Policy | ${SITE_NAME}`, crumb: "Privacy Policy", description: "How Backlink Generator processes account information, anonymous guest device IDs, run records and payment information." },
   "/terms": { title: `Terms of Service | ${SITE_NAME}`, crumb: "Terms of Service", description: "Backlink Generator terms for permitted use, paid plans, availability and backlink ranking expectations." },
-  "/refund-policy": { title: `7-Day Refund Policy | ${SITE_NAME}`, crumb: "Refund Policy", description: "Backlink Generator refund eligibility for first-time Mid Ranker and Pro Ranker payments and how to request a refund." },
+  "/refund-policy": { title: `7-Day Refund Policy | ${SITE_NAME}`, crumb: "Refund Policy", description: "Backlink Generator refund eligibility for first-time paid plan payments and how to request a refund." },
   "/login": { title: `Sign In or Create an Account | ${SITE_NAME}`, description: "Sign in to run the generator, manage your plan, saved sites and run history.", noIndex: true },
   "/dashboard": { title: `Dashboard | ${SITE_NAME}`, description: "Your links, runs, saved sites and plan at a glance.", noIndex: true },
   "/history": { title: `Backlink Run History | ${SITE_NAME}`, description: "Your runs, links added and links left, with resume for unfinished runs.", noIndex: true },
@@ -94,10 +94,7 @@ function structuredData(path: string, page: PageSeo) {
           publisher: { "@id": `${SITE_URL}/#organization` },
           offers: [
             { "@type": "Offer", name: "Free", price: "0", priceCurrency: "INR" },
-            { "@type": "Offer", name: `${PLANS.mid.name} Monthly (30 days)`, price: String(PLANS.mid.monthly), priceCurrency: "INR" },
-            { "@type": "Offer", name: `${PLANS.mid.name} Yearly (365 days)`, price: String(PLANS.mid.yearly), priceCurrency: "INR" },
-            { "@type": "Offer", name: `${PLANS.pro.name} Monthly (30 days)`, price: String(PLANS.pro.monthly), priceCurrency: "INR" },
-            { "@type": "Offer", name: `${PLANS.pro.name} Yearly (365 days)`, price: String(PLANS.pro.yearly), priceCurrency: "INR" },
+            ...TIERS.map(tier => ({ "@type": "Offer", name: `${PLANS[tier].name} (30 days)`, price: String(PLANS[tier].monthly), priceCurrency: "INR" })),
           ],
         },
       ],

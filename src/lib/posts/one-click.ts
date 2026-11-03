@@ -62,7 +62,7 @@ With [Backlink Generator](/):
 
 - **One click starts the run.** Paste your URL and press Generate.
 - **You see every link.** Each page loads in a live log, so you know exactly what was created.
-- **Scale is a setting, not a price.** The free plan covers 100 links. Mid Ranker runs up to 50,000 links per run and Pro Ranker the full library of 1 lakh+ sources. See [pricing](/pricing).
+- **Scale is a setting, not a price.** The free plan covers 100 links. Pro runs up to 10,000 links per run, Pro Plus up to 30,000 and Coach the full library of 1 lakh+ sources. See [pricing](/pricing).
 - **Runs can pause and resume.** A long run is saved as it goes and continues where it stopped.
 
 What it does not do: write content, earn editorial links or guarantee rankings. Most of these links are nofollow discovery mentions. Read [what discovery backlinks are](/blog/what-are-discovery-backlinks) for the full picture.
@@ -215,7 +215,7 @@ Backlink Generator's [Analytics page](/analytics) shows these charts for your ac
 
 ## Weekly runs: keeping growth steady
 
-For sites you are actively growing, a weekly rhythm works better than one huge burst followed by silence. On Mid Ranker and Pro Ranker, saved sites can get a fresh run each week, with a progress email showing links added, the running total and the audit score change. You can switch weekly runs on or off for each site under My sites.
+For sites you are actively growing, a weekly rhythm works better than one huge burst followed by silence. On paid plans, saved sites can get a fresh run each week, with a progress email showing links added, the running total and the audit score change. You can switch weekly runs on or off for each site under My sites.
 
 ## What real progress looks like
 

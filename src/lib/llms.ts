@@ -1,5 +1,5 @@
 import { posts } from "./blog";
-import { LIBRARY_LABEL, MID_LINKS_LABEL, PLANS, SITE_NAME, SITE_URL, SUPPORT_EMAIL, SUPPORT_PHONE } from "./site";
+import { LIBRARY_LABEL, PLANS, SITE_NAME, SITE_URL, SUPPORT_EMAIL, SUPPORT_PHONE } from "./site";
 
 // llms.txt follows the llmstxt.org proposal: H1 name, blockquote summary, details, then H2 link lists.
 
@@ -11,7 +11,7 @@ const pages: [string, string, string][] = [
   ["Website Audit", "/website-audit", "Free tool: SEO score and fixes from 65+ checks on meta tags, content, links, speed, SSL, security, exposed files, structured data, accessibility, Core Web Vitals and AI search readiness"],
   ["Link Checker", "/link-checker", "Free tool: lists every link on a page as internal or external, dofollow or nofollow, with anchor text and broken-link status"],
   ["DA PA Checker", "/domain-authority-checker", "Free tool: Moz Domain Authority, Page Authority and Spam Score, plus an open-data Authority Score, Tranco rank and domain age, for up to 10 domains"],
-  ["Pricing", "/pricing", `Free plan, ${PLANS.mid.name} (₹${PLANS.mid.monthly}/30 days, ₹${PLANS.mid.yearly}/365 days) and ${PLANS.pro.name} (₹${PLANS.pro.monthly}/30 days, ₹${PLANS.pro.yearly}/365 days)`],
+  ["Pricing", "/pricing", `Free plan, ${PLANS.lite.name} (₹${PLANS.lite.monthly}/30 days), ${PLANS.mid.name} (₹${PLANS.mid.monthly}/30 days) and ${PLANS.pro.name} (₹${PLANS.pro.monthly}/30 days)`],
   ["How it works", "/platform", "URL validation, live activity log, run controls and reports"],
   ["Use cases", "/solutions", "New website launches, content updates, YouTube videos and agency reporting"],
   ["FAQ", "/faq", "Answers about plans, safety, SEO expectations, privacy and refunds"],
@@ -35,8 +35,9 @@ Key facts:
 
 - Free account (Google or email, no credit card): one run of 100 backlinks, ever, plus CSV and TXT export. After that, a paid plan is required.
 - Website audit: free preview (score, area scores, top 3 issues) with no signup; one full report with a free account. Paid plans add unlimited audits and PDF reports.
-- ${PLANS.mid.name}: up to ${MID_LINKS_LABEL} links per run. ₹${PLANS.mid.monthly} for 30 days or ₹${PLANS.mid.yearly} for 365 days.
-- ${PLANS.pro.name}: every link in the ${LIBRARY_LABEL} library on every run. ₹${PLANS.pro.monthly} for 30 days or ₹${PLANS.pro.yearly} for 365 days.
+- ${PLANS.lite.name}: up to ${PLANS.lite.linksLabel} links per run. ₹${PLANS.lite.monthly} for 30 days.
+- ${PLANS.mid.name}: up to ${PLANS.mid.linksLabel} links per run. ₹${PLANS.mid.monthly} for 30 days.
+- ${PLANS.pro.name}: every link in the ${LIBRARY_LABEL} library on every run. ₹${PLANS.pro.monthly} for 30 days.
 - Both paid plans: YouTube mode, unlimited runs, saved sites with weekly runs, growth charts, run history and faster speed. One-time payment, no auto-renewal, 7-day refund on the first payment.
 - Each result shows the Tranco popularity rank of the linking domain.
 - Most generated links are nofollow discovery mentions. ${SITE_NAME} does not guarantee search rankings and says so openly.

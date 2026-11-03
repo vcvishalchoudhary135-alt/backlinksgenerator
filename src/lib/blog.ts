@@ -53,7 +53,7 @@ We compared five popular free tools on the things that actually matter when you 
 - **Quality signal on every link.** Each result shows the Tranco popularity rank of the linking domain, so you can see at a glance which links come from well-known sites.
 - **Exports you can keep.** Download a CSV or TXT report, or copy all links in one click.
 - **Honest about results.** Most links are nofollow mentions on public lookup pages. They help discovery; they do not guarantee rankings, and we say so plainly.
-- **Affordable plans for India.** Mid Ranker costs ₹299 for 30 days (up to 50,000 links per run) and Pro Ranker ₹499 for 30 days (every link in the library), with yearly passes at ₹1,999 and ₹2,999. Both are one-time payments with no auto-renewal and unlock more sources, [YouTube backlinks](/youtube-backlink-generator), unlimited runs, run history and faster speed. There is a 7-day refund policy on your first payment.
+- **Affordable plans for India.** Pro costs ₹99 for 30 days (up to 10,000 links per run), Pro Plus ₹500 (up to 30,000 links per run) and Coach ₹1,799 (every link in the library). All are one-time payments with no auto-renewal and unlock more sources, [YouTube backlinks](/youtube-backlink-generator), unlimited runs, run history and faster speed. There is a 7-day refund policy on your first payment.
 
 **Best for:** new websites, bloggers, small businesses and agencies who want fast, transparent discovery links with a report they can share.
 
@@ -137,7 +137,7 @@ We compared three YouTube backlink generators on what they produce, what they co
 
 | Tool | Price | Signup | What you get | Live view | Export |
 |---|---|---|---|---|---|
-| Backlink Generator (YouTube mode) | Paid plans, from ₹299 for 30 days | Yes, Pro account | Video ID submitted across the full Pro library | Yes | CSV and TXT, plus run history |
+| Backlink Generator (YouTube mode) | Paid plans, from ₹99 for 30 days | Yes, Pro account | Video ID submitted across the full Pro library | Yes | CSV and TXT, plus run history |
 | Lenostube YouTube Backlink Generator | Free | No | Backlinks and embeds for your video, copyable list | Not stated | Copy list |
 | SmallSEOTools YouTube Backlink Generator | Free | Not stated | Automated backlinks for a video URL | Not stated | Not stated |
 
@@ -151,7 +151,7 @@ We compared three YouTube backlink generators on what they produce, what they co
 - **You follow every link live.** Each destination appears in a live activity log with pause, resume and stop controls.
 - **Fast Pro speed.** Runs move at 0.8 seconds per link.
 - **Reports and history.** Export CSV or TXT and find past runs in your history, which is useful for agencies reporting to clients.
-- **Same account for websites and videos.** One paid plan covers your site and your channel: from ₹299 for 30 days or ₹1,999 for 365 days, with a 7-day refund on the first payment.
+- **Same account for websites and videos.** One paid plan covers your site and your channel: from ₹99 for 30 days, with a 7-day refund on the first payment.
 
 **Best for:** creators and agencies who promote videos regularly and want a record of every run.
 
@@ -574,7 +574,7 @@ A generator is the first step, not the last. Learn what these links are in [what
 ## FAQ
 
 ### Do I need an account?
-Yes, a free one. Sign in with Google or email to get one free run of 100 links, no credit card. A paid plan (from ₹299 for 30 days) unlocks unlimited runs, far more sources, YouTube mode and run history.
+Yes, a free one. Sign in with Google or email to get one free run of 100 links, no credit card. A paid plan (from ₹99 for 30 days) unlocks unlimited runs, far more sources, YouTube mode and run history.
 
 ### Can I use it for client websites?
 Yes, as long as the client has authorised it. The CSV export makes a simple client report.

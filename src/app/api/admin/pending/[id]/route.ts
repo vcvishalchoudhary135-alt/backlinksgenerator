@@ -5,7 +5,7 @@ import { recordRun } from "../../../../../lib/server/sites";
 import type { SiteRow } from "../../../../../lib/server/sites";
 import { db, fail, HttpError, linksPerRun, requireAdmin } from "../../../../../lib/server/supabase-admin";
 import { youtubeId } from "../../../../../lib/server/templates";
-import { SITE_URL } from "../../../../../lib/site";
+import { SITE_URL, toTier } from "../../../../../lib/site";
 
 async function loadSite(id: string) {
   const { data, error } = await db().from("lp_sites").select("id, user_id, url, host, type, links_total, runs, audit_score").eq("id", id).maybeSingle();
@@ -14,7 +14,7 @@ async function loadSite(id: string) {
   const site = data as Pick<SiteRow, "id" | "user_id" | "url" | "host" | "type" | "links_total" | "runs" | "audit_score">;
   const { data: owner, error: ownerError } = await db().from("lp_profiles").select("email, plan, tier").eq("id", site.user_id).single();
   if (ownerError) throw ownerError;
-  return { site, owner: owner as { email: string; plan: "free" | "pro"; tier: "mid" | "pro" | null } };
+  return { site, owner: owner as { email: string; plan: "free" | "pro"; tier: string | null } };
 }
 
 // The admin runs a pending site in two steps:
@@ -29,7 +29,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
     if (body.action === "links") {
       const batch = Math.min(100_000, Math.max(1, Math.floor(Number(body.batch) || 1000)));
-      const plan = { plan: owner.plan, tier: owner.tier === "mid" ? "mid" as const : "pro" as const };
+      const plan = { plan: owner.plan, tier: toTier(owner.tier) };
       const target = new URL(site.url);
       const videoId = site.type === "youtube" ? youtubeId(site.url) : "";
       const { links, ranks } = await buildLinks({ type: site.type, target, keyword: "", videoId, paid: owner.plan === "pro", limit: Math.min(batch, linksPerRun(plan)), shuffle: true, seed: newSeed() });

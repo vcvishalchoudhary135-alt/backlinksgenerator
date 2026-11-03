@@ -18,29 +18,30 @@ export const SOCIAL_PROFILES: string[] = [
   // "https://x.com/<handle>",
 ];
 
-// Paid plans. Prices shown on the site; the charged amounts come from
-// RZP_PRICE_<TIER>_<PERIOD> (in paise), which default to these values.
-// links: links per run (null = the whole library).
-export type Tier = "mid" | "pro";
-// trial: a one-time, low-cost first purchase (TRIAL_DAYS of the plan), once per account.
-export const PLANS: Record<Tier, { name: string; short: string; links: number | null; monthly: number; yearly: number; trial?: number }> = {
-  mid: { name: "Mid Ranker", short: "MID", links: 50_000, monthly: 299, yearly: 1999, trial: 49 },
-  pro: { name: "Pro Ranker", short: "PRO", links: null, monthly: 499, yearly: 2999 },
-};
-export const FREE_LINKS = 100;
-export const TRIAL_DAYS = 7;
-// Who runs the site, shown on pricing and checkout. The block stays hidden until name is set.
-// Replace with a real name, role and photo when available; never a made-up person.
-export const FOUNDER: { name: string; role: string; city: string; photo: string | null } = { name: "the Backlink Generator team", role: "", city: "United States", photo: null };
 // Size of the full link library, as shown in copy. Keep it true to the active
 // template count in lp_templates; raise it only after new links are imported.
 export const LIBRARY_LABEL = "1 lakh+";
-export const MID_LINKS_LABEL = "50,000";
 
-// "From ₹X" entry prices, used by marketing copy and structured data.
-export const PRICE_MONTHLY = PLANS.mid.monthly;
-export const PRICE_YEARLY = PLANS.mid.yearly;
-export const YEARLY_SAVING = PRICE_MONTHLY * 12 - PRICE_YEARLY;
+// Paid plans: one-time 30-day passes. Prices shown on the site; the charged amounts come
+// from RZP_PRICE_<TIER>_MONTHLY (in paise), which default to these values.
+// links: links per run (null = the whole library). The keys are stored in the database.
+export type Tier = "lite" | "mid" | "pro";
+export const TIERS: Tier[] = ["lite", "mid", "pro"];
+export const PLANS: Record<Tier, { name: string; short: string; links: number | null; linksLabel: string; monthly: number }> = {
+  lite: { name: "Pro", short: "PRO", links: 10_000, linksLabel: "10,000", monthly: 99 },
+  mid: { name: "Pro Plus", short: "PLUS", links: 30_000, linksLabel: "30,000", monthly: 500 },
+  pro: { name: "Coach", short: "COACH", links: null, linksLabel: LIBRARY_LABEL, monthly: 1799 },
+};
+export const isTier = (value: unknown): value is Tier => value === "lite" || value === "mid" || value === "pro";
+// Profiles and payments from before the tier column count as the top plan.
+export const toTier = (value: unknown): Tier => (isTier(value) ? value : "pro");
+export const FREE_LINKS = 100;
+export const PLAN_DAYS = 30;
+// Who runs the site, shown on pricing and checkout. The block stays hidden until name is set.
+// Replace with a real name, role and photo when available; never a made-up person.
+export const FOUNDER: { name: string; role: string; city: string; photo: string | null } = { name: "the Backlink Generator team", role: "", city: "United States", photo: null };
+// "From ₹X" entry price, used by marketing copy and structured data.
+export const PRICE_MONTHLY = PLANS.lite.monthly;
 // Regular monthly price, shown crossed out next to PRICE_MONTHLY during an offer.
 // Only show a price the plan will really return to; null hides the strikethrough.
 export const PRICE_MONTHLY_REGULAR: number | null = null;

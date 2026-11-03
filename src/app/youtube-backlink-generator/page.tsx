@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { MarketingShell } from "../routes";
 import Markdown from "../../lib/markdown";
-import { LIBRARY_LABEL, PLANS, PRICE_MONTHLY, SITE_NAME, SITE_URL } from "../../lib/site";
+import { LIBRARY_LABEL, PLANS, PRICE_MONTHLY, SITE_NAME, SITE_URL, TIERS } from "../../lib/site";
 
 const path = "/youtube-backlink-generator";
 const title = "YouTube Backlink Generator – Create Video Backlinks Online";
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 const faqs = [
   ["What is a YouTube backlink generator?", "It submits your video URL to public lookup and video information pages, so those pages mention and link to your video. This gives search engines more paths to discover it."],
   ["Which YouTube links are supported?", "Standard youtube.com/watch?v= links and youtu.be short links. Backlink Generator validates the link and extracts the video ID before a run starts."],
-  ["Is YouTube mode free?", `YouTube mode comes with both paid plans: ${PLANS.mid.name} (₹${PLANS.mid.monthly} for 30 days or ₹${PLANS.mid.yearly.toLocaleString("en-IN")} for 365 days) and ${PLANS.pro.name} (₹${PLANS.pro.monthly} for 30 days or ₹${PLANS.pro.yearly.toLocaleString("en-IN")} for 365 days), as a one-time payment with no auto-renewal. A free account gets one website run of 100 links.`],
+  ["Is YouTube mode free?", `YouTube mode comes with every paid plan: ${PLANS.lite.name} (₹${PLANS.lite.monthly}), ${PLANS.mid.name} (₹${PLANS.mid.monthly}) and ${PLANS.pro.name} (₹${PLANS.pro.monthly.toLocaleString("en-IN")}), each for 30 days as a one-time payment with no auto-renewal. A free account gets one website run of 100 links.`],
   ["Will it make my video rank higher?", "No tool can guarantee that. YouTube ranks videos mainly on watch time, engagement and relevance. Video backlinks help discovery; strong titles, thumbnails and content drive rankings."],
   ["Is it safe for my channel?", "Yes. Runs only request public pages about your video URL. They never touch your YouTube account, and no views, likes or subscribers are bought."],
 ];
@@ -65,10 +65,7 @@ const jsonLd = {
       operatingSystem: "Web browser",
       publisher: { "@id": `${SITE_URL}/#organization` },
       offers: [
-        { "@type": "Offer", name: `${PLANS.mid.name} Monthly (30 days)`, price: String(PLANS.mid.monthly), priceCurrency: "INR" },
-        { "@type": "Offer", name: `${PLANS.mid.name} Yearly (365 days)`, price: String(PLANS.mid.yearly), priceCurrency: "INR" },
-        { "@type": "Offer", name: `${PLANS.pro.name} Monthly (30 days)`, price: String(PLANS.pro.monthly), priceCurrency: "INR" },
-        { "@type": "Offer", name: `${PLANS.pro.name} Yearly (365 days)`, price: String(PLANS.pro.yearly), priceCurrency: "INR" },
+        ...TIERS.map(tier => ({ "@type": "Offer", name: `${PLANS[tier].name} (30 days)`, price: String(PLANS[tier].monthly), priceCurrency: "INR" })),
       ],
     },
     {

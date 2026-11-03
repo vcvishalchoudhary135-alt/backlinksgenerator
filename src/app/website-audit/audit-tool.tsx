@@ -68,7 +68,7 @@ const LIMIT_UPSELL: Upsell = {
 };
 const PRO_UPSELL: Upsell = {
   title: "Unlock unlimited audits",
-  copy: `Mid Ranker and Pro Ranker give you unlimited website audits, branded PDF reports with desktop and mobile screenshots, up to ${LIBRARY_LABEL} backlink sources and YouTube mode.`,
+  copy: `Every paid plan gives you unlimited website audits, branded PDF reports with desktop and mobile screenshots, up to ${LIBRARY_LABEL} backlink sources and YouTube mode.`,
 };
 
 const band = (score: number) => score >= 80 ? { tone: "strong", label: "Strong", Icon: CircleCheck } : score >= 50 ? { tone: "fair", label: "Needs work", Icon: CircleAlert } : { tone: "weak", label: "Critical issues", Icon: CircleX };

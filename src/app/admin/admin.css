@@ -184,3 +184,21 @@
 .ad-log { display: grid; gap: 4px; margin-top: 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; font-size: 13px; }
 .ad-log small { color: var(--muted); }
 .ad-device { display: block; white-space: nowrap; font-size: 13px; }
+
+/* User edit dialog */
+.ad-edit { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); padding: 6px 12px; border-radius: 9px; font-size: 12px; font-weight: 600; cursor: pointer; }
+.ad-edit svg { width: 13px; height: 13px; }
+.ad-edit:hover { border-color: var(--blue); color: var(--blue); }
+.ad-dialog-backdrop { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 16px; background: rgba(11,20,36,.55); }
+.ad-dialog { width: min(460px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; background: var(--surface-solid, var(--surface)); border: 1px solid var(--line); border-radius: 18px; padding: 20px; box-shadow: 0 24px 60px rgba(11,20,36,.3); }
+.ad-dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+.ad-dialog-head h3 { margin: 0; font-size: 16px; overflow-wrap: anywhere; }
+.ad-dialog-head p { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+.ad-dialog-close { border: 0; background: transparent; color: var(--muted); padding: 4px; border-radius: 8px; cursor: pointer; }
+.ad-dialog-close svg { width: 18px; }
+.ad-dialog h4 { margin: 18px 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.ad-dialog-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ad-dialog-grid .button { width: 100%; justify-content: center; font-size: 13px; }
+.ad-danger { background: color-mix(in srgb, var(--danger) 10%, var(--surface)); color: var(--danger); border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent); }
+.ad-danger:hover { background: var(--danger); color: #fff; }
+@media (max-width: 480px) { .ad-dialog-grid { grid-template-columns: 1fr; } }

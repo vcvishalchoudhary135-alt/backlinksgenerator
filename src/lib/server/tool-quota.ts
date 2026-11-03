@@ -72,7 +72,7 @@ function keysFor(tool: Tool, id: Awaited<ReturnType<typeof identity>>): Key[] {
 
 function blocked(tool: Tool) {
   return new HttpError(402, tool === "generator"
-    ? "You've used your free run. Upgrade to Mid Ranker or Pro Ranker for unlimited runs with far more links."
+    ? "You've used your free run. Upgrade to a paid plan for unlimited runs with far more links."
     : "You've used your free audit. Upgrade to a paid plan for unlimited audits and PDF reports.");
 }
 

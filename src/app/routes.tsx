@@ -12,6 +12,7 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
+  ChevronLeft,
   CircleHelp,
   Clock3,
   Copy,
@@ -66,9 +67,9 @@ import {
 import type { Session } from "@supabase/supabase-js";
 import { isDisposableEmail } from "../lib/disposable-emails";
 import { api, supabase } from "../lib/supabase";
-import { BILLING_EMAIL, FOUNDER, FREE_LINKS, LIBRARY_LABEL, MID_LINKS_LABEL, PLANS, PRICE_MONTHLY, SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_PHONE_HREF, TRIAL_DAYS } from "../lib/site";
+import { BILLING_EMAIL, FOUNDER, FREE_LINKS, LIBRARY_LABEL, PLAN_DAYS, PLANS, PRICE_MONTHLY, SITE_NAME, SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_PHONE_HREF, TIERS, toTier } from "../lib/site";
 import type { Tier } from "../lib/site";
-import { QUESTIONS } from "../lib/onboarding";
+import { onboardingDone, QUESTIONS } from "../lib/onboarding";
 import type { OnboardingAnswers } from "../lib/onboarding";
 import { AreaChart, BarList, ColumnChart } from "./admin/charts";
 
@@ -113,10 +114,13 @@ type Profile = {
   last_run_date: string | null;
 };
 
-// "free", "mid" or "pro" for badges and copy.
+// "free" or the paid tier, for badges and copy.
 function planKey(profile: Profile | null): "free" | Tier {
-  return profile?.plan === "pro" ? (profile.tier === "mid" ? "mid" : "pro") : "free";
+  return profile?.plan === "pro" ? toTier(profile.tier) : "free";
 }
+
+// "Up to 10,000 links per run" style line for a paid tier.
+const tierLinks = (tier: Tier) => (PLANS[tier].links ? `Up to ${PLANS[tier].linksLabel} links per run` : `Every link: the full ${LIBRARY_LABEL} library`);
 
 function planName(profile: Profile | null) {
   const key = planKey(profile);
@@ -200,11 +204,17 @@ export function useAuth() {
   return useContext(AuthContext);
 }
 
-function Logo() {
+// partner: a small "Google Partner" line under the name, as one block with the logo.
+function Logo({ partner = false }: { partner?: boolean }) {
   return (
-    <Link className="logo" to="/" aria-label="Backlink Generator home">
+    <Link className={partner ? "logo logo-partner" : "logo"} to="/" aria-label="Backlink Generator home">
       <span className="logo-mark"><Activity size={20} /></span>
-      <span>Backlink <span>Generator</span></span>
+      {partner ? (
+        <span className="logo-text">
+          <span className="logo-name">Backlink <span>Generator</span></span>
+          <small className="logo-badge"><GoogleLogo size={13} /> Google Partner</small>
+        </span>
+      ) : <span>Backlink <span>Generator</span></span>}
     </Link>
   );
 }
@@ -231,10 +241,7 @@ const audiences = [
 function BrandLockup() {
   return (
     <div className="brand-lockup">
-      <Logo />
-      <span className="google-compatibility">
-        <GoogleLogo size={14} /> Google Partner
-      </span>
+      <Logo partner />
     </div>
   );
 }
@@ -304,13 +311,13 @@ function PublicHeader() {
       <div className="top-rails">
         <div className="announcement-bar">
           <span>New</span>
-          <p>New plans: Mid Ranker and Pro Ranker, with saved sites and weekly runs.</p>
+          <p>New plans from ₹{PRICE_MONTHLY}: {TIERS.map(t => PLANS[t].name).join(", ")}, with saved sites and weekly runs.</p>
           <Link to="/pricing">See the plans <ArrowRight /></Link>
         </div>
         <div className="urgency-bar">
-          <strong><Clock3 /> Yearly saving</strong>
-          <p>Pro Ranker Yearly is ₹{PLANS.pro.yearly.toLocaleString("en-IN")}: save ₹{(PLANS.pro.monthly * 12 - PLANS.pro.yearly).toLocaleString("en-IN")} compared with monthly.</p>
-          <Link to="/pricing">View yearly plans <ArrowRight /></Link>
+          <strong><Clock3 /> Start at ₹{PRICE_MONTHLY}</strong>
+          <p>{PLANS.lite.name} gives {PLANS.lite.linksLabel} links per run for ₹{PLANS.lite.monthly}. One-time {PLAN_DAYS}-day pass, no auto-renewal.</p>
+          <Link to="/pricing">Compare plans <ArrowRight /></Link>
         </div>
       </div>
       <div className="container nav-row">
@@ -405,8 +412,7 @@ function Footer() {
         <div>
           <strong>Compare</strong>
           <Link to="/pricing">Free plan</Link>
-          <Link to="/pricing">{PLANS.mid.name}</Link>
-          <Link to="/pricing">{PLANS.pro.name}</Link>
+          {TIERS.map(t => <Link key={t} to="/pricing">{PLANS[t].name}</Link>)}
           <Link to="/pricing#compare">Compare plans</Link>
         </div>
         <div>
@@ -587,7 +593,7 @@ function Landing() {
         <div className="container hero-grid">
           <div className="hero-copy">
             <h1 className="eyebrow"><Sparkles size={15} /> 1 LAKH+ BACKLINKS IN ONE CLICK · START FREE</h1>
-            <p>Backlink services place links by hand over days or weeks. Paste your URL and submit it to {LIBRARY_LABEL} public lookup and search pages in one click, so search engines can find it. 100 free links with a free account.</p>
+            <p>Backlink services place links by hand over days or weeks. Paste your URL and submit it to {LIBRARY_LABEL} public lookup and search pages in one click.</p>
             <form className="hero-form" onSubmit={startFromHero}>
               <div className="hero-input-grid">
                 <label>Target website URL
@@ -776,7 +782,7 @@ function Landing() {
 
       <section className="section tinted">
         <div className="container split-heading">
-          <div><span className="eyebrow">SIMPLE PRICING</span><h2>Start free. Grow with Mid or Pro Ranker.</h2></div>
+          <div><span className="eyebrow">SIMPLE PRICING</span><h2>Start free. Plans from ₹{PRICE_MONTHLY}.</h2></div>
           <Link className="text-link" to="/pricing">Compare all features <ArrowRight size={16} /></Link>
         </div>
         <div className="container pricing-preview">
@@ -785,16 +791,13 @@ function Landing() {
             <ul><li><Check /> 100 links per run</li><li><Check /> 1 free run (free account)</li><li><Check /> Website URLs</li><li><Check /> CSV export</li></ul>
             <Link className="button button-secondary full" to="/generator">Start free</Link>
           </article>
-          <article className="price-card">
-            <Badge plan="mid" /><h3>{PLANS.mid.name}</h3><div className="price">₹{PLANS.mid.monthly} <small>/ 30 days</small></div>
-            <ul><li><Check /> Up to {MID_LINKS_LABEL} links per run</li><li><Check /> Unlimited runs</li><li><Check /> YouTube mode</li><li><Check /> Saved sites + weekly runs</li></ul>
-            <Link className="button button-secondary full" to="/pricing">Choose {PLANS.mid.name}</Link>
-          </article>
-          <article className="price-card featured">
-            <span className="popular">MOST POPULAR</span><Badge plan="pro" /><h3>{PLANS.pro.name}</h3><div className="price">₹{PLANS.pro.monthly} <small>/ 30 days</small></div>
-            <ul><li><Check /> Full {LIBRARY_LABEL} link library</li><li><Check /> Unlimited runs</li><li><Check /> YouTube mode</li><li><Check /> Saved sites, weekly runs + reports</li></ul>
-            <Link className="button button-gold full" to="/pricing">Choose {PLANS.pro.name} <Crown size={16} /></Link>
-          </article>
+          {TIERS.map(t => (
+            <article className={`price-card${t === POPULAR_TIER ? " featured" : ""}`} key={t}>
+              {t === POPULAR_TIER && <span className="popular">MOST POPULAR</span>}<Badge plan={t} /><h3>{PLANS[t].name}</h3><div className="price">₹{PLANS[t].monthly.toLocaleString("en-IN")} <small>/ {PLAN_DAYS} days</small></div>
+              <ul><li><Check /> {tierLinks(t)}</li><li><Check /> Unlimited runs</li><li><Check /> YouTube mode</li><li><Check /> Saved sites + weekly runs</li></ul>
+              <Link className={`button ${t === POPULAR_TIER ? "button-gold" : "button-secondary"} full`} to="/pricing">Choose {PLANS[t].name}</Link>
+            </article>
+          ))}
         </div>
       </section>
 
@@ -982,7 +985,7 @@ function FaqPage() {
           <aside><strong>Browse topics</strong><a href="#product">Product</a><a href="#plans">Plans & billing</a><a href="#seo">SEO expectations</a><a href="#privacy">Privacy & control</a></aside>
           <div>
             <section id="product"><span className="eyebrow">PRODUCT</span>{[faqItems[2], faqItems[3], ["Does Backlink Generator run in the background?", "No. A run starts only after you click, and the destination currently being processed stays visible on screen the whole time. Pause, resume and stop respond immediately, so you can halt a run at any point. Nothing is queued, hidden or continued after you close the tab — what you see in the live log is the entire activity."], ["What can I export?", "Every completed run can be copied to the clipboard or downloaded as a CSV or TXT file. The export lists each destination URL, its status, and the Tranco popularity rank of the linking domain, which makes it usable as a client-ready report. Exports are available on the free plan as well as Pro, with no watermark or row limit."]].map(([q, a], index) => <Faq key={q} q={q} a={a} initiallyOpen={index === 0} />)}</section>
-            <section id="plans"><span className="eyebrow">PLANS & BILLING</span>{[["What is included for free?", "Free users get 100 website links per run and CSV or TXT exports, with no card details. A free account gets one free run, ever; after that, Pro gives unlimited runs. The live activity log, run controls and Tranco ranks are included too — the free plan is the full workflow, just capped in volume and source count."], ["What do the paid plans unlock?", "Mid Ranker gives up to 50,000 links per run and Pro Ranker the full library of 1 lakh+ backlink sources. Both add YouTube mode for video URLs, unlimited runs per day, saved sites with weekly runs, faster run speed, and saved run history across sessions. It is a one-time pass with no auto-renewal: when it expires the account simply returns to the free plan, and nothing is charged again unless you buy another pass."], ["What is the refund policy?", "A first-time Pro purchase can be refunded in full if you request it within seven days of payment. Email support with the address used at checkout and the refund is processed back to the original payment method. The policy covers the first payment only, so renewals and repeat passes are not refundable."]].map(([q, a]) => <Faq key={q} q={q} a={a} />)}</section>
+            <section id="plans"><span className="eyebrow">PLANS & BILLING</span>{[["What is included for free?", "Free users get 100 website links per run and CSV or TXT exports, with no card details. A free account gets one free run, ever; after that, Pro gives unlimited runs. The live activity log, run controls and Tranco ranks are included too — the free plan is the full workflow, just capped in volume and source count."], ["What do the paid plans unlock?", `${PLANS.lite.name} (₹${PLANS.lite.monthly}) gives up to ${PLANS.lite.linksLabel} links per run, ${PLANS.mid.name} (₹${PLANS.mid.monthly}) up to ${PLANS.mid.linksLabel}, and ${PLANS.pro.name} (₹${PLANS.pro.monthly.toLocaleString("en-IN")}) the full library of ${LIBRARY_LABEL} backlink sources. All of them add YouTube mode for video URLs, unlimited runs per day, saved sites with weekly runs, faster run speed, and saved run history across sessions. It is a one-time pass with no auto-renewal: when it expires the account simply returns to the free plan, and nothing is charged again unless you buy another pass.`], ["What is the refund policy?", "A first-time paid purchase can be refunded in full if you request it within seven days of payment. Email support with the address used at checkout and the refund is processed back to the original payment method. The policy covers the first payment only, so renewals and repeat passes are not refundable."]].map(([q, a]) => <Faq key={q} q={q} a={a} />)}</section>
             <section id="seo"><span className="eyebrow">SEO EXPECTATIONS</span>{[faqItems[0], faqItems[1]].map(([q, a]) => <Faq key={q} q={q} a={a} />)}</section>
             <section id="privacy"><span className="eyebrow">PRIVACY & CONTROL</span>{[["Are raw templates exposed?", "No. Backlink templates never reach the browser in raw form — the server fills each one with your target URL and returns only the finished links your current plan is allowed to use. That keeps the source library protected while still letting you see and export every destination the run actually visits."], ["What is stored for guest users?", "Guests can use the link and authority checkers and preview the website audit. To enforce limits, including the audit preview cap, we store an anonymous random device ID in a cookie (lp_did) and a one-way hash of your IP address; tool settings stay in your own browser. Neither identifies you as a person; they are used only to enforce limits and for aggregate stats. Run history is saved server-side only for signed-in accounts, where it is protected by row-level security so one account cannot read another account’s runs."]].map(([q, a]) => <Faq key={q} q={q} a={a} />)}</section>
           </div>
@@ -1371,9 +1374,9 @@ function loadRazorpayScript() {
 
 // Opens Razorpay checkout as a popup on this page. Resolves "paid" after the server
 // has verified the payment, or "dismissed" if the buyer closed the popup.
-async function payWithRazorpay(tier: Tier, period: "monthly" | "yearly" | "trial"): Promise<"paid" | "dismissed"> {
+async function payWithRazorpay(tier: Tier): Promise<"paid" | "dismissed"> {
   const [order] = await Promise.all([
-    api<{ orderId: string; keyId: string; amount: number; currency: string; description: string; email: string }>("/create-checkout", { method: "POST", body: JSON.stringify({ tier, period }) }),
+    api<{ orderId: string; keyId: string; amount: number; currency: string; description: string; email: string }>("/create-checkout", { method: "POST", body: JSON.stringify({ tier, period: "monthly" }) }),
     loadRazorpayScript(),
   ]);
   return new Promise((resolve, reject) => {
@@ -1403,10 +1406,10 @@ async function payWithRazorpay(tier: Tier, period: "monthly" | "yearly" | "trial
 const UpgradeContext = createContext<() => void>(() => undefined);
 const useUpgrade = () => useContext(UpgradeContext);
 
-const TIER_PERKS: Record<Tier, string[]> = {
-  mid: [`Up to ${MID_LINKS_LABEL} links per run (free gets ${FREE_LINKS})`, "Unlimited runs, 3× faster", "YouTube backlink mode", "Saved sites with weekly runs"],
-  pro: [`Every link: the full ${LIBRARY_LABEL} library`, "Unlimited runs, 3× faster", "YouTube backlink mode", "Saved sites, weekly runs + progress emails"],
-};
+// The plan highlighted as the usual choice on pricing cards.
+const POPULAR_TIER: Tier = "mid";
+// Every paid plan has these; only the links per run differ.
+const PAID_PERKS = ["Unlimited runs, 3× faster", "YouTube backlink mode", "Saved sites, weekly runs + progress emails", "Unlimited website audits + PDF reports"];
 
 // A real person behind the site, with ways to reach them. Hidden until FOUNDER.name is set in src/lib/site.ts.
 function FounderNote() {
@@ -1426,21 +1429,19 @@ export function UpgradeModal({ onClose, title, copy }: { onClose: () => void; ti
   const { session, profile } = useAuth();
   const navigate = useNavigate();
   const current = planKey(profile);
-  // Pro Ranker members only extend Pro Ranker; everyone else starts on the bigger plan.
-  const [tier, setTier] = useState<Tier>(current === "mid" ? "mid" : "pro");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const isPaid = current !== "free";
 
-  const checkout = async (period: "monthly" | "yearly" | "trial") => {
+  const checkout = async (tier: Tier) => {
     if (!session) {
       try { localStorage.setItem("linkpulse-upgrade-intent", "1"); } catch { /* Storage can be blocked. */ }
       onClose();
       return navigate("/login?mode=signup");
     }
-    setBusy(period); setError("");
+    setBusy(tier); setError("");
     try {
-      if ((await payWithRazorpay(period === "trial" ? "mid" : tier, period)) === "paid") {
+      if ((await payWithRazorpay(tier)) === "paid") {
         window.location.assign("/account?payment=success");
         return;
       }
@@ -1456,13 +1457,8 @@ export function UpgradeModal({ onClose, title, copy }: { onClose: () => void; ti
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  const plan = PLANS[tier];
-  const saving = plan.monthly * 12 - plan.yearly;
-  const options = [
-    { period: "monthly" as const, name: `${plan.name} Monthly`, price: plan.monthly, suffix: "/ 30 days", note: "One-time payment, no auto-renewal" },
-    { period: "yearly" as const, name: `${plan.name} Yearly`, price: plan.yearly, suffix: "/ 365 days", note: `≈ ₹${Math.round(plan.yearly / 12)}/month · save ₹${saving.toLocaleString("en-IN")}`, best: true },
-  ];
-  const tiers: Tier[] = current === "pro" ? ["pro"] : ["mid", "pro"];
+  // Paid members can extend their plan or move up, never down.
+  const tiers = current === "free" ? TIERS : TIERS.slice(TIERS.indexOf(current));
 
   return (
     <div className="modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
@@ -1473,30 +1469,18 @@ export function UpgradeModal({ onClose, title, copy }: { onClose: () => void; ti
           <h2 id="upgrade-title">{title ?? (isPaid ? `Extend or upgrade your ${planName(profile)} plan` : "Choose your plan")}</h2>
           <p>{copy ?? "More links per run, YouTube mode, unlimited runs, saved sites with weekly runs, and unlimited website audits with PDF reports."}{isPaid && profile?.pro_until ? ` Your plan runs until ${new Date(profile.pro_until).toLocaleDateString()}; new time is added on top.` : ""}</p>
         </div>
-        {tiers.length > 1 && (
-          <div className="segmented upgrade-tiers" role="group" aria-label="Plan">
-            {tiers.map(key => <button key={key} type="button" className={tier === key ? "active" : ""} onClick={() => setTier(key)}>{PLANS[key].name}<small>{PLANS[key].links ? `${PLANS[key].links!.toLocaleString("en-IN")} links` : `${LIBRARY_LABEL} links`}</small></button>)}
-          </div>
-        )}
-        <ul className="upgrade-perks">{TIER_PERKS[tier].map(perk => <li key={perk}><Check /> {perk}</li>)}</ul>
-        <div className="upgrade-options">
-          {options.map(option => (
-            <button key={option.period} type="button" className={option.best ? "upgrade-option best" : "upgrade-option"} onClick={() => checkout(option.period)} disabled={!!busy}>
-              {option.best && <em>BEST VALUE</em>}
-              <strong>{option.name}</strong>
-              <span className="upgrade-price">₹{option.price.toLocaleString("en-IN")} <small>{option.suffix}</small></span>
-              <small>{option.note}</small>
-              <span className="upgrade-cta">{busy === option.period ? <><LoaderCircle className="spin" /> Opening…</> : <>Get {option.period === "yearly" ? "1 year" : "30 days"} <ArrowRight /></>}</span>
+        <ul className="upgrade-perks">{PAID_PERKS.map(perk => <li key={perk}><Check /> {perk}</li>)}</ul>
+        <div className={`upgrade-options count-${tiers.length}`}>
+          {tiers.map(key => (
+            <button key={key} type="button" className={key === POPULAR_TIER && tiers.length > 1 ? "upgrade-option best" : "upgrade-option"} onClick={() => checkout(key)} disabled={!!busy}>
+              {key === POPULAR_TIER && tiers.length > 1 && <em>MOST POPULAR</em>}
+              <strong>{PLANS[key].name}</strong>
+              <span className="upgrade-price">₹{PLANS[key].monthly.toLocaleString("en-IN")} <small>/ {PLAN_DAYS} days</small></span>
+              <small>{PLANS[key].links ? `${PLANS[key].linksLabel} links per run` : `All ${LIBRARY_LABEL} links`}</small>
+              <span className="upgrade-cta">{busy === key ? <><LoaderCircle className="spin" /> Opening…</> : <>{key === current ? "Extend" : "Get"} {PLAN_DAYS} days <ArrowRight /></>}</span>
             </button>
           ))}
         </div>
-        {!isPaid && PLANS.mid.trial && (
-          <button type="button" className="upgrade-trial" onClick={() => checkout("trial")} disabled={!!busy}>
-            <span><Zap /></span>
-            <div><strong>Not sure yet? Try {PLANS.mid.name} for {TRIAL_DAYS} days</strong><small>Just ₹{PLANS.mid.trial}, one time. Up to {MID_LINKS_LABEL} links per run, unlimited runs. First purchase only.</small></div>
-            {busy === "trial" ? <LoaderCircle className="spin" /> : <strong className="upgrade-trial-price">₹{PLANS.mid.trial}</strong>}
-          </button>
-        )}
         {error && <div className="form-message">{error}</div>}
         <div className="upgrade-trust"><span><ShieldCheck /> Secure Razorpay checkout</span><span><CheckCircle2 /> One-time payment</span><span><Clock3 /> 7-day refund</span></div>
         <div className="upgrade-pay-methods" aria-label="Payment methods"><span>UPI</span><span>RuPay</span><span>Visa</span><span>Mastercard</span><span>Net banking</span><span>Wallets</span><em>Secured by Razorpay</em></div>
@@ -1524,7 +1508,18 @@ function AppShell({ children }: { children: ReactNode }) {
   // sign-up isn't interrupted; the questions wait for the next page.
   const [autoRun] = useState(() => { try { return JSON.parse(localStorage.getItem("linkpulse-hero-intent") || "{}").autoStart === true; } catch { return false; } });
   const pathname = usePathname();
-  const needsOnboarding = !!session && !!profile && !session.user.user_metadata?.onboarding && !onboardingClosed && !(autoRun && pathname === "/generator");
+  const wantsOnboarding = !!session && !!profile && !onboardingDone(session.user.user_metadata?.onboarding) && !onboardingClosed && !(autoRun && pathname === "/generator");
+  // Once open, the flow stays until the user finishes or skips: saving the answers on the
+  // last question updates user_metadata, which would otherwise close it before the plan screen.
+  const [onboardingStarted, setOnboardingStarted] = useState(false);
+  useEffect(() => { if (wantsOnboarding) setOnboardingStarted(true); }, [wantsOnboarding]);
+  const needsOnboarding = !!session && !onboardingClosed && (wantsOnboarding || onboardingStarted);
+  // After a refresh the account loads before the questions can open: cover the dashboard
+  // with a short loading screen instead, kept up at least 1.5s so its quote can be read.
+  const [minWaitDone, setMinWaitDone] = useState(false);
+  useEffect(() => { const timer = setTimeout(() => setMinWaitDone(true), 1500); return () => clearTimeout(timer); }, []);
+  const mayNeedOnboarding = !!session && !onboardingDone(session.user.user_metadata?.onboarding) && !onboardingClosed && !(autoRun && pathname === "/generator");
+  const onboardingLoading = mayNeedOnboarding && (!profile || !minWaitDone);
   const [open, setOpen] = useState(false);
   const [upgradeOpen, setUpgradeOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -1540,7 +1535,7 @@ function AppShell({ children }: { children: ReactNode }) {
     return () => document.removeEventListener("mousedown", close);
   }, [menuOpen]);
   const openUpgrade = () => { setOpen(false); setUpgradeOpen(true); };
-  const upgradeLabel = planKey(profile) === "pro" ? "Extend plan" : planKey(profile) === "mid" ? "Upgrade plan" : "See plans";
+  const upgradeLabel = planKey(profile) === "pro" ? "Extend plan" : planKey(profile) === "free" ? "See plans" : "Upgrade plan";
   // A guest who picked a plan was sent to sign up first; reopen the plans once they're in.
   useEffect(() => {
     if (!profile || profile.plan === "pro") return;
@@ -1565,7 +1560,7 @@ function AppShell({ children }: { children: ReactNode }) {
     <div className="app-shell dash-shell">
       <div className="dash-ambient" aria-hidden="true" />
       <aside className={open ? "sidebar dash-sidebar open" : "sidebar dash-sidebar"}>
-        <div className="sidebar-head"><div className="dash-brand"><Logo /><small>Dashboard</small></div><Button variant="ghost" className="sidebar-close" onClick={() => setOpen(false)}><X /></Button></div>
+        <div className="sidebar-head"><div className="dash-brand"><Logo partner /></div><Button variant="ghost" className="sidebar-close" onClick={() => setOpen(false)}><X /></Button></div>
         <nav className="dash-nav">
           <NavLink to="/dashboard"><LayoutDashboard /> Overview</NavLink>
           <NavLink to="/generator"><Zap /> Generator</NavLink>
@@ -1579,7 +1574,7 @@ function AppShell({ children }: { children: ReactNode }) {
           <div className="dash-plan-row"><span>Plan</span><Badge plan={planKey(profile)} /></div>
           <div className="dash-plan-usage"><span>{paid ? "Today" : "Free run"}</span><strong>{paid ? `${runsToday} runs · unlimited` : freeRunUsed ? "Used" : "1 ready to use"}</strong></div>
           {paid && profile?.pro_until && <small>Active until {new Date(profile.pro_until).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}</small>}
-          {planKey(profile) !== "pro" && <Button type="button" variant="gold" className="full" onClick={openUpgrade}><Sparkles size={15} /> {planKey(profile) === "mid" ? "Unlock every link" : `Get up to ${LIBRARY_LABEL} links`}</Button>}
+          {planKey(profile) !== "pro" && <Button type="button" variant="gold" className="full" onClick={openUpgrade}><Sparkles size={15} /> {planKey(profile) === "free" ? `Get up to ${LIBRARY_LABEL} links` : "Unlock every link"}</Button>}
           {planKey(profile) === "pro" && <Button type="button" variant="secondary" className="full" onClick={openUpgrade}><Crown size={15} /> Extend plan</Button>}
         </div>
       </aside>
@@ -1613,7 +1608,7 @@ function AppShell({ children }: { children: ReactNode }) {
       </div>
       {open && <button className="sidebar-scrim" onClick={() => setOpen(false)} aria-label="Close sidebar" />}
       {upgradeOpen && <UpgradeModal onClose={() => setUpgradeOpen(false)} />}
-      {needsOnboarding && !upgradeOpen && <Onboarding onDone={() => setOnboardingClosed(true)} />}
+      {onboardingLoading ? <OnboardingLoader /> : needsOnboarding && !upgradeOpen && <Onboarding onDone={() => setOnboardingClosed(true)} />}
     </div>
     </UpgradeContext.Provider>
   );
@@ -1766,7 +1761,7 @@ function Generator() {
   const generate = async () => {
     const validation = validate();
     if (validation) return setError(validation);
-    if (type === "youtube" && !pro) return setError("YouTube mode is available on Mid Ranker and Pro Ranker.");
+    if (type === "youtube" && !pro) return setError("YouTube mode is available on every paid plan.");
     if (!session) return askToSignIn();
     if (!pro && usage?.remaining === 0) return blockedByLimit();
     setError("");
@@ -1856,14 +1851,14 @@ function Generator() {
   const perItem = (speed === "slow" ? 3 : speed === "fast" ? .8 : 1.5) / parallel;
   // The links loading right now: one in the free plan, a batch of PARALLEL on paid plans.
   const loadingNow = mode === "iframe" ? (results.length < links.length ? links.slice(results.length, results.length + parallel) : results.slice(-parallel).map(r => r.url)) : [];
-  const maxRun = planKey(profile) === "mid" ? PLANS.mid.links! : null;
-  const runSizes = [1000, 5000, 25000, 50000, 0].filter(size => size === 0 ? !maxRun : size <= (maxRun ?? Infinity));
+  const maxRun = planKey(profile) === "free" ? null : PLANS[toTier(planKey(profile))].links;
+  const runSizes = [1000, 5000, 10000, 30000, 50000, 0].filter(size => size === 0 ? !maxRun : size <= (maxRun ?? Infinity));
   const runsLeft = usage?.remaining ?? 1;
 
   return (
     <div className="dashboard-stack">
       <div className="dashboard-intro">
-        <div><h1>Generate discovery backlinks</h1><p>{pro ? (planKey(profile) === "mid" ? `Unlimited runs with up to ${MID_LINKS_LABEL} links each. Every site you run is saved under My sites.` : `Unlimited runs across the full ${LIBRARY_LABEL} link library. Every site you run is saved under My sites.`) : session ? `Your first run of ${FREE_LINKS} links is free. After that, Mid Ranker and Pro Ranker give unlimited runs with far more links.` : `Sign in free to get your first ${FREE_LINKS} backlinks. After that, Mid Ranker and Pro Ranker give unlimited runs with far more links.`}</p></div>
+        <div><h1>Generate discovery backlinks</h1><p>{pro ? (maxRun ? `Unlimited runs with up to ${maxRun.toLocaleString("en-IN")} links each. Every site you run is saved under My sites.` : `Unlimited runs across the full ${LIBRARY_LABEL} link library. Every site you run is saved under My sites.`) : session ? `Your first run of ${FREE_LINKS} links is free. After that, paid plans from ₹${PRICE_MONTHLY} give unlimited runs with far more links.` : `Sign in free to get your first ${FREE_LINKS} backlinks. After that, paid plans from ₹${PRICE_MONTHLY} give unlimited runs with far more links.`}</p></div>
         {!pro && <div className="runs-left"><span><Zap size={17} /></span><div><strong>{runsLeft ? "1 free run" : "Free run used"}</strong><small>{!runsLeft ? <button type="button" className="link-button" onClick={() => setGate(true)}>See Pro plans</button> : session ? "Ready to use" : <button type="button" className="link-button" onClick={askToSignIn}>Sign in to start</button>}</small></div></div>}
       </div>
 
@@ -1882,7 +1877,7 @@ function Generator() {
       <section className="panel generator-panel">
         <div className="tabs">
           <button className={type === "website" ? "active" : ""} onClick={() => setType("website")}><Globe2 /> Website</button>
-          <button className={type === "youtube" ? "active" : ""} onClick={() => pro ? setType("youtube") : setError("Upgrade to Mid Ranker or Pro Ranker to unlock YouTube mode.")}><Youtube /> YouTube video {!pro && <span><LockKeyhole size={12} /> PRO</span>}</button>
+          <button className={type === "youtube" ? "active" : ""} onClick={() => pro ? setType("youtube") : setError(`Upgrade to any paid plan (from ₹${PRICE_MONTHLY}) to unlock YouTube mode.`)}><Youtube /> YouTube video {!pro && <span><LockKeyhole size={12} /> PRO</span>}</button>
         </div>
         <div className="url-row">
           <div className="url-field"><Globe2 /><input value={url} onChange={e => setUrl(e.target.value)} placeholder={type === "youtube" ? "https://youtube.com/watch?v=..." : "https://yourwebsite.com"} aria-label="Target URL" /></div>
@@ -1891,7 +1886,7 @@ function Generator() {
         {error && <div className="inline-error"><CircleHelp /> {error}</div>}
         <div className="options-grid">
           <fieldset><legend>Loading mode</legend><label className={mode === "iframe" ? "option active" : "option"}><input type="radio" checked={mode === "iframe"} onChange={() => setMode("iframe")} /><span><LayoutDashboard /></span><div><strong>In this page</strong><small>Loads in the background</small></div></label><label className={mode === "tab" ? "option active" : "option"}><input type="radio" checked={mode === "tab"} onChange={() => setMode("tab")} /><span><ExternalLink /></span><div><strong>Reusable tab</strong><small>One named browser tab</small></div></label></fieldset>
-          <fieldset><legend>Speed</legend><div className="segmented">{[["slow", "Slow", "3s"], ["normal", "Normal", "1.5s"], ["fast", "Fast", "0.8s"]].map(([value, label, sub]) => <button key={value} className={speed === value ? "active" : ""} onClick={() => value === "fast" && !pro ? setError("Fast speed comes with Mid Ranker and Pro Ranker.") : setSpeed(value)}>{label}<small>{sub} {value === "fast" && !pro && <LockKeyhole size={10} />}</small></button>)}</div></fieldset>
+          <fieldset><legend>Speed</legend><div className="segmented">{[["slow", "Slow", "3s"], ["normal", "Normal", "1.5s"], ["fast", "Fast", "0.8s"]].map(([value, label, sub]) => <button key={value} className={speed === value ? "active" : ""} onClick={() => value === "fast" && !pro ? setError("Fast speed comes with every paid plan.") : setSpeed(value)}>{label}<small>{sub} {value === "fast" && !pro && <LockKeyhole size={10} />}</small></button>)}</div></fieldset>
           {pro && <fieldset><legend>Run size</legend><select className="run-size" value={runSize} onChange={e => setRunSize(Number(e.target.value))} aria-label="Links per run">{runSizes.map(size => <option key={size} value={size}>{size ? `${size.toLocaleString("en-IN")} links` : `All links (${LIBRARY_LABEL})`}</option>)}</select></fieldset>}
           <fieldset><legend>Order</legend><label className="toggle-row"><span><Shuffle /> Shuffle links<small>Vary the order each run</small></span><input type="checkbox" checked={shuffle} onChange={e => setShuffle(e.target.checked)} /><i /></label></fieldset>
         </div>
@@ -1912,7 +1907,7 @@ function Generator() {
         </section>
       )}
 
-      {status === "finished" && !pro && <div className="upgrade-banner"><span><Crown /></span><div><strong>You generated {results.length} of {available} available links</strong><p>Unlock the remaining {Math.max(available - results.length, 0)} with Mid Ranker or Pro Ranker, plus YouTube mode, unlimited runs and weekly runs for your sites.</p></div><Link className="button button-gold" to="/pricing">See plans <ArrowRight /></Link></div>}
+      {status === "finished" && !pro && <div className="upgrade-banner"><span><Crown /></span><div><strong>You generated {results.length} of {available} available links</strong><p>Unlock the remaining {Math.max(available - results.length, 0)} with a paid plan from ₹{PRICE_MONTHLY}, plus YouTube mode, unlimited runs and weekly runs for your sites.</p></div><Link className="button button-gold" to="/pricing">See plans <ArrowRight /></Link></div>}
 
       {results.length > 0 && <Results results={results} target={url} autoVerify={status === "finished"} />}
       {status === "finished" && !pro && results.length >= 100 && <CompletionModal results={results} url={url} available={available} />}
@@ -1984,8 +1979,9 @@ function CompletionModal({ results, url, available }: { results: Result[]; url: 
 
         <div className="completion-compare">
           <div><small>Free run</small><strong>{results.length}</strong><span>links, once</span></div>
-          <div><small>{PLANS.mid.name}</small><strong>{Math.min(PLANS.mid.links!, available || PLANS.mid.links!).toLocaleString("en-IN")}</strong><span>links every run</span></div>
-          <div className="best"><small>{PLANS.pro.name}</small><strong>{available > FREE_LINKS ? available.toLocaleString("en-IN") : LIBRARY_LABEL}</strong><span>links every run + weekly</span></div>
+          <div><small>{PLANS.lite.name} · ₹{PLANS.lite.monthly}</small><strong>{Math.min(PLANS.lite.links!, available || PLANS.lite.links!).toLocaleString("en-IN")}</strong><span>links every run</span></div>
+          <div><small>{PLANS.mid.name} · ₹{PLANS.mid.monthly}</small><strong>{Math.min(PLANS.mid.links!, available || PLANS.mid.links!).toLocaleString("en-IN")}</strong><span>links every run</span></div>
+          <div className="best"><small>{PLANS.pro.name} · ₹{PLANS.pro.monthly.toLocaleString("en-IN")}</small><strong>{available > FREE_LINKS ? available.toLocaleString("en-IN") : LIBRARY_LABEL}</strong><span>links every run + weekly</span></div>
         </div>
 
         <Button type="button" variant="gold" className="button-large full" onClick={() => { setOpen(false); openUpgrade(); }}>Send more links to {host} (from ₹{PRICE_MONTHLY}) <Crown /></Button>
@@ -2070,47 +2066,42 @@ function Results({ results, target, autoVerify = false }: { results: Result[]; t
 
 const PLAN_CARDS: { key: "free" | Tier; copy: string; features: string[] }[] = [
   { key: "free", copy: "For trying Backlink Generator once with a free account.", features: [`${FREE_LINKS} links, 1 free run`, "No credit card needed", "1 full website audit", "Website URLs", "CSV and TXT export"] },
-  { key: "mid", copy: "For growing sites that want regular, bigger runs.", features: [`Up to ${MID_LINKS_LABEL} links per run`, "Unlimited runs", "YouTube backlinks", "Saved sites + weekly runs", "Growth chart and audit score tracking", "Unlimited website audits + PDF reports"] },
-  { key: "pro", copy: "Every link in the library on every run. The best value for serious growth.", features: [`Every link: the full ${LIBRARY_LABEL} library`, "Unlimited runs", "YouTube backlinks", "Saved sites + weekly runs", "Weekly progress email", "Unlimited website audits + PDF reports"] },
+  { key: "lite", copy: "For a new site or a single page that needs to get found.", features: [tierLinks("lite"), "Unlimited runs", "YouTube backlinks", "Saved sites + weekly runs", "Unlimited website audits + PDF reports"] },
+  { key: "mid", copy: "For growing sites that want regular, bigger runs.", features: [tierLinks("mid"), "Unlimited runs", "YouTube backlinks", "Saved sites + weekly runs", "Growth chart and audit score tracking", "Unlimited website audits + PDF reports"] },
+  { key: "pro", copy: "Every link in the library on every run, for agencies and serious growth.", features: [tierLinks("pro"), "Unlimited runs", "YouTube backlinks", "Saved sites + weekly runs", "Weekly progress email", "Unlimited website audits + PDF reports"] },
 ];
 
 function Pricing() {
   const { session } = useAuth();
   const navigate = useNavigate();
-  const [period, setPeriod] = useState<"monthly" | "yearly">("monthly");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
-  const checkout = async (key: "free" | Tier | "trial") => {
+  const checkout = async (key: "free" | Tier) => {
     if (key === "free") return navigate("/generator");
     if (!session) return navigate("/login");
     setBusy(key); setError("");
     try {
-      if ((await payWithRazorpay(key === "trial" ? "mid" : key, key === "trial" ? "trial" : period)) === "paid") { window.location.assign("/account?payment=success"); return; }
+      if ((await payWithRazorpay(key)) === "paid") { window.location.assign("/account?payment=success"); return; }
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Checkout unavailable."); }
     setBusy("");
   };
   const yes = "Yes";
   return (
     <div className="pricing-page">
-      <section className="pricing-hero"><span className="eyebrow"><Crown /> PRICING</span><h1>A simple plan for every stage.</h1><p>Start free, then pick Mid Ranker or Pro Ranker for more links, YouTube mode, unlimited runs and weekly runs for your sites.</p>
-        <div className="segmented pricing-period" role="group" aria-label="Billing period">
-          <button className={period === "monthly" ? "active" : ""} onClick={() => setPeriod("monthly")}>Monthly<small>30 days</small></button>
-          <button className={period === "yearly" ? "active" : ""} onClick={() => setPeriod("yearly")}>Yearly<small>save up to {Math.round((1 - PLANS.pro.yearly / (PLANS.pro.monthly * 12)) * 100)}%</small></button>
-        </div>
+      <section className="pricing-hero"><span className="eyebrow"><Crown /> PRICING</span><h1>A simple plan for every stage.</h1><p>Start free, then pick a {PLAN_DAYS}-day pass from ₹{PRICE_MONTHLY} for more links, YouTube mode, unlimited runs and weekly runs for your sites.</p>
       </section>
       {error && <div className="pricing-error">{error}</div>}
       <div className="container plan-grid">
         {PLAN_CARDS.map(card => {
           const paid = card.key !== "free";
           const plan = paid ? PLANS[card.key as Tier] : null;
-          const price = plan ? plan[period] : 0;
+          const price = plan ? plan.monthly : 0;
           return (
-            <article className={`plan-card ${card.key === "pro" ? "recommended" : ""}`} key={card.key}>
-              {card.key === "pro" && <span className="recommended-label">MOST POPULAR</span>}
+            <article className={`plan-card ${card.key === POPULAR_TIER ? "recommended" : ""}`} key={card.key}>
+              {card.key === POPULAR_TIER && <span className="recommended-label">MOST POPULAR</span>}
               <div className="plan-card-top"><Badge plan={card.key} /><h2>{plan ? plan.name : "Free"}</h2><p>{card.copy}</p></div>
-              <div className="price">₹{price.toLocaleString("en-IN")} <small>{plan ? (period === "monthly" ? "/ 30 days" : "/ 365 days") : "forever"}</small></div>
-              {plan && period === "yearly" && <small className="plan-saving">≈ ₹{Math.round(plan.yearly / 12)}/month · save ₹{(plan.monthly * 12 - plan.yearly).toLocaleString("en-IN")} a year</small>}
-              <Button variant={card.key === "pro" ? "gold" : "secondary"} className="full" onClick={() => checkout(card.key)} disabled={busy === card.key}>{busy === card.key && <LoaderCircle className="spin" />}{plan ? `Choose ${plan.name}` : "Start free"}</Button>
+              <div className="price">₹{price.toLocaleString("en-IN")} <small>{plan ? `/ ${PLAN_DAYS} days` : "forever"}</small></div>
+              <Button variant={card.key === POPULAR_TIER ? "gold" : "secondary"} className="full" onClick={() => checkout(card.key)} disabled={busy === card.key}>{busy === card.key && <LoaderCircle className="spin" />}{plan ? `Choose ${plan.name}` : "Start free"}</Button>
               <ul>{card.features.map(f => <li key={f}><CheckCircle2 /> {f}</li>)}</ul>
             </article>
           );
@@ -2118,13 +2109,6 @@ function Pricing() {
       </div>
       <p className="refund-note"><ShieldCheck /> One-time payments, no auto-renewal. 7-day refund policy: contact us within seven days of your first payment.</p>
       <div className="container pricing-trust">
-        {PLANS.mid.trial && (
-          <button type="button" className="upgrade-trial" onClick={() => checkout("trial")} disabled={busy === "trial"}>
-            <span><Zap /></span>
-            <div><strong>Not sure yet? Try {PLANS.mid.name} for {TRIAL_DAYS} days</strong><small>₹{PLANS.mid.trial}, one time. Up to {MID_LINKS_LABEL} links per run, unlimited runs. First purchase only.</small></div>
-            {busy === "trial" ? <LoaderCircle className="spin" /> : <strong className="upgrade-trial-price">₹{PLANS.mid.trial}</strong>}
-          </button>
-        )}
         <div className="upgrade-pay-methods" aria-label="Payment methods"><span>UPI</span><span>RuPay</span><span>Visa</span><span>Mastercard</span><span>Net banking</span><span>Wallets</span><em>Secured by Razorpay</em></div>
         <div className="what-you-get">
           <div><strong><CheckCircle2 /> What you get</strong><p>Public lookup and SEO-checker pages that mention your URL, so search engines discover and crawl your site sooner. Every link is listed live and checked after the run.</p></div>
@@ -2132,18 +2116,17 @@ function Pricing() {
         </div>
         <FounderNote />
       </div>
-      <section className="container comparison" id="compare"><div><span className="eyebrow">COMPARE PLANS</span><h2>Everything you need to choose.</h2></div><table><thead><tr><th>Feature</th><th>Free</th><th>{PLANS.mid.name}</th><th>{PLANS.pro.name}</th></tr></thead><tbody>{[
-        ["Price", "₹0", `₹${PLANS.mid.monthly} / 30 days`, `₹${PLANS.pro.monthly} / 30 days`],
-        ["Yearly price", "—", `₹${PLANS.mid.yearly.toLocaleString("en-IN")}`, `₹${PLANS.pro.yearly.toLocaleString("en-IN")}`],
-        ["Links per run", String(FREE_LINKS), `Up to ${MID_LINKS_LABEL}`, `All (${LIBRARY_LABEL})`],
-        ["Runs", "1 free run (lifetime)", "Unlimited", "Unlimited"],
-        ["YouTube mode", "—", yes, yes],
-        ["Saved sites + weekly runs", "—", yes, yes],
-        ["Growth chart + audit score tracking", "—", yes, yes],
-        ["Weekly progress email", "—", yes, yes],
-        ["Run history", "—", yes, yes],
-        ["Fast speed", "—", yes, yes],
-        ["Exports", "CSV / TXT", "CSV / TXT", "CSV / TXT"],
+      <section className="container comparison" id="compare"><div><span className="eyebrow">COMPARE PLANS</span><h2>Everything you need to choose.</h2></div><table><thead><tr><th>Feature</th><th>Free</th>{TIERS.map(t => <th key={t}>{PLANS[t].name}</th>)}</tr></thead><tbody>{[
+        ["Price", "₹0", ...TIERS.map(t => `₹${PLANS[t].monthly.toLocaleString("en-IN")} / ${PLAN_DAYS} days`)],
+        ["Links per run", String(FREE_LINKS), ...TIERS.map(t => (PLANS[t].links ? `Up to ${PLANS[t].linksLabel}` : `All (${LIBRARY_LABEL})`))],
+        ["Runs", "1 free run (lifetime)", "Unlimited", "Unlimited", "Unlimited"],
+        ["YouTube mode", "—", yes, yes, yes],
+        ["Saved sites + weekly runs", "—", yes, yes, yes],
+        ["Growth chart + audit score tracking", "—", yes, yes, yes],
+        ["Weekly progress email", "—", yes, yes, yes],
+        ["Run history", "—", yes, yes, yes],
+        ["Fast speed", "—", yes, yes, yes],
+        ["Exports", "CSV / TXT", "CSV / TXT", "CSV / TXT", "CSV / TXT"],
       ].map(row => <tr key={row[0]}>{row.map((cell, i) => <td key={i}>{i > 0 && cell === yes ? <CheckCircle2 className="check-cell" /> : cell}</td>)}</tr>)}</tbody></table></section>
       <section className="honesty container"><ShieldCheck /><div><h3>A clear promise, not a ranking guarantee.</h3><p>Backlink Generator links are mostly nofollow links from public lookup and search pages. They can help search engines discover a site, but they do not guarantee higher rankings.</p></div></section>
     </div>
@@ -2402,7 +2385,7 @@ function PurchaseHistory({ reloadKey }: { reloadKey: number }) {
         {purchases && !failed && !purchases.length && <p className="purchase-empty">No purchases yet. When you buy a plan, your receipts will show up here.</p>}
         {purchases?.map(p => (
           <div className="purchase-row" key={p.id}>
-            <div><strong>{PLANS[p.tier === "mid" ? "mid" : "pro"].name} {p.period === "yearly" ? "Yearly" : p.period === "trial" ? `${TRIAL_DAYS}-day pass` : "Monthly"}</strong><small>{new Date(p.paid_at ?? p.created_at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}{p.razorpay_payment_id ? ` · ${p.razorpay_payment_id}` : ""}</small></div>
+            <div><strong>{PLANS[toTier(p.tier)].name} {p.period === "yearly" ? "Yearly" : p.period === "trial" ? "7-day pass" : `${PLAN_DAYS}-day pass`}</strong><small>{new Date(p.paid_at ?? p.created_at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}{p.razorpay_payment_id ? ` · ${p.razorpay_payment_id}` : ""}</small></div>
             <div><strong>{money(p)}</strong><span className="purchase-paid">Paid</span></div>
           </div>
         ))}
@@ -2428,7 +2411,7 @@ function Account() {
     <div className="dashboard-stack"><div className="dashboard-intro"><div><h1>Account settings</h1><p>Manage your profile, plan, and account security.</p></div></div>
       {message && <div className="inline-error"><CircleHelp /> {message}</div>}
       <section className="panel account-section"><div><h2>Profile</h2><p>Your sign-in details.</p></div><div className="account-fields"><label>Email address<input value={profile?.email ?? ""} disabled /></label><Button variant="secondary" onClick={signOut}><LogOut /> Sign out</Button></div></section>
-      <section className="panel account-section"><div><h2>Subscription</h2><p>Manage billing and your current plan.</p></div><div className="subscription-box"><div><Badge plan={planKey(profile)} /><strong>Backlink Generator {planName(profile)}</strong><span>{profile?.plan === "pro" && profile.pro_until ? `Active until ${new Date(profile.pro_until).toLocaleDateString()}` : "Upgrade any time"}</span></div>{profile?.plan === "pro" ? <Button type="button" variant="secondary" onClick={openUpgrade}>{planKey(profile) === "mid" ? "Extend or upgrade" : "Extend plan"}</Button> : <Button type="button" variant="gold" onClick={openUpgrade}>See plans</Button>}</div></section>
+      <section className="panel account-section"><div><h2>Subscription</h2><p>Manage billing and your current plan.</p></div><div className="subscription-box"><div><strong className="subscription-name">Backlink Generator {planName(profile)} <Badge plan={planKey(profile)} /></strong><span>{profile?.plan === "pro" && profile.pro_until ? `Active until ${new Date(profile.pro_until).toLocaleDateString()}` : "Upgrade any time"}</span></div>{profile?.plan === "pro" ? <Button type="button" variant="secondary" onClick={openUpgrade}>{planKey(profile) === "pro" ? "Extend plan" : "Extend or upgrade"}</Button> : <Button type="button" variant="gold" onClick={openUpgrade}>See plans</Button>}</div></section>
       <section className="panel account-section danger-zone"><div><h2>Delete account</h2><p>Permanently delete your account and run history.</p></div><Button variant="danger" onClick={() => setMessage("Please contact support to verify account deletion.")}><Trash2 /> Delete account</Button></section>
       <PurchaseHistory reloadKey={purchaseKey} />
     </div>
@@ -2446,100 +2429,354 @@ const GOAL_PLANS: Record<string, { title: string; steps: string[] }> = {
 const TRUST_ANSWERS: Record<string, string> = {
   proof: "Every link appears in the live log as it's sent. Open any of them to check it yourself, or download the full list as CSV.",
   results: "Your free run is enough to see search engines crawl the new pages. Paid plans are only worth it once you've seen that.",
-  price: `Mid Ranker starts at ₹${PLANS.mid.monthly} for 30 days, one-time. It doesn't renew on its own.`,
+  price: `${PLANS.lite.name} starts at ₹${PLANS.lite.monthly} for ${PLAN_DAYS} days, one-time. It doesn't renew on its own.`,
   person: `Talk to us before you buy: ${SUPPORT_PHONE} or ${SUPPORT_EMAIL}.`,
   refund: "Your first payment has a 7-day refund. Just email us.",
-  more: `Mid Ranker sends up to ${MID_LINKS_LABEL} links per run, and Pro Ranker sends the full ${LIBRARY_LABEL} library.`,
+  more: `${PLANS.lite.name} sends up to ${PLANS.lite.linksLabel} links per run, ${PLANS.mid.name} up to ${PLANS.mid.linksLabel}, and ${PLANS.pro.name} the full ${LIBRARY_LABEL} library.`,
 };
 
-// Asked once after signup. Answers go on the user's own metadata, so they need no table,
-// and the admin Onboarding tab summarises them.
+// Icons for the answer cards, by question key and value.
+const ONBOARDING_ICONS: Record<string, typeof Search> = {
+  "site:business": Briefcase, "site:blog": Newspaper, "site:store": Store, "site:youtube": Youtube, "site:clients": Users,
+  "goal:indexing": Search, "goal:ranking": BarChart3, "goal:traffic": Activity, "goal:views": Play, "goal:clients": Users,
+  "experience:new": Sparkles, "experience:free": Zap, "experience:paid": Crown,
+  "source:google": Search, "source:youtube": Youtube, "source:ai": Sparkles, "source:friend": Users, "source:social": MessageCircle, "source:other": Globe,
+};
+// Progress bar sections. Screen 0 is the website URL, 1..5 are QUESTIONS, 6 is the plan.
+const ONBOARDING_SECTIONS = [{ name: "Your site", from: 0, to: 1 }, { name: "Your goals", from: 2, to: 3 }, { name: "Almost done", from: 4, to: 5 }, { name: "Your plan", from: 6, to: 6 }];
+// The tip shown beside each screen on large displays.
+const ONBOARDING_TIPS: { title: string; text: string }[] = [
+  { title: "Why we ask", text: "Your first run starts with this address, so you don't have to type it again." },
+  { title: "Every site is different", text: "Blogs, stores and channels each get found in different ways. We'll point you to the right first step." },
+  { title: "One goal at a time", text: "Sites that focus on one goal first see results sooner. You can change it later." },
+  { title: "No jargon", text: "New to backlinks? We'll explain each step in plain language as you go." },
+  { title: "Honest answers", text: "Tell us what would make you trust us. We'll answer it on the next screen." },
+  { title: "Last question", text: "This helps us know where people find us. Thanks for taking a minute." },
+  { title: "Ready to go", text: `Your free run sends ${FREE_LINKS} links and shows every page live, so you can check each one.` },
+];
+
+// The site's own favicon, from Google's favicon service; falls back to the tick if none loads.
+function SiteLogo({ url }: { url: string }) {
+  const [failed, setFailed] = useState(false);
+  let domain = "";
+  try { domain = new URL(/^https?:\/\//i.test(url) ? url : `https://${url}`).hostname; } catch {}
+  useEffect(() => setFailed(false), [domain]);
+  if (!domain || failed) return <span className="ob-setup-dot"><Check /></span>;
+  return <span className="ob-setup-logo"><img src={`https://www.google.com/s2/favicons?domain=${domain}&sz=64`} alt="" width={22} height={22} onError={() => setFailed(true)} /></span>;
+}
+
+// "example.com", "www.example.co.in/page" or "https://example.com": a dotted hostname with
+// a letter TLD, no spaces, and nothing local.
+const isSiteAddress = (input: string) => {
+  try {
+    const url = new URL(/^https?:\/\//i.test(input) ? input : `https://${input}`);
+    return /^https?:$/.test(url.protocol) && !/\s/.test(input) && /^([a-z0-9-]+\.)+[a-z]{2,}$/i.test(url.hostname) && !/(^|\.)(localhost|local|internal)$/i.test(url.hostname);
+  } catch { return false; }
+};
+
+type SitePreviewData = { found: boolean; domain: string; name: string; title: string; description: string };
+
+// Under the website box: reads the site's title and description once typing pauses.
+function SitePreview({ url }: { url: string }) {
+  const [state, setState] = useState<{ url: string; data: SitePreviewData | null } | null>(null);
+  const looksValid = isSiteAddress(url);
+  useEffect(() => {
+    if (!looksValid) return;
+    let live = true;
+    const timer = setTimeout(() => {
+      api<SitePreviewData>(`/site-preview?url=${encodeURIComponent(url)}`)
+        .then(data => live && setState({ url, data }))
+        .catch(() => live && setState({ url, data: null }));
+    }, 700);
+    return () => { live = false; clearTimeout(timer); };
+  }, [url, looksValid]);
+  if (!looksValid) return null;
+  if (state?.url !== url) return <div className="ob-preview loading"><LoaderCircle className="spin" /> Looking up your site…</div>;
+  const data = state.data;
+  if (!data) return <div className="ob-preview muted">We couldn't open that site right now. You can still continue.</div>;
+  const about = data.description || data.title;
+  return (
+    <div className="ob-preview">
+      <SiteLogo url={url} />
+      <div>
+        <strong><Check /> We found {data.name}</strong>
+        {about ? <p>{about}</p> : <p>Your site is live and ready for its first backlinks.</p>}
+        <small>Great pick. We'll point your first run at {data.domain}.</small>
+      </div>
+    </div>
+  );
+}
+
+// Starting prices of other link-building tools, from their own sites (Nov 2026, ₹ at ~₹88/$).
+// Re-check before changing; never show a figure that wasn't verified.
+const RIVAL_PRICES = [
+  { name: "SEnuke AI", price: "₹7,000", note: "$79 for 30 days" },
+  { name: "Money Robot", price: "₹5,900/mo", note: "$67/month, Windows software" },
+  { name: "GSA SER", price: "₹11,200", note: "$127 licence, Windows; captchas & proxies extra" },
+];
+
+// One is picked at random for the onboarding loading screen.
+const ONBOARDING_QUOTES: { text: string; by?: string }[] = [
+  { text: "Content is king.", by: "Bill Gates" },
+  { text: "Good SEO work only gets better over time. It's only search engine tricks that need to keep changing when the ranking algorithms change.", by: "Jill Whalen" },
+  { text: "Google only loves you when everyone else loves you first.", by: "Wendy Piersall" },
+  { text: "Every backlink is a vote of confidence. Small, steady runs beat one big burst." },
+  { text: "Pages get found faster when other sites point to them. That's the whole idea." },
+];
+
+function OnboardingLoader() {
+  const [quote] = useState(() => ONBOARDING_QUOTES[Math.floor(Math.random() * ONBOARDING_QUOTES.length)]);
+  return (
+    <div className="ob ob-loader" role="status" aria-live="polite">
+      <span className="logo"><span className="logo-mark"><Activity size={18} /></span><span>Backlink <span>Generator</span></span></span>
+      <div className="ob-loader-body">
+        <span className="ob-loader-ring"><LoaderCircle className="spin" /></span>
+        <p className="ob-loader-label">Getting your setup ready…</p>
+        <blockquote><p>“{quote.text}”</p>{quote.by && <cite>— {quote.by}</cite>}</blockquote>
+      </div>
+      <div className="ob-loader-bar"><i /></div>
+    </div>
+  );
+}
+
+const ONBOARDING_BADGES: Partial<Record<Tier, string>> = { lite: "Best value", mid: "Most popular" };
+
+// Asked once after signup, one question per screen. Answers go on the user's own metadata,
+// so they need no table, and the admin Onboarding tab summarises them.
 function Onboarding({ onDone }: { onDone: () => void }) {
   const navigate = useNavigate();
-  const [step, setStep] = useState(0);
-  const [answers, setAnswers] = useState<OnboardingAnswers>({ trust: [] });
+  const { session } = useAuth();
+  const total = QUESTIONS.length + 1;
+  // A refresh picks up where the user left off: the step and answers so far live in this
+  // browser, and answers already saved to the account (last screen reached) reopen the plan screen.
+  const progressKey = `linkpulse-onboarding-${session?.user.id ?? "guest"}`;
+  const [initial] = useState<{ step: number; answers: OnboardingAnswers }>(() => {
+    const saved = session?.user.user_metadata?.onboarding as OnboardingAnswers | undefined;
+    if (saved && saved.completed === false) return { step: total, answers: { trust: [], ...saved } };
+    try {
+      const local = JSON.parse(localStorage.getItem(progressKey) || "null");
+      if (local && typeof local.step === "number") return { step: Math.min(Math.max(0, local.step), total), answers: { trust: [], ...local.answers } };
+    } catch { /* Storage can be blocked. */ }
+    return { step: 0, answers: { trust: [] } };
+  });
+  const [step, setStep] = useState(initial.step);
+  const [direction, setDirection] = useState(1);
+  const [answers, setAnswers] = useState<OnboardingAnswers>(initial.answers);
   const [saving, setSaving] = useState(false);
-  const total = QUESTIONS.length;
-  const question = QUESTIONS[step];
+  useEffect(() => {
+    try { localStorage.setItem(progressKey, JSON.stringify({ step, answers })); } catch { /* Storage can be blocked. */ }
+  }, [progressKey, step, answers]);
+  const forgetProgress = () => { try { localStorage.removeItem(progressKey); } catch { /* Storage can be blocked. */ } };
+  const question = step >= 1 ? QUESTIONS[step - 1] : undefined;
   const done = step >= total;
 
-  const save = async (final: OnboardingAnswers) => {
+  const [error, setError] = useState("");
+  const goTo = (next: number) => { setError(""); setDirection(next >= step ? 1 : -1); setStep(next); };
+  // Continue on the screens that have the button: checks the answer before moving on.
+  const next = () => {
+    if (step === 0) {
+      const url = answers.url ?? "";
+      if (url && !isSiteAddress(url)) return setError("That doesn't look like a website address. Try something like yourwebsite.com.");
+      if (url) setAnswers({ ...answers, url: url.replace(/\/+$/, "").toLowerCase() });
+    } else if (question?.multi && !answers.trust?.length && !answers.blocker?.trim()) {
+      return setError("Pick at least one option, or tell us in the box below.");
+    }
+    goTo(step + 1);
+  };
+  // completed: false keeps onboarding open after a refresh until a plan or Free is picked.
+  const save = async (final: OnboardingAnswers, completed: boolean) => {
     setSaving(true);
-    try { await supabase.auth.updateUser({ data: { onboarding: { ...final, at: new Date().toISOString() } } }); } catch { /* Not critical: the user can still continue. */ }
+    try { await supabase.auth.updateUser({ data: { onboarding: { ...final, completed, at: new Date().toISOString() } } }); } catch { /* Not critical: the user can still continue. */ }
     setSaving(false);
   };
   const pick = (value: string) => {
     if (!question) return;
+    setError("");
     if (question.multi) {
       const list = answers.trust ?? [];
       return setAnswers({ ...answers, trust: list.includes(value) ? list.filter(v => v !== value) : [...list, value] });
     }
     const next = { ...answers, [question.key]: value };
     setAnswers(next);
-    if (step === total - 1) save(next);
-    setStep(step + 1);
+    if (step === total - 1) save(next, false);
+    // A short pause so the picked card shows as selected before the screen moves on.
+    window.setTimeout(() => goTo(step + 1), 220);
   };
-  const skip = async () => { await save({ skipped: true }); onDone(); };
-  const finish = () => {
+  const skip = async () => { await save({ skipped: true }, true); forgetProgress(); onDone(); };
+  const [chosenTier, setChosenTier] = useState<Tier>("lite");
+  const [paying, setPaying] = useState(false);
+  const [payError, setPayError] = useState("");
+  // Hands the site to the generator (or the audit, for ranking goals) for after onboarding.
+  const keepIntent = () => {
     const url = answers.url ? (/^https?:\/\//i.test(answers.url) ? answers.url : `https://${answers.url}`) : "";
     const audit = answers.goal === "ranking" && !!url;
     try {
       if (url) localStorage.setItem("linkpulse-hero-intent", JSON.stringify({ url, autoStart: false }));
       if (audit) localStorage.setItem("linkpulse-audit-intent", url);
     } catch { /* Storage can be blocked. */ }
+    return audit;
+  };
+  const finish = async () => {
+    const audit = keepIntent();
+    await save(answers, true);
+    forgetProgress();
     onDone();
     navigate(audit ? "/website-audit" : "/generator");
   };
+  // Closing the checkout keeps the user here to pick again or continue free.
+  const pay = async () => {
+    setPaying(true); setPayError("");
+    try {
+      if ((await payWithRazorpay(chosenTier)) === "paid") {
+        keepIntent();
+        await save(answers, true);
+        forgetProgress();
+        window.location.assign("/account?payment=success");
+        return;
+      }
+    } catch (cause) {
+      setPayError(cause instanceof Error ? cause.message : "Checkout unavailable. Please try again.");
+    }
+    setPaying(false);
+  };
   const plan = GOAL_PLANS[answers.goal ?? "indexing"] ?? GOAL_PLANS.indexing;
+  const sectionIndex = ONBOARDING_SECTIONS.findIndex(s => step >= s.from && step <= s.to);
+  // On the plan screen the tip describes the plan currently picked.
+  const tip = done
+    ? { title: `${PLANS[chosenTier].name}: ₹${PLANS[chosenTier].monthly.toLocaleString("en-IN")} for 30 days`, text: "", items: [PLANS[chosenTier].links ? `Up to ${PLANS[chosenTier].linksLabel} links per run` : `Every link in the ${LIBRARY_LABEL} library`, "Unlimited runs", "YouTube backlink mode", "Unlimited website audits", "One payment, no auto-renewal"] }
+    : { ...ONBOARDING_TIPS[Math.min(step, ONBOARDING_TIPS.length - 1)], items: undefined as string[] | undefined };
+  const label = (key: "site" | "goal" | "experience") => QUESTIONS.find(q => q.key === key)?.options.find(([v]) => v === answers[key])?.[1];
+  // Each row shows the icon of the answer picked, or a faded default until it is answered.
+  const answerIcon = (key: "site" | "goal" | "experience", fallback: typeof Search) => ONBOARDING_ICONS[`${key}:${answers[key]}`] ?? fallback;
+  const setup: [string, string | undefined, typeof Search][] = [["Website", answers.url, Globe2], ["Promoting", label("site"), answerIcon("site", Briefcase)], ["Main goal", label("goal"), answerIcon("goal", BarChart3)], ["Experience", label("experience"), answerIcon("experience", Sparkles)]];
+
+  let title = "";
+  let hint = "";
+  let body: ReactNode = null;
+  let action: ReactNode = null;
+  if (step === 0) {
+    title = "What's your website?";
+    hint = "We'll set up your first run for it. You can skip this.";
+    body = (
+      <>
+        <label className={`ob-url${error ? " invalid" : ""}`}><Globe2 /><input autoFocus value={answers.url ?? ""} maxLength={200} onChange={e => { setAnswers({ ...answers, url: e.target.value.trim() }); setError(""); }} onKeyDown={e => { if (e.key === "Enter") next(); }} placeholder="yourwebsite.com" aria-label="Your website URL" aria-invalid={!!error} aria-describedby={error ? "ob-error" : undefined} /></label>
+        {error ? <p id="ob-error" className="ob-error" role="alert">{error}</p> : <SitePreview url={answers.url ?? ""} />}
+      </>
+    );
+    action = <button type="button" className="ob-continue" onClick={next}>{answers.url ? "Continue" : "Skip for now"} <ArrowRight /></button>;
+  } else if (question) {
+    title = question.title;
+    hint = question.help;
+    body = (
+      <>
+        <div className={`ob-cards${question.options.length > 3 && !question.multi ? " two" : ""}${question.multi ? " multi" : ""}`}>
+          {question.options.map(([value, text]) => {
+            const selected = question.multi ? answers.trust?.includes(value) : answers[question.key as "site"] === value;
+            const Icon = ONBOARDING_ICONS[`${question.key}:${value}`];
+            return (
+              <button key={value} type="button" className={selected ? "selected" : ""} onClick={() => pick(value)} aria-pressed={!!selected}>
+                {question.multi ? <span className="ob-check">{selected && <Check />}</span> : Icon && <span className="ob-icon"><Icon /></span>}
+                <span>{text}</span>
+                {!question.multi && selected && <Check className="ob-tick" />}
+              </button>
+            );
+          })}
+        </div>
+        {question.multi && <>
+          <textarea className="ob-text" rows={2} maxLength={500} value={answers.blocker ?? ""} onChange={e => { setAnswers({ ...answers, blocker: e.target.value.slice(0, 500) }); setError(""); }} placeholder="Anything else that would stop you from buying? (optional)" />
+          <p className="ob-count">{(answers.blocker ?? "").length}/500</p>
+        </>}
+        {error && <p id="ob-error" className="ob-error" role="alert">{error}</p>}
+      </>
+    );
+    if (question.multi) action = <button type="button" className="ob-continue" onClick={next}>Continue <ArrowRight /></button>;
+  } else {
+    const chosen = PLANS[chosenTier];
+    title = "You're all set! Pick your plan";
+    hint = "One-time payment for 30 days · no auto-renewal";
+    body = (
+      <div className="ob-plan">
+        <div className="ob-plans" role="radiogroup" aria-label="Plan">
+          {TIERS.map(tier => {
+            const p = PLANS[tier];
+            const active = tier === chosenTier;
+            return (
+              <button key={tier} type="button" role="radio" aria-checked={active} className={active ? "selected" : ""} onClick={() => { setChosenTier(tier); setPayError(""); }}>
+                <span className="ob-radio">{active && <Check />}</span>
+                <span className="ob-plan-info">
+                  <strong>{p.name}{ONBOARDING_BADGES[tier] && <em>{ONBOARDING_BADGES[tier]}</em>}</strong>
+                  <small>{p.links ? `Up to ${p.linksLabel} links per run` : `Every link in the ${LIBRARY_LABEL} library`} · unlimited runs</small>
+                </span>
+                <span className="ob-plan-price"><b>₹{p.monthly.toLocaleString("en-IN")}</b><small>30 days</small></span>
+              </button>
+            );
+          })}
+        </div>
+        <div className="ob-plan-perks">
+          <p>What other backlink tools charge</p>
+          <ul className="ob-rivals">
+            {RIVAL_PRICES.map(r => <li key={r.name}><span><b>{r.name}</b><s>{r.price}</s></span><small>{r.note}</small></li>)}
+          </ul>
+          <strong>{SITE_NAME} {PLANS.lite.name}: ₹{PLANS.lite.monthly} for 30 days · online, nothing to install</strong>
+          <small>Prices from each tool's own website, Nov 2026 (₹ at ~₹88/$).</small>
+        </div>
+        {payError && <p className="ob-error" role="alert">{payError}</p>}
+      </div>
+    );
+    action = (
+      <>
+        <button type="button" className="ob-continue" onClick={pay} disabled={saving || paying}>
+          {paying ? <LoaderCircle className="spin" /> : <>Pay ₹{chosen.monthly.toLocaleString("en-IN")} · {chosen.name} for 30 days <ArrowRight /></>}
+        </button>
+        <button type="button" className="ob-link" onClick={finish} disabled={paying}>Continue with Free ({FREE_LINKS} links)</button>
+      </>
+    );
+  }
 
   return (
-    <div className="modal-backdrop onboarding-backdrop" role="presentation">
-      <section className="onboarding" role="dialog" aria-modal="true" aria-labelledby="onboarding-title">
-        <div className="onboarding-top">
-          <div className="onboarding-progress" aria-hidden="true"><span style={{ width: `${(Math.min(step, total) / total) * 100}%` }} /></div>
-          {!done && <button type="button" className="link-button" onClick={skip} disabled={saving}>Skip</button>}
+    <div className="ob" role="dialog" aria-modal="true" aria-labelledby="onboarding-title">
+      <div className="ob-head">
+        {step > 0 ? <button type="button" className="ob-link ob-back" onClick={() => goTo(step - 1)} disabled={paying}><ChevronLeft /> Back</button> : <span />}
+        <span className="logo"><span className="logo-mark"><Activity size={18} /></span><span>Backlink <span>Generator</span></span></span>
+        {!done ? <button type="button" className="ob-link" onClick={skip} disabled={saving}>Skip</button> : <span />}
+      </div>
+
+      <div className="ob-progress" aria-label={`Step ${step + 1} of ${total + 1}`}>
+        {ONBOARDING_SECTIONS.map((s, i) => {
+          const fill = i < sectionIndex ? 100 : i === sectionIndex ? Math.round(((step - s.from + 1) / (s.to - s.from + 1)) * 100) : 0;
+          return <div key={s.name} className="ob-seg"><span className={i < sectionIndex ? "done" : i === sectionIndex ? "current" : ""}>{i < sectionIndex && <Check />}</span><div><i style={{ width: `${fill}%` }} /></div></div>;
+        })}
+      </div>
+      <p className="ob-section">{ONBOARDING_SECTIONS[sectionIndex]?.name} · {Math.min(step + 1, total + 1)}/{total + 1}</p>
+
+      <div className="ob-main">
+        <aside className="ob-side">
+          <div className="ob-card ob-setup">
+            <div className="ob-setup-head"><strong>Your setup</strong><span>{setup.filter(([, v]) => v).length}/{setup.length}</span></div>
+            <div className="ob-setup-bar"><i style={{ width: `${(setup.filter(([, v]) => v).length / setup.length) * 100}%` }} /></div>
+            <ul>
+              {setup.map(([name, value, Icon]) => (
+                <li key={name} className={value ? "filled" : ""}>
+                  {name === "Website" && value ? <SiteLogo url={value} /> : <span className="ob-setup-icon"><Icon /></span>}
+                  <span className="ob-setup-text"><small>{name}</small><b title={value}>{value ? (name === "Website" ? value.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "") : value) : "Not set yet"}</b></span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </aside>
+        <div className="ob-center">
+          <div key={step} className={`ob-step${direction < 0 ? " back" : ""}`}>
+            <h1 id="onboarding-title" className={done ? "ob-title-icon" : undefined}>{done && <span className="completion-icon"><Sparkles /></span>}{title}</h1>
+            {hint && <p className="ob-hint">{hint}</p>}
+            <div className="ob-body">{body}</div>
+          </div>
         </div>
+        <aside className="ob-side">
+          <div className="ob-card ob-tip"><span className="ob-icon"><Sparkles /></span><strong>{tip.title}</strong>{tip.items ? <ul className="ob-tip-list">{tip.items.map(item => <li key={item}><CheckCircle2 /> {item}</li>)}</ul> : <p>{tip.text}</p>}</div>
+        </aside>
+      </div>
 
-        {!done && question && (
-          <>
-            <small className="onboarding-count">Question {step + 1} of {total}</small>
-            <h2 id="onboarding-title">{question.title}</h2>
-            <p>{question.help}</p>
-            {step === 0 && (
-              <label className="onboarding-url"><Globe2 /><input value={answers.url ?? ""} onChange={e => setAnswers({ ...answers, url: e.target.value.trim() })} placeholder="https://yourwebsite.com (optional)" aria-label="Your website URL" /></label>
-            )}
-            <div className="onboarding-options">
-              {question.options.map(([value, label]) => {
-                const selected = question.multi ? answers.trust?.includes(value) : answers[question.key as "site"] === value;
-                return <button key={value} type="button" className={selected ? "selected" : ""} onClick={() => pick(value)} aria-pressed={!!selected}>{question.multi && <span className="onboarding-check">{selected && <Check />}</span>}{label}{!question.multi && <ArrowRight />}</button>;
-              })}
-            </div>
-            {question.multi && (
-              <>
-                <textarea className="onboarding-text" rows={2} value={answers.blocker ?? ""} onChange={e => setAnswers({ ...answers, blocker: e.target.value.slice(0, 500) })} placeholder="Anything else that would stop you from buying? (optional)" />
-                <Button type="button" className="full" onClick={() => setStep(step + 1)}>Continue <ArrowRight /></Button>
-              </>
-            )}
-            {step > 0 && <button type="button" className="link-button onboarding-back" onClick={() => setStep(step - 1)}>Back</button>}
-          </>
-        )}
-
-        {done && (
-          <>
-            <span className="completion-icon"><Sparkles /></span>
-            <h2 id="onboarding-title">Your plan: {plan.title}</h2>
-            <ol className="onboarding-plan">{plan.steps.map(text => <li key={text}>{text}</li>)}</ol>
-            {(answers.trust ?? []).filter(key => TRUST_ANSWERS[key]).length > 0 && (
-              <div className="onboarding-trust">
-                <strong>You asked, here's the honest answer</strong>
-                {(answers.trust ?? []).filter(key => TRUST_ANSWERS[key]).map(key => <p key={key}><CheckCircle2 /> {TRUST_ANSWERS[key]}</p>)}
-              </div>
-            )}
-            <Button type="button" variant="gold" className="button-large full" onClick={finish} disabled={saving}>{answers.goal === "ranking" && answers.url ? "Run my free audit" : "Start my free run"} <ArrowRight /></Button>
-            <button type="button" className="link-button" onClick={onDone}>Go to my dashboard</button>
-          </>
-        )}
-      </section>
+      <div className="ob-foot">{action}</div>
     </div>
   );
 }
@@ -2676,7 +2913,7 @@ function DashboardHome() {
         <div className="dash-side">
           <section className="dash-plan-hero">
             <h3>{planName(profile)} plan</h3>
-            <div><span>Links per run</span><strong>{planKey(profile) === "free" ? FREE_LINKS : planKey(profile) === "mid" ? MID_LINKS_LABEL : LIBRARY_LABEL}</strong></div>
+            <div><span>Links per run</span><strong>{planKey(profile) === "free" ? FREE_LINKS : PLANS[toTier(planKey(profile))].linksLabel}</strong></div>
             <div><span>Runs</span><strong>{paid ? "Unlimited" : "1 free run"}</strong></div>
             <div><span>YouTube mode</span><strong>{paid ? "Included" : "Paid plans"}</strong></div>
             <div><span>Weekly runs</span><strong>{paid ? "On" : "Paid plans"}</strong></div>

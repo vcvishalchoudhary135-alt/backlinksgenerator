@@ -1,6 +1,7 @@
 import { db, fail, requireAdmin, selectAll } from "../../../../lib/server/supabase-admin";
 import { WEEK_MS } from "../../../../lib/server/sites";
 import type { SiteRow } from "../../../../lib/server/sites";
+import { toTier } from "../../../../lib/site";
 
 type Owner = { id: string; email: string; plan: string; tier: string | null; pro_until: string | null };
 
@@ -34,7 +35,7 @@ export async function GET(request: Request) {
       const owner = owners.get(site.user_id);
       const paid = owner?.plan === "pro" && (!owner.pro_until || new Date(owner.pro_until).getTime() > now);
       if (!owner || !paid) return [];
-      return [{ ...site, email: owner.email, tier: owner.tier === "mid" ? "mid" : "pro" }];
+      return [{ ...site, email: owner.email, tier: toTier(owner.tier) }];
     });
     return Response.json({ pending, ready: true });
   } catch (cause) {

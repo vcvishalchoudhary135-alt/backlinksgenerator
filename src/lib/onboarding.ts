@@ -10,8 +10,13 @@ export type OnboardingAnswers = {
   blocker?: string;
   source?: string;
   skipped?: boolean;
+  // false while the user is still on the last screen (answers saved, plan not chosen yet).
+  completed?: boolean;
   at?: string;
 };
+
+// Finished or skipped. Answers saved before the completed flag existed count as finished.
+export const onboardingDone = (value: OnboardingAnswers | null | undefined) => !!value && value.completed !== false;
 
 export type Question = {
   key: "site" | "goal" | "experience" | "trust" | "source";

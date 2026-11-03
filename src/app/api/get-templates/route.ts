@@ -64,7 +64,7 @@ export async function POST(request: Request) {
     const pro = profile?.plan === "pro";
 
     const videoId = type === "youtube" ? youtubeId(target.href) : "";
-    if (type === "youtube" && !pro) throw new HttpError(403, "YouTube mode is available on Mid Ranker and Pro Ranker.");
+    if (type === "youtube" && !pro) throw new HttpError(403, "YouTube mode is available on every paid plan.");
     if (type === "youtube" && !videoId) throw new HttpError(400, "Use a valid YouTube watch or youtu.be link.");
 
     // Free-use limits per account, device and IP (Pro is unlimited): 401 = sign in first, 402 = upgrade.

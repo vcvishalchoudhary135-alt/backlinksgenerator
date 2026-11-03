@@ -5,6 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "next dev",
+    "dev:clean": "node -e \"require('fs').rmSync('.next',{recursive:true,force:true})\" && next dev",
+    "dev:webpack": "next dev --webpack",
+    "clean":"node -e \"require('fs').rmSync('.next',{recursive:true,force:true})\"",
     "build": "NODE_ENV=production next build",
     "start": "next start",
     "preview": "next start",

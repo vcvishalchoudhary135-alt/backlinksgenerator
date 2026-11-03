@@ -2,28 +2,36 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { db } from "./supabase-admin";
 import { mailConfigured, sendMail } from "./mail";
 import { receiptEmail } from "./email-templates";
-import { PLANS } from "../site";
+import { PLANS, TRIAL_DAYS } from "../site";
 import type { Tier } from "../site";
 
-export type Period = "monthly" | "yearly";
+// trial: the one-time TRIAL_DAYS pass, only for plans with a trial price.
+export type Period = "monthly" | "yearly" | "trial";
 export type { Tier };
 
 export function isTier(value: unknown): value is Tier {
   return value === "mid" || value === "pro";
 }
 
-export const PLAN_DAYS: Record<Period, number> = { monthly: 30, yearly: 365 };
+export function isPeriod(value: unknown): value is Period {
+  return value === "monthly" || value === "yearly" || value === "trial";
+}
+
+export const PLAN_DAYS: Record<Period, number> = { monthly: 30, yearly: 365, trial: TRIAL_DAYS };
 
 // Amounts are in the smallest currency unit (paise for INR).
 export function planPrice(tier: Tier, period: Period) {
   const currency = (process.env.RZP_CURRENCY || "INR").toUpperCase();
   const override = process.env[`RZP_PRICE_${tier.toUpperCase()}_${period.toUpperCase()}`];
-  const amount = Number(override || PLANS[tier][period] * 100);
+  const base = PLANS[tier][period];
+  if (!override && !base) throw new Error(`${PLANS[tier].name} has no ${period} price.`);
+  const amount = Number(override || base! * 100);
   return { amount, currency };
 }
 
 export function planLabel(tier: string, period: string) {
-  return `${PLANS[isTier(tier) ? tier : "pro"].name} ${period === "yearly" ? "Yearly" : "Monthly"}`;
+  const name = PLANS[isTier(tier) ? tier : "pro"].name;
+  return period === "trial" ? `${name} ${TRIAL_DAYS}-day pass` : `${name} ${period === "yearly" ? "Yearly" : "Monthly"}`;
 }
 
 // Razorpay key IDs start with rzp_live_ or rzp_test_, which decides whether real money moves.

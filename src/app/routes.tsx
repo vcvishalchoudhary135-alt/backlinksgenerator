@@ -66,8 +66,10 @@ import {
 import type { Session } from "@supabase/supabase-js";
 import { isDisposableEmail } from "../lib/disposable-emails";
 import { api, supabase } from "../lib/supabase";
-import { BILLING_EMAIL, FREE_LINKS, LIBRARY_LABEL, MID_LINKS_LABEL, PLANS, PRICE_MONTHLY, SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_PHONE_HREF } from "../lib/site";
+import { BILLING_EMAIL, FOUNDER, FREE_LINKS, LIBRARY_LABEL, MID_LINKS_LABEL, PLANS, PRICE_MONTHLY, SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_PHONE_HREF, TRIAL_DAYS } from "../lib/site";
 import type { Tier } from "../lib/site";
+import { QUESTIONS } from "../lib/onboarding";
+import type { OnboardingAnswers } from "../lib/onboarding";
 import { AreaChart, BarList, ColumnChart } from "./admin/charts";
 
 type LinkProps = Omit<ComponentProps<typeof NextLink>, "href"> & { to: string };
@@ -318,15 +320,15 @@ function PublicHeader() {
           <NavLink to="/pricing">Pricing</NavLink>
           <NavLink to="/blog">Blog</NavLink>
           <div className="nav-mobile-actions">
-            <Link className="button button-secondary full" to={session ? "/account" : "/login"}>{session ? "Account" : "Log in"}</Link>
+            <Link className="button button-secondary full" to={session ? "/dashboard" : "/login"}>{session ? "Dashboard" : "Log in"}</Link>
             <strong className="nav-tools-title">Free SEO tools</strong>
             {toolsMenu.links.slice(0, 4).concat([toolsMenu.links[toolsMenu.links.length - 1]]).map(([label, href]) => <Link className="nav-tools-link" to={href} key={href}>{label} <ArrowRight /></Link>)}
           </div>
         </nav>
         <div className="nav-actions">
           <ThemeButton />
-          <Link className="button button-secondary desktop-action" to={session ? "/account" : "/login"}>
-            {session ? "Account" : "Log in"}
+          <Link className="button button-secondary desktop-action" to={session ? "/dashboard" : "/login"}>
+            {session ? "Dashboard" : "Log in"}
           </Link>
           <button type="button" className={`button button-primary desktop-action tools-menu-button ${activeMenu === toolsMenu.name ? "active" : ""}`} onClick={() => setActiveMenu(activeMenu === toolsMenu.name ? "" : toolsMenu.name)} aria-expanded={activeMenu === toolsMenu.name}>
             Free SEO tools <ChevronDown />
@@ -1369,7 +1371,7 @@ function loadRazorpayScript() {
 
 // Opens Razorpay checkout as a popup on this page. Resolves "paid" after the server
 // has verified the payment, or "dismissed" if the buyer closed the popup.
-async function payWithRazorpay(tier: Tier, period: "monthly" | "yearly"): Promise<"paid" | "dismissed"> {
+async function payWithRazorpay(tier: Tier, period: "monthly" | "yearly" | "trial"): Promise<"paid" | "dismissed"> {
   const [order] = await Promise.all([
     api<{ orderId: string; keyId: string; amount: number; currency: string; description: string; email: string }>("/create-checkout", { method: "POST", body: JSON.stringify({ tier, period }) }),
     loadRazorpayScript(),
@@ -1406,6 +1408,20 @@ const TIER_PERKS: Record<Tier, string[]> = {
   pro: [`Every link: the full ${LIBRARY_LABEL} library`, "Unlimited runs, 3× faster", "YouTube backlink mode", "Saved sites, weekly runs + progress emails"],
 };
 
+// A real person behind the site, with ways to reach them. Hidden until FOUNDER.name is set in src/lib/site.ts.
+function FounderNote() {
+  if (!FOUNDER.name) return null;
+  return (
+    <div className="founder-note">
+      {FOUNDER.photo ? <img src={FOUNDER.photo} alt={FOUNDER.name} width={44} height={44} /> : <span>{FOUNDER.name.replace(/^the /i, "")[0]?.toUpperCase()}</span>}
+      <div>
+        <strong>Built and run by {FOUNDER.name}{FOUNDER.city ? ` in ${FOUNDER.city}` : ""}</strong>
+        <small>{FOUNDER.role ? `${FOUNDER.role} · ` : ""}Questions before you buy? <a href={SUPPORT_PHONE_HREF}>{SUPPORT_PHONE}</a> or <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a></small>
+      </div>
+    </div>
+  );
+}
+
 export function UpgradeModal({ onClose, title, copy }: { onClose: () => void; title?: string; copy?: string }) {
   const { session, profile } = useAuth();
   const navigate = useNavigate();
@@ -1416,7 +1432,7 @@ export function UpgradeModal({ onClose, title, copy }: { onClose: () => void; ti
   const [error, setError] = useState("");
   const isPaid = current !== "free";
 
-  const checkout = async (period: "monthly" | "yearly") => {
+  const checkout = async (period: "monthly" | "yearly" | "trial") => {
     if (!session) {
       try { localStorage.setItem("linkpulse-upgrade-intent", "1"); } catch { /* Storage can be blocked. */ }
       onClose();
@@ -1424,7 +1440,7 @@ export function UpgradeModal({ onClose, title, copy }: { onClose: () => void; ti
     }
     setBusy(period); setError("");
     try {
-      if ((await payWithRazorpay(tier, period)) === "paid") {
+      if ((await payWithRazorpay(period === "trial" ? "mid" : tier, period)) === "paid") {
         window.location.assign("/account?payment=success");
         return;
       }
@@ -1474,19 +1490,55 @@ export function UpgradeModal({ onClose, title, copy }: { onClose: () => void; ti
             </button>
           ))}
         </div>
+        {!isPaid && PLANS.mid.trial && (
+          <button type="button" className="upgrade-trial" onClick={() => checkout("trial")} disabled={!!busy}>
+            <span><Zap /></span>
+            <div><strong>Not sure yet? Try {PLANS.mid.name} for {TRIAL_DAYS} days</strong><small>Just ₹{PLANS.mid.trial}, one time. Up to {MID_LINKS_LABEL} links per run, unlimited runs. First purchase only.</small></div>
+            {busy === "trial" ? <LoaderCircle className="spin" /> : <strong className="upgrade-trial-price">₹{PLANS.mid.trial}</strong>}
+          </button>
+        )}
         {error && <div className="form-message">{error}</div>}
         <div className="upgrade-trust"><span><ShieldCheck /> Secure Razorpay checkout</span><span><CheckCircle2 /> One-time payment</span><span><Clock3 /> 7-day refund</span></div>
+        <div className="upgrade-pay-methods" aria-label="Payment methods"><span>UPI</span><span>RuPay</span><span>Visa</span><span>Mastercard</span><span>Net banking</span><span>Wallets</span><em>Secured by Razorpay</em></div>
+        <FounderNote />
+
+        <div className="upgrade-after">
+          <strong>What happens after you pay</strong>
+          <ol>
+            <li>Pay with UPI, card or net banking on Razorpay. Your plan turns on instantly.</li>
+            <li>Run as many times as you like. Every site is saved with its links and SEO score.</li>
+            <li>No auto-renewal. Not happy? Email us within 7 days of your first payment for a refund.</li>
+          </ol>
+          <small>Questions before you buy? <a href={`mailto:${BILLING_EMAIL}`}>{BILLING_EMAIL}</a> · <a href={SUPPORT_PHONE_HREF}>{SUPPORT_PHONE}</a> · <Link to="/refund-policy" onClick={onClose}>Refund policy</Link></small>
+        </div>
       </section>
     </div>
   );
 }
 
 function AppShell({ children }: { children: ReactNode }) {
-  const { profile } = useAuth();
+  const { profile, session } = useAuth();
+  // New accounts answer a few questions once; "Skip" counts as answered.
+  const [onboardingClosed, setOnboardingClosed] = useState(false);
+  // Read during render, before the generator consumes it: a run that starts by itself after
+  // sign-up isn't interrupted; the questions wait for the next page.
+  const [autoRun] = useState(() => { try { return JSON.parse(localStorage.getItem("linkpulse-hero-intent") || "{}").autoStart === true; } catch { return false; } });
+  const pathname = usePathname();
+  const needsOnboarding = !!session && !!profile && !session.user.user_metadata?.onboarding && !onboardingClosed && !(autoRun && pathname === "/generator");
   const [open, setOpen] = useState(false);
   const [upgradeOpen, setUpgradeOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
-  useEffect(() => setOpen(false), [location.pathname]);
+  const navigate = useNavigate();
+  useEffect(() => { setOpen(false); setMenuOpen(false); }, [location.pathname]);
+  // Close the account menu on an outside click.
+  useEffect(() => {
+    if (!menuOpen) return;
+    const close = (event: MouseEvent) => { if (!menuRef.current?.contains(event.target as Node)) setMenuOpen(false); };
+    document.addEventListener("mousedown", close);
+    return () => document.removeEventListener("mousedown", close);
+  }, [menuOpen]);
   const openUpgrade = () => { setOpen(false); setUpgradeOpen(true); };
   const upgradeLabel = planKey(profile) === "pro" ? "Extend plan" : planKey(profile) === "mid" ? "Upgrade plan" : "See plans";
   // A guest who picked a plan was sent to sign up first; reopen the plans once they're in.
@@ -1499,35 +1551,69 @@ function AppShell({ children }: { children: ReactNode }) {
       }
     } catch { /* Storage can be blocked. */ }
   }, [profile]);
+  const paid = profile?.plan === "pro";
+  const runsToday = profile?.runs_today ?? 0;
+  // Free accounts get one run ever (src/lib/server/tool-quota.ts); the server says if it's used.
+  const [freeRunUsed, setFreeRunUsed] = useState(false);
+  useEffect(() => {
+    if (!profile || paid) return;
+    api<Usage>("/get-templates").then(usage => setFreeRunUsed(usage.remaining === 0)).catch(() => undefined);
+  }, [profile?.id, paid, location.pathname]);
+  const signOut = async () => { setMenuOpen(false); await supabase.auth.signOut(); navigate("/"); };
   return (
     <UpgradeContext.Provider value={openUpgrade}>
-    <div className="app-shell">
-      <aside className={open ? "sidebar open" : "sidebar"}>
-        <div className="sidebar-head"><Logo /><Button variant="ghost" className="sidebar-close" onClick={() => setOpen(false)}><X /></Button></div>
-        <nav>
-          <NavLink to="/generator"><LayoutDashboard /> Generator</NavLink>
+    <div className="app-shell dash-shell">
+      <div className="dash-ambient" aria-hidden="true" />
+      <aside className={open ? "sidebar dash-sidebar open" : "sidebar dash-sidebar"}>
+        <div className="sidebar-head"><div className="dash-brand"><Logo /><small>Dashboard</small></div><Button variant="ghost" className="sidebar-close" onClick={() => setOpen(false)}><X /></Button></div>
+        <nav className="dash-nav">
+          <NavLink to="/dashboard"><LayoutDashboard /> Overview</NavLink>
+          <NavLink to="/generator"><Zap /> Generator</NavLink>
           <NavLink to="/sites"><Globe /> My sites</NavLink>
           <NavLink to="/analytics"><BarChart3 /> Analytics</NavLink>
           <NavLink to="/history"><HistoryIcon /> History</NavLink>
           <a href="#upgrade" onClick={event => { event.preventDefault(); openUpgrade(); }}><Crown /> {upgradeLabel}</a>
           <NavLink to="/account"><UserRound /> Account</NavLink>
         </nav>
-        {planKey(profile) !== "pro" && <div className="sidebar-upgrade">
-          <span><Sparkles size={17} /></span><strong>{planKey(profile) === "mid" ? "Unlock every link" : "Get more links"}</strong><p>{planKey(profile) === "mid" ? `Pro Ranker runs the full ${LIBRARY_LABEL} library.` : `Up to ${LIBRARY_LABEL} links, YouTube mode and weekly runs.`}</p>
-          <Button type="button" variant="gold" className="full" onClick={openUpgrade}>{upgradeLabel}</Button>
-        </div>}
-        <div className="sidebar-profile"><span>{profile?.email?.[0]?.toUpperCase()}</span><div><strong>{profile?.email}</strong><Badge plan={planKey(profile)} /></div></div>
+        <div className="dash-plan-card">
+          <div className="dash-plan-row"><span>Plan</span><Badge plan={planKey(profile)} /></div>
+          <div className="dash-plan-usage"><span>{paid ? "Today" : "Free run"}</span><strong>{paid ? `${runsToday} runs · unlimited` : freeRunUsed ? "Used" : "1 ready to use"}</strong></div>
+          {paid && profile?.pro_until && <small>Active until {new Date(profile.pro_until).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}</small>}
+          {planKey(profile) !== "pro" && <Button type="button" variant="gold" className="full" onClick={openUpgrade}><Sparkles size={15} /> {planKey(profile) === "mid" ? "Unlock every link" : `Get up to ${LIBRARY_LABEL} links`}</Button>}
+          {planKey(profile) === "pro" && <Button type="button" variant="secondary" className="full" onClick={openUpgrade}><Crown size={15} /> Extend plan</Button>}
+        </div>
       </aside>
       <div className="app-main">
         <header className="app-header">
           <Button variant="ghost" className="menu-button app-menu" onClick={() => setOpen(true)}><Menu /></Button>
           <div><strong>{pageTitle(location.pathname)}</strong><span>Turn public lookup pages into discovery signals</span></div>
-          <div><ThemeButton />{profile?.plan !== "pro" && <Button type="button" variant="gold" className="header-upgrade" onClick={openUpgrade}><Crown size={15} /> Upgrade</Button>}<Badge plan={planKey(profile)} /></div>
+          <div>
+            <ThemeButton />
+            {!paid && <Button type="button" variant="gold" className="header-upgrade" onClick={openUpgrade}><Crown size={15} /> Upgrade</Button>}
+            <div className="dash-profile" ref={menuRef}>
+              <button type="button" className="dash-profile-button" onClick={() => setMenuOpen(!menuOpen)} aria-expanded={menuOpen} aria-label="Account menu">
+                <span className="dash-avatar">{profile?.email?.[0]?.toUpperCase()}</span>
+                <span className="dash-profile-text"><strong>{profile?.email?.split("@")[0]}</strong><small>{planName(profile)} plan</small></span>
+                <ChevronDown className={menuOpen ? "open" : ""} />
+              </button>
+              {menuOpen && (
+                <div className="dash-menu" role="menu">
+                  <div className="dash-menu-head"><strong>{profile?.email?.split("@")[0]}</strong><small>{profile?.email}</small></div>
+                  <Link to="/dashboard" role="menuitem"><LayoutDashboard /> Overview</Link>
+                  <Link to="/account" role="menuitem"><UserRound /> Account</Link>
+                  <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); openUpgrade(); }}><Crown /> Plans & billing</button>
+                  <hr />
+                  <button type="button" role="menuitem" className="danger" onClick={signOut}><LogOut /> Sign out</button>
+                </div>
+              )}
+            </div>
+          </div>
         </header>
         <main className="app-content">{children}</main>
       </div>
       {open && <button className="sidebar-scrim" onClick={() => setOpen(false)} aria-label="Close sidebar" />}
       {upgradeOpen && <UpgradeModal onClose={() => setUpgradeOpen(false)} />}
+      {needsOnboarding && !upgradeOpen && <Onboarding onDone={() => setOnboardingClosed(true)} />}
     </div>
     </UpgradeContext.Provider>
   );
@@ -1540,6 +1626,7 @@ function pageTitle(path: string) {
   if (path.includes("pricing")) return "Plans & pricing";
   if (path.includes("account")) return "Account";
   if (path.includes("admin")) return "Admin";
+  if (path === "/dashboard") return "Overview";
   return "Backlink generator";
 }
 
@@ -1827,8 +1914,8 @@ function Generator() {
 
       {status === "finished" && !pro && <div className="upgrade-banner"><span><Crown /></span><div><strong>You generated {results.length} of {available} available links</strong><p>Unlock the remaining {Math.max(available - results.length, 0)} with Mid Ranker or Pro Ranker, plus YouTube mode, unlimited runs and weekly runs for your sites.</p></div><Link className="button button-gold" to="/pricing">See plans <ArrowRight /></Link></div>}
 
-      {results.length > 0 && <Results results={results} />}
-      {status === "finished" && !pro && results.length >= 100 && <CompletionModal results={results} />}
+      {results.length > 0 && <Results results={results} target={url} autoVerify={status === "finished"} />}
+      {status === "finished" && !pro && results.length >= 100 && <CompletionModal results={results} url={url} available={available} />}
       {signIn && <SignInGate title="Sign in to get 100 free backlinks" copy="Create your free account to start. Your first run of 100 links begins as soon as you're in, with the URL you entered." next="/generator" onClose={() => setSignIn(false)} />}
       {gate && <UpgradeModal title="You've used your free run" copy="Pick a plan to keep going: unlimited runs with far more links, YouTube mode, saved sites with weekly runs, and unlimited website audits with PDF reports." onClose={() => setGate(false)} />}
     </div>
@@ -1858,40 +1945,122 @@ function downloadResults(results: Result[], kind: "csv" | "txt") {
   URL.revokeObjectURL(anchor.href);
 }
 
-function CompletionModal({ results }: { results: Result[] }) {
+// Shown after the free run: what the run did, what happens next, and what a paid run would add.
+function CompletionModal({ results, url, available }: { results: Result[]; url: string; available: number }) {
   const openUpgrade = useUpgrade();
+  const navigate = useNavigate();
   const [open, setOpen] = useState(true);
   if (!open) return null;
+  const host = (() => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return "your site"; } })();
+  const ranked = results.filter(r => r.rank).sort((a, b) => a.rank! - b.rank!);
+  const top100k = ranked.filter(r => r.rank! <= 100_000).length;
+  const strongest = [...new Set(ranked.map(r => r.domain))].slice(0, 3);
+  const checkScore = () => {
+    // The audit page runs this URL on its own for signed-in users (src/app/website-audit/audit-tool.tsx).
+    try { localStorage.setItem("linkpulse-audit-intent", url); } catch { /* Storage can be blocked. */ }
+    setOpen(false);
+    navigate("/website-audit");
+  };
   return (
     <div className="modal-backdrop" role="presentation">
-      <section className="completion-modal" role="dialog" aria-modal="true" aria-labelledby="completion-title">
+      <section className="completion-modal completion-results" role="dialog" aria-modal="true" aria-labelledby="completion-title">
         <Button variant="ghost" className="modal-close" onClick={() => setOpen(false)} aria-label="Close"><X /></Button>
         <span className="completion-icon"><Sparkles /></span>
-        <Badge plan="free" />
-        <h2 id="completion-title">Your 100 free backlinks are done!</h2>
-        <p>That was your free run. Mid Ranker and Pro Ranker unlock far more link sources, unlimited runs, YouTube mode, weekly runs for your sites and 3× faster speed.</p>
-        <div className="completion-summary"><span><CheckCircle2 /> 100 links sent</span><span><Clock3 /> Report ready</span></div>
-        <Button type="button" variant="gold" className="button-large full" onClick={() => { setOpen(false); openUpgrade(); }}>See plans (from ₹{PRICE_MONTHLY}) <Crown /></Button>
-        <Button variant="secondary" className="full" onClick={() => downloadResults(results, "csv")}><Download /> Download your 100-link CSV</Button>
+        <h2 id="completion-title">{results.length} public pages now point to {host}</h2>
+        <p>Each one is a lookup or SEO page about your site. Search engines crawl these pages and follow the path to {host}, so it gets discovered sooner.</p>
+
+        <div className="completion-proof">
+          <div><strong>{results.length}</strong><small>links sent</small></div>
+          <div><strong>{top100k}</strong><small>from top 100K sites</small></div>
+          <div><strong>{ranked.length}</strong><small>from ranked sites</small></div>
+        </div>
+        {strongest.length > 0 && <p className="completion-strongest">Strongest sources: <strong>{strongest.join(", ")}</strong></p>}
+
+        <ol className="completion-next">
+          <li><strong>Next few days</strong><span>Google and Bing usually crawl pages like these within days to a few weeks.</span></li>
+          <li><strong>Check your SEO score</strong><span>Your free website audit gives a score out of 100 and a list of fixes. <button type="button" className="link-button" onClick={checkScore}>Run it now</button></span></li>
+          <li><strong>Keep it going</strong><span>One run is a start. Sites keep getting crawled when new links keep appearing every week.</span></li>
+        </ol>
+
+        <div className="completion-compare">
+          <div><small>Free run</small><strong>{results.length}</strong><span>links, once</span></div>
+          <div><small>{PLANS.mid.name}</small><strong>{Math.min(PLANS.mid.links!, available || PLANS.mid.links!).toLocaleString("en-IN")}</strong><span>links every run</span></div>
+          <div className="best"><small>{PLANS.pro.name}</small><strong>{available > FREE_LINKS ? available.toLocaleString("en-IN") : LIBRARY_LABEL}</strong><span>links every run + weekly</span></div>
+        </div>
+
+        <Button type="button" variant="gold" className="button-large full" onClick={() => { setOpen(false); openUpgrade(); }}>Send more links to {host} (from ₹{PRICE_MONTHLY}) <Crown /></Button>
+        <Button variant="secondary" className="full" onClick={() => downloadResults(results, "csv")}><Download /> Download your {results.length}-link CSV</Button>
         <small>One-time payment, no auto-renewal. 7-day refund on your first payment.</small>
       </section>
     </div>
   );
 }
 
-function Results({ results }: { results: Result[] }) {
+type LiveCheck = "live" | "unconfirmed" | "unreachable";
+const LIVE_LABELS: Record<LiveCheck, string> = { live: "Live", unconfirmed: "Loaded", unreachable: "Can't check" };
+const LIVE_HINTS: Record<LiveCheck, string> = {
+  live: "The page loaded and shows your domain.",
+  unconfirmed: "The page loaded, but your domain isn't in its HTML. Many lookup pages fill in with JavaScript, so open it to see.",
+  unreachable: "The site blocked our check, failed or timed out. It may still work in your browser.",
+};
+// Links verified per run: a sample, so big paid runs don't fetch thousands of pages.
+const VERIFY_SAMPLE = 100;
+const VERIFY_BATCH = 20;
+
+function Results({ results, target, autoVerify = false }: { results: Result[]; target: string; autoVerify?: boolean }) {
   const [query, setQuery] = useState("");
+  const [checks, setChecks] = useState<Record<string, LiveCheck>>({});
+  const [verifying, setVerifying] = useState(false);
+  const [verifyError, setVerifyError] = useState("");
+  const started = useRef(false);
   const filtered = results.filter(r => r.domain.includes(query.toLowerCase()));
   const download = (kind: "csv" | "txt") => {
     downloadResults(results, kind);
   };
+
+  // Loads each lookup page on the server and looks for the user's domain in it.
+  const verify = async () => {
+    const sample = results.slice(0, VERIFY_SAMPLE).map(r => r.url);
+    setVerifying(true); setVerifyError(""); setChecks({});
+    try {
+      for (let i = 0; i < sample.length; i += VERIFY_BATCH) {
+        const data = await api<{ results: { url: string; status: LiveCheck }[] }>("/tools/verify-links", { method: "POST", body: JSON.stringify({ target, urls: sample.slice(i, i + VERIFY_BATCH) }) });
+        setChecks(current => ({ ...current, ...Object.fromEntries(data.results.map(r => [r.url, r.status])) }));
+      }
+    } catch (cause) {
+      setVerifyError(cause instanceof Error ? cause.message : "Could not check the links.");
+    }
+    setVerifying(false);
+  };
+  useEffect(() => {
+    if (autoVerify && !started.current && results.length) { started.current = true; verify(); }
+  }, [autoVerify, results.length]);
+
+  const checked = Object.values(checks);
+  const sampleSize = Math.min(results.length, VERIFY_SAMPLE);
+  const sampleUrls = useMemo(() => new Set(results.slice(0, VERIFY_SAMPLE).map(r => r.url)), [results]);
+  const targetHost = (() => { try { return new URL(target).hostname.replace(/^www\./, ""); } catch { return "your site"; } })();
+  const count = (status: LiveCheck) => checked.filter(s => s === status).length;
   return (
     <section className="panel results-panel">
       <div className="results-head"><div><h2>Results</h2><p>{results.length} processed links ready to export.</p></div><div><Button variant="secondary" onClick={() => navigator.clipboard.writeText(results.map(r => r.url).join("\n"))}><Copy /> Copy all</Button><Button variant="secondary" onClick={() => download("csv")}><Download /> CSV</Button><Button variant="secondary" onClick={() => download("txt")}><FileDown /> TXT</Button></div></div>
+      <div className="verify-bar">
+        <span className="verify-icon"><ShieldCheck /></span>
+        <div>
+          {checked.length ? (
+            <><strong>{count("live")} pages confirmed showing {targetHost}</strong><small>{checked.length} checked{results.length > VERIFY_SAMPLE ? ` (the first ${VERIFY_SAMPLE})` : ""} · {count("unconfirmed")} loaded without showing it in the HTML · {count("unreachable")} block automated checks but may still open in your browser</small></>
+          ) : (
+            <><strong>Verify your links</strong><small>We load each page and check that it shows your site, so you can see the proof yourself.</small></>
+          )}
+          {(verifying || checked.length > 0) && <i className="progress-track"><span style={{ width: `${(checked.length / Math.max(1, sampleSize)) * 100}%` }} /></i>}
+          {verifyError && <small className="verify-error">{verifyError}</small>}
+        </div>
+        <Button variant="secondary" onClick={verify} disabled={verifying}>{verifying ? <><LoaderCircle className="spin" /> Checking {checked.length}/{sampleSize}…</> : <><RefreshCw /> {checked.length ? "Check again" : "Verify now"}</>}</Button>
+      </div>
       <div className="results-layout">
         <div className="results-table-wrap">
           <div className="table-search"><Search /><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search domains…" /></div>
-          <table><thead><tr><th>Status</th><th>Rank</th><th>Domain & URL</th><th>Time</th><th /></tr></thead><tbody>{filtered.map(row => <tr key={row.id}><td><span className="status-pill"><Check /> Sent</span></td><td><RankBadge rank={row.rank} /></td><td><strong>{row.domain}</strong><a href={row.url} target="_blank" rel="noreferrer">{row.url}</a></td><td>{row.time}</td><td><Button variant="ghost" className="icon-button" onClick={() => navigator.clipboard.writeText(row.url)} aria-label={`Copy ${row.domain}`}><Copy /></Button></td></tr>)}</tbody></table>
+          <table><thead><tr><th>Status</th><th>Live check</th><th>Rank</th><th>Domain & URL</th><th>Time</th><th /></tr></thead><tbody>{filtered.map(row => { const live = checks[row.url]; return <tr key={row.id}><td><span className="status-pill"><Check /> Sent</span></td><td>{live ? <span className={`live-pill ${live}`} title={LIVE_HINTS[live]}>{LIVE_LABELS[live]}</span> : <span className="live-pill pending">{verifying && sampleUrls.has(row.url) ? "Checking…" : "–"}</span>}</td><td><RankBadge rank={row.rank} /></td><td><strong>{row.domain}</strong><a href={row.url} target="_blank" rel="noreferrer">{row.url}</a></td><td>{row.time}</td><td><Button variant="ghost" className="icon-button" onClick={() => navigator.clipboard.writeText(row.url)} aria-label={`Copy ${row.domain}`}><Copy /></Button></td></tr>; })}</tbody></table>
         </div>
 
       </div>
@@ -1911,12 +2080,12 @@ function Pricing() {
   const [period, setPeriod] = useState<"monthly" | "yearly">("monthly");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
-  const checkout = async (key: "free" | Tier) => {
+  const checkout = async (key: "free" | Tier | "trial") => {
     if (key === "free") return navigate("/generator");
     if (!session) return navigate("/login");
     setBusy(key); setError("");
     try {
-      if ((await payWithRazorpay(key, period)) === "paid") { window.location.assign("/account?payment=success"); return; }
+      if ((await payWithRazorpay(key === "trial" ? "mid" : key, key === "trial" ? "trial" : period)) === "paid") { window.location.assign("/account?payment=success"); return; }
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Checkout unavailable."); }
     setBusy("");
   };
@@ -1948,6 +2117,21 @@ function Pricing() {
         })}
       </div>
       <p className="refund-note"><ShieldCheck /> One-time payments, no auto-renewal. 7-day refund policy: contact us within seven days of your first payment.</p>
+      <div className="container pricing-trust">
+        {PLANS.mid.trial && (
+          <button type="button" className="upgrade-trial" onClick={() => checkout("trial")} disabled={busy === "trial"}>
+            <span><Zap /></span>
+            <div><strong>Not sure yet? Try {PLANS.mid.name} for {TRIAL_DAYS} days</strong><small>₹{PLANS.mid.trial}, one time. Up to {MID_LINKS_LABEL} links per run, unlimited runs. First purchase only.</small></div>
+            {busy === "trial" ? <LoaderCircle className="spin" /> : <strong className="upgrade-trial-price">₹{PLANS.mid.trial}</strong>}
+          </button>
+        )}
+        <div className="upgrade-pay-methods" aria-label="Payment methods"><span>UPI</span><span>RuPay</span><span>Visa</span><span>Mastercard</span><span>Net banking</span><span>Wallets</span><em>Secured by Razorpay</em></div>
+        <div className="what-you-get">
+          <div><strong><CheckCircle2 /> What you get</strong><p>Public lookup and SEO-checker pages that mention your URL, so search engines discover and crawl your site sooner. Every link is listed live and checked after the run.</p></div>
+          <div><strong><XCircle /> What it isn't</strong><p>Not guest posts or paid placements on blogs. It doesn't guarantee rankings by itself; Google says new pages can take several hours to several weeks to be indexed.</p></div>
+        </div>
+        <FounderNote />
+      </div>
       <section className="container comparison" id="compare"><div><span className="eyebrow">COMPARE PLANS</span><h2>Everything you need to choose.</h2></div><table><thead><tr><th>Feature</th><th>Free</th><th>{PLANS.mid.name}</th><th>{PLANS.pro.name}</th></tr></thead><tbody>{[
         ["Price", "₹0", `₹${PLANS.mid.monthly} / 30 days`, `₹${PLANS.pro.monthly} / 30 days`],
         ["Yearly price", "—", `₹${PLANS.mid.yearly.toLocaleString("en-IN")}`, `₹${PLANS.pro.yearly.toLocaleString("en-IN")}`],
@@ -2218,7 +2402,7 @@ function PurchaseHistory({ reloadKey }: { reloadKey: number }) {
         {purchases && !failed && !purchases.length && <p className="purchase-empty">No purchases yet. When you buy a plan, your receipts will show up here.</p>}
         {purchases?.map(p => (
           <div className="purchase-row" key={p.id}>
-            <div><strong>{PLANS[p.tier === "mid" ? "mid" : "pro"].name} {p.period === "yearly" ? "Yearly" : "Monthly"}</strong><small>{new Date(p.paid_at ?? p.created_at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}{p.razorpay_payment_id ? ` · ${p.razorpay_payment_id}` : ""}</small></div>
+            <div><strong>{PLANS[p.tier === "mid" ? "mid" : "pro"].name} {p.period === "yearly" ? "Yearly" : p.period === "trial" ? `${TRIAL_DAYS}-day pass` : "Monthly"}</strong><small>{new Date(p.paid_at ?? p.created_at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}{p.razorpay_payment_id ? ` · ${p.razorpay_payment_id}` : ""}</small></div>
             <div><strong>{money(p)}</strong><span className="purchase-paid">Paid</span></div>
           </div>
         ))}
@@ -2251,6 +2435,283 @@ function Account() {
   );
 }
 
+// The personal plan shown at the end of onboarding, by goal.
+const GOAL_PLANS: Record<string, { title: string; steps: string[] }> = {
+  indexing: { title: "Get your pages found faster", steps: ["Run the generator on your homepage or newest page.", "Check the live log: every public page that mentions you is listed.", "In 1–2 weeks, look in Google Search Console for new crawls of that page."] },
+  ranking: { title: "Build toward better rankings", steps: ["Run your free website audit and fix the top issues first.", "Run the generator so search engines discover your pages sooner.", "Discovery links help Google find you; rankings also need good content, so keep publishing."] },
+  traffic: { title: "Grow your traffic", steps: ["Run the generator on the page you most want visitors to see.", "Run the website audit and fix what slows your site down.", "Repeat for each new post or product page you publish."] },
+  views: { title: "Get your videos discovered", steps: ["Start with your website or channel page on the free run.", "YouTube mode (paid plans) sends a video link to video-friendly lookup pages.", "Run each new video as soon as it's published."] },
+  clients: { title: "Run SEO for your clients", steps: ["Try the free run on one client site.", "Download the CSV to show clients every link the run added.", "Paid plans save each client site and run it again every week."] },
+};
+const TRUST_ANSWERS: Record<string, string> = {
+  proof: "Every link appears in the live log as it's sent. Open any of them to check it yourself, or download the full list as CSV.",
+  results: "Your free run is enough to see search engines crawl the new pages. Paid plans are only worth it once you've seen that.",
+  price: `Mid Ranker starts at ₹${PLANS.mid.monthly} for 30 days, one-time. It doesn't renew on its own.`,
+  person: `Talk to us before you buy: ${SUPPORT_PHONE} or ${SUPPORT_EMAIL}.`,
+  refund: "Your first payment has a 7-day refund. Just email us.",
+  more: `Mid Ranker sends up to ${MID_LINKS_LABEL} links per run, and Pro Ranker sends the full ${LIBRARY_LABEL} library.`,
+};
+
+// Asked once after signup. Answers go on the user's own metadata, so they need no table,
+// and the admin Onboarding tab summarises them.
+function Onboarding({ onDone }: { onDone: () => void }) {
+  const navigate = useNavigate();
+  const [step, setStep] = useState(0);
+  const [answers, setAnswers] = useState<OnboardingAnswers>({ trust: [] });
+  const [saving, setSaving] = useState(false);
+  const total = QUESTIONS.length;
+  const question = QUESTIONS[step];
+  const done = step >= total;
+
+  const save = async (final: OnboardingAnswers) => {
+    setSaving(true);
+    try { await supabase.auth.updateUser({ data: { onboarding: { ...final, at: new Date().toISOString() } } }); } catch { /* Not critical: the user can still continue. */ }
+    setSaving(false);
+  };
+  const pick = (value: string) => {
+    if (!question) return;
+    if (question.multi) {
+      const list = answers.trust ?? [];
+      return setAnswers({ ...answers, trust: list.includes(value) ? list.filter(v => v !== value) : [...list, value] });
+    }
+    const next = { ...answers, [question.key]: value };
+    setAnswers(next);
+    if (step === total - 1) save(next);
+    setStep(step + 1);
+  };
+  const skip = async () => { await save({ skipped: true }); onDone(); };
+  const finish = () => {
+    const url = answers.url ? (/^https?:\/\//i.test(answers.url) ? answers.url : `https://${answers.url}`) : "";
+    const audit = answers.goal === "ranking" && !!url;
+    try {
+      if (url) localStorage.setItem("linkpulse-hero-intent", JSON.stringify({ url, autoStart: false }));
+      if (audit) localStorage.setItem("linkpulse-audit-intent", url);
+    } catch { /* Storage can be blocked. */ }
+    onDone();
+    navigate(audit ? "/website-audit" : "/generator");
+  };
+  const plan = GOAL_PLANS[answers.goal ?? "indexing"] ?? GOAL_PLANS.indexing;
+
+  return (
+    <div className="modal-backdrop onboarding-backdrop" role="presentation">
+      <section className="onboarding" role="dialog" aria-modal="true" aria-labelledby="onboarding-title">
+        <div className="onboarding-top">
+          <div className="onboarding-progress" aria-hidden="true"><span style={{ width: `${(Math.min(step, total) / total) * 100}%` }} /></div>
+          {!done && <button type="button" className="link-button" onClick={skip} disabled={saving}>Skip</button>}
+        </div>
+
+        {!done && question && (
+          <>
+            <small className="onboarding-count">Question {step + 1} of {total}</small>
+            <h2 id="onboarding-title">{question.title}</h2>
+            <p>{question.help}</p>
+            {step === 0 && (
+              <label className="onboarding-url"><Globe2 /><input value={answers.url ?? ""} onChange={e => setAnswers({ ...answers, url: e.target.value.trim() })} placeholder="https://yourwebsite.com (optional)" aria-label="Your website URL" /></label>
+            )}
+            <div className="onboarding-options">
+              {question.options.map(([value, label]) => {
+                const selected = question.multi ? answers.trust?.includes(value) : answers[question.key as "site"] === value;
+                return <button key={value} type="button" className={selected ? "selected" : ""} onClick={() => pick(value)} aria-pressed={!!selected}>{question.multi && <span className="onboarding-check">{selected && <Check />}</span>}{label}{!question.multi && <ArrowRight />}</button>;
+              })}
+            </div>
+            {question.multi && (
+              <>
+                <textarea className="onboarding-text" rows={2} value={answers.blocker ?? ""} onChange={e => setAnswers({ ...answers, blocker: e.target.value.slice(0, 500) })} placeholder="Anything else that would stop you from buying? (optional)" />
+                <Button type="button" className="full" onClick={() => setStep(step + 1)}>Continue <ArrowRight /></Button>
+              </>
+            )}
+            {step > 0 && <button type="button" className="link-button onboarding-back" onClick={() => setStep(step - 1)}>Back</button>}
+          </>
+        )}
+
+        {done && (
+          <>
+            <span className="completion-icon"><Sparkles /></span>
+            <h2 id="onboarding-title">Your plan: {plan.title}</h2>
+            <ol className="onboarding-plan">{plan.steps.map(text => <li key={text}>{text}</li>)}</ol>
+            {(answers.trust ?? []).filter(key => TRUST_ANSWERS[key]).length > 0 && (
+              <div className="onboarding-trust">
+                <strong>You asked, here's the honest answer</strong>
+                {(answers.trust ?? []).filter(key => TRUST_ANSWERS[key]).map(key => <p key={key}><CheckCircle2 /> {TRUST_ANSWERS[key]}</p>)}
+              </div>
+            )}
+            <Button type="button" variant="gold" className="button-large full" onClick={finish} disabled={saving}>{answers.goal === "ranking" && answers.url ? "Run my free audit" : "Start my free run"} <ArrowRight /></Button>
+            <button type="button" className="link-button" onClick={onDone}>Go to my dashboard</button>
+          </>
+        )}
+      </section>
+    </div>
+  );
+}
+
+// Dashboard home: totals, recent runs, saved sites and shortcuts in one place.
+function DashboardHome() {
+  const { profile } = useAuth();
+  const openUpgrade = useUpgrade();
+  const [sites, setSites] = useState<SitesData | null>(null);
+  const [runs, setRuns] = useState<RunSummary[] | null>(null);
+  useEffect(() => {
+    api<SitesData>("/sites").then(setSites).catch(() => setSites({ sites: [], ready: false, streak: 0, linksTotal: 0, milestones: [] }));
+    api<{ runs: RunSummary[] }>("/runs").then(data => setRuns(data.runs)).catch(() => setRuns([]));
+  }, []);
+
+  const name = profile?.email?.split("@")[0] ?? "there";
+  const paid = profile?.plan === "pro";
+  const linksTotal = sites?.linksTotal ?? runs?.reduce((sum, run) => sum + run.links_success, 0) ?? 0;
+  const left = runs?.reduce((sum, run) => sum + run.left, 0) ?? 0;
+  const stats = [
+    { label: "Links added", value: linksTotal.toLocaleString("en-IN"), note: "all time", Icon: Link2, tone: "blue" },
+    { label: "Saved sites", value: String(sites?.sites.length ?? "–"), note: paid ? "weekly runs on" : "saved after each run", Icon: Globe, tone: "green" },
+    { label: "Runs", value: String(runs?.length ?? "–"), note: left ? `${left.toLocaleString("en-IN")} links left to resume` : "all runs complete", Icon: Zap, tone: "gold" },
+    { label: "Week streak", value: `${sites?.streak ?? 0}`, note: (sites?.streak ?? 0) === 1 ? "week in a row" : "weeks in a row", Icon: Sparkles, tone: "red" },
+  ];
+  // The "How it works" guide shows until the user hides it; the banner button brings it back.
+  const [guideOpen, setGuideOpen] = useState(false);
+  useEffect(() => {
+    try { setGuideOpen(localStorage.getItem("linkpulse-guide-hidden") !== "1"); } catch { setGuideOpen(true); }
+  }, []);
+  const toggleGuide = (open: boolean) => {
+    setGuideOpen(open);
+    try { if (open) localStorage.removeItem("linkpulse-guide-hidden"); else localStorage.setItem("linkpulse-guide-hidden", "1"); } catch { /* Storage can be blocked. */ }
+  };
+
+  // Proof from the user's own data: the site whose SEO score rose the most.
+  const best = sites?.sites
+    .filter(site => site.scores.length > 1)
+    .map(site => ({ host: site.host, from: site.scores[0].score, to: site.scores.at(-1)!.score }))
+    .sort((a, b) => (b.to - b.from) - (a.to - a.from))[0];
+  const hints: Record<string, string> = {
+    "Links added": "Public pages that now mention or link to your site. Search engines use them to discover and crawl you.",
+    "Saved sites": "Every site you run is saved, so you can track its links and SEO score over time.",
+    Runs: "Each run sends your URL to the link library. Unfinished runs can be resumed from History.",
+    "Week streak": "Weeks in a row with at least one run. Steady new links keep search engines coming back.",
+  };
+
+  const nextStep = runs === null || sites === null ? null
+    : !runs.length ? { title: "Start your first run", copy: `Paste your URL and click start. It takes about a minute and adds up to ${paid ? LIBRARY_LABEL : FREE_LINKS} links.`, cta: "Start a run", to: "/generator" }
+    : sites.sites.some(site => site.type === "website") && !sites.sites.some(site => site.audit_score !== null) ? { title: "Check your SEO score", copy: "Run the free website audit to get a score out of 100 and a list of fixes. Then watch it change as links grow.", cta: "Run the audit", to: "/website-audit" }
+    : !paid ? { title: "Turn on weekly runs", copy: "Paid plans add fresh links to every saved site each week, so search engines keep finding you.", cta: "See plans", to: "" }
+    : sites.sites.some(site => !site.weekly) ? { title: "Turn on weekly runs", copy: "Some of your sites don't have weekly runs on. Switch them on in My sites.", cta: "Open My sites", to: "/sites" }
+    : { title: "Promote another page", copy: "Run the generator for a new blog post, product page or video to get it discovered too.", cta: "Start a run", to: "/generator" };
+
+  const tools = [
+    { label: "Backlink generator", copy: "Start a new run", to: "/generator", Icon: Zap },
+    { label: "Website audit", copy: "SEO score with 65+ checks", to: "/website-audit", Icon: ShieldCheck },
+    { label: "DA PA checker", copy: "Moz authority for 10 sites", to: "/domain-authority-checker", Icon: BarChart3 },
+    { label: "Link checker", copy: "Broken and nofollow links", to: "/link-checker", Icon: Link2 },
+  ];
+
+  return (
+    <div className="dashboard-stack">
+      <section className="dash-welcome">
+        <div>
+          <span className="dash-welcome-tag"><Sparkles /> {planName(profile)} plan</span>
+          <h1>Welcome back, {name}</h1>
+          <p>{paid ? "Your saved sites get fresh links every week. Start a run any time to add more." : runs?.length ? `You've used your free run of ${FREE_LINKS} links. Mid Ranker and Pro Ranker give unlimited runs with up to ${LIBRARY_LABEL} links each.` : `Your first run of ${FREE_LINKS} links is free. After that, paid plans give unlimited runs with up to ${LIBRARY_LABEL} links each.`}</p>
+          {linksTotal > 0 && sites && <p className="dash-proof"><CheckCircle2 /> Your {sites.sites.length === 1 ? "site has" : `${sites.sites.length} sites have`} received {linksTotal.toLocaleString("en-IN")} discovery links so far{best && best.to > best.from ? `, and ${best.host}'s SEO score went from ${best.from} to ${best.to}` : ""}.</p>}
+        </div>
+        <div className="dash-welcome-actions">
+          <Link className="button button-gold button-large" to="/generator"><Play /> Start a run</Link>
+          {!paid && <button type="button" className="button button-secondary button-large" onClick={openUpgrade}><Crown /> See plans</button>}
+          {!guideOpen && <button type="button" className="button button-secondary button-large" onClick={() => toggleGuide(true)}><CircleHelp /> How it works</button>}
+        </div>
+      </section>
+
+      {nextStep && (
+        <section className="panel dash-next">
+          <span className="dash-next-icon"><ArrowRight /></span>
+          <div><small>Next step</small><strong>{nextStep.title}</strong><p>{nextStep.copy}</p></div>
+          {nextStep.to ? <Link className="button button-primary" to={nextStep.to}>{nextStep.cta}</Link> : <button type="button" className="button button-primary" onClick={openUpgrade}>{nextStep.cta}</button>}
+        </section>
+      )}
+
+      {guideOpen && (
+        <section className="panel dash-guide" aria-labelledby="dash-guide-title">
+          <div className="dash-card-head">
+            <div><h2 id="dash-guide-title">How Backlink Generator helps your site</h2><p>What a run does, in three steps</p></div>
+            <button type="button" className="button button-ghost" onClick={() => toggleGuide(false)}><Check /> Got it</button>
+          </div>
+          <ol className="dash-steps">
+            <li><span className="dash-stat-icon blue"><Link2 /></span><strong>1. You paste your URL</strong><p>We send it to up to {LIBRARY_LABEL} public lookup and search pages, like site-info, whois and SEO checker pages.</p></li>
+            <li><span className="dash-stat-icon green"><Globe2 /></span><strong>2. They create a page about your site</strong><p>Each of those sites makes a public page that mentions or links to your URL. You can see every one in the live log.</p></li>
+            <li><span className="dash-stat-icon gold"><Search /></span><strong>3. Search engines find you</strong><p>Google and Bing crawl those pages, follow the path to your site and discover it sooner.</p></li>
+          </ol>
+          <div className="dash-benefits">
+            <div><Zap /><strong>Faster discovery</strong><small>New sites and pages get found and crawled sooner.</small></div>
+            <div><Shuffle /><strong>More crawl paths</strong><small>Search engines get more roads leading to your site.</small></div>
+            <div><Clock3 /><strong>No manual work</strong><small>One click instead of submitting to hundreds of sites by hand.</small></div>
+            <div><FileDown /><strong>Nothing hidden</strong><small>See every link live and export the full list as CSV.</small></div>
+          </div>
+          <p className="dash-expect"><CircleHelp /> <span><strong>What to expect:</strong> these are discovery links. They help search engines find and crawl your pages, but they don't guarantee rankings by themselves. For the best results, pair them with good content and fix the issues in your <Link to="/website-audit">website audit</Link>.</span></p>
+        </section>
+      )}
+
+      <section className="dash-stats">
+        {stats.map(({ label, value, note, Icon, tone }) => (
+          <article className="panel dash-stat" key={label}>
+            <span className={`dash-stat-icon ${tone}`}><Icon /></span>
+            <span className="dash-hint" tabIndex={0} aria-label={hints[label]} data-hint={hints[label]}><CircleHelp /></span>
+            <strong>{value}</strong>
+            <small>{label}</small>
+            <em>{note}</em>
+          </article>
+        ))}
+      </section>
+
+      <div className="dash-grid">
+        <section className="panel dash-card">
+          <div className="dash-card-head"><div><h2>Recent runs</h2><p>Your latest generator runs</p></div><Link className="text-link" to="/history">View all <ArrowRight /></Link></div>
+          {runs === null && <div className="empty-state"><LoaderCircle className="spin" /> Loading runs…</div>}
+          {runs?.length === 0 && <div className="empty-state"><HistoryIcon /><h3>No runs yet</h3><p>Paste your URL in the generator to add your first links.</p><Link className="button button-primary" to="/generator">Start a run</Link></div>}
+          <div className="dash-list">
+            {runs?.slice(0, 5).map(run => (
+              <div className="dash-list-row" key={run.id}>
+                <span className="dash-list-icon">{run.type === "youtube" ? <Youtube /> : <Globe2 />}</span>
+                <div><strong>{run.target_url.replace(/^https?:\/\/(www\.)?/, "")}</strong><small>{new Date(run.created_at).toLocaleString()}</small></div>
+                <div className="dash-list-end"><strong>{run.links_success.toLocaleString("en-IN")}</strong><em className={`run-status ${run.status}`}>{RUN_STATUS[run.status]}</em></div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <div className="dash-side">
+          <section className="dash-plan-hero">
+            <h3>{planName(profile)} plan</h3>
+            <div><span>Links per run</span><strong>{planKey(profile) === "free" ? FREE_LINKS : planKey(profile) === "mid" ? MID_LINKS_LABEL : LIBRARY_LABEL}</strong></div>
+            <div><span>Runs</span><strong>{paid ? "Unlimited" : "1 free run"}</strong></div>
+            <div><span>YouTube mode</span><strong>{paid ? "Included" : "Paid plans"}</strong></div>
+            <div><span>Weekly runs</span><strong>{paid ? "On" : "Paid plans"}</strong></div>
+            {paid && profile?.pro_until && <small>Active until {new Date(profile.pro_until).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}</small>}
+            <button type="button" className="button button-gold full" onClick={openUpgrade}><Crown /> {paid ? "Extend or upgrade" : "Upgrade plan"}</button>
+          </section>
+
+          <section className="panel dash-card">
+            <div className="dash-card-head"><div><h2>Free SEO tools</h2><p>Check your site between runs</p></div></div>
+            <div className="dash-tools">
+              {tools.map(({ label, copy, to, Icon }) => <Link key={to} to={to}><span><Icon /></span><div><strong>{label}</strong><small>{copy}</small></div><ArrowRight /></Link>)}
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <section className="panel dash-card">
+        <div className="dash-card-head"><div><h2>My sites</h2><p>Links and SEO score for each saved site</p></div><Link className="text-link" to="/sites">Manage sites <ArrowRight /></Link></div>
+        {sites === null && <div className="empty-state"><LoaderCircle className="spin" /> Loading sites…</div>}
+        {sites?.sites.length === 0 && <p className="dash-empty">Sites you run in the generator are saved here automatically.</p>}
+        <div className="dash-sites">
+          {sites?.sites.slice(0, 6).map(site => (
+            <div className="dash-site" key={site.id}>
+              <span className="dash-list-icon">{site.type === "youtube" ? <Youtube /> : <Globe2 />}</span>
+              <div><strong>{site.host}</strong><small>{site.runs} {site.runs === 1 ? "run" : "runs"} · {site.last_run_at ? `last ${new Date(site.last_run_at).toLocaleDateString()}` : "not run yet"}</small></div>
+              <div className="dash-list-end"><strong>{site.links_total.toLocaleString("en-IN")}</strong><small>SEO {site.audit_score ?? "–"}</small></div>
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}
+
 function NotFound() {
   return <div className="not-found"><span>404</span><h1>That page has gone off-link.</h1><p>Let’s get you back to something useful.</p><Link className="button button-primary" to="/">Return home</Link></div>;
 }
@@ -2272,6 +2733,7 @@ export default function SiteApp() {
     case "/refund-policy": page = <LegalPage type="refund" />; break;
     case "/pricing": page = <Pricing />; break;
     case "/login": page = <Login />; layout = "standalone"; break;
+    case "/dashboard": page = <RequireAuth><DashboardHome /></RequireAuth>; layout = "app"; break;
     case "/generator": page = <Generator />; layout = "app"; break;
     case "/history": page = <RequireAuth><HistoryPage /></RequireAuth>; layout = "app"; break;
     case "/sites": page = <RequireAuth><SitesPage /></RequireAuth>; layout = "app"; break;

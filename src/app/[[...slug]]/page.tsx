@@ -18,6 +18,7 @@ const seo: Record<string, PageSeo> = {
   "/terms": { title: `Terms of Service | ${SITE_NAME}`, crumb: "Terms of Service", description: "Backlink Generator terms for permitted use, paid plans, availability and backlink ranking expectations." },
   "/refund-policy": { title: `7-Day Refund Policy | ${SITE_NAME}`, crumb: "Refund Policy", description: "Backlink Generator refund eligibility for first-time Mid Ranker and Pro Ranker payments and how to request a refund." },
   "/login": { title: `Sign In or Create an Account | ${SITE_NAME}`, description: "Sign in to run the generator, manage your plan, saved sites and run history.", noIndex: true },
+  "/dashboard": { title: `Dashboard | ${SITE_NAME}`, description: "Your links, runs, saved sites and plan at a glance.", noIndex: true },
   "/history": { title: `Backlink Run History | ${SITE_NAME}`, description: "Your runs, links added and links left, with resume for unfinished runs.", noIndex: true },
   "/account": { title: `Account and Subscription | ${SITE_NAME}`, description: "Manage your Backlink Generator account and plan.", noIndex: true },
   "/analytics": { title: `Analytics | ${SITE_NAME}`, description: "Your links, runs and site growth over time.", noIndex: true },

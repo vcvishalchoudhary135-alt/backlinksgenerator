@@ -27,11 +27,12 @@ export async function GET(request: Request) {
       selectAll<PaymentRow>((from, to) => db().from("lp_payments").select("id, user_id, period, tier, amount, currency, status, razorpay_payment_id, created_at, paid_at").order("created_at", { ascending: false }).range(from, to), 10_000)
         .catch(() => selectAll<PaymentRow>((from, to) => db().from("lp_payments").select("id, user_id, period, amount, currency, status, razorpay_payment_id, created_at, paid_at").order("created_at", { ascending: false }).range(from, to), 10_000)),
       (async () => {
-        const users = new Map<string, { last_sign_in_at: string | null; provider: string }>();
+        const users = new Map<string, { last_sign_in_at: string | null; provider: string; onboarding: Record<string, unknown> | null }>();
         for (let page = 1; ; page++) {
           const { data, error } = await db().auth.admin.listUsers({ page, perPage: 1000 });
           if (error) throw error;
-          for (const u of data.users) users.set(u.id, { last_sign_in_at: u.last_sign_in_at ?? null, provider: u.app_metadata?.provider ?? "email" });
+          // Onboarding answers are saved on the user's own metadata (see Onboarding in src/app/routes.tsx).
+          for (const u of data.users) users.set(u.id, { last_sign_in_at: u.last_sign_in_at ?? null, provider: u.app_metadata?.provider ?? "email", onboarding: u.user_metadata?.onboarding ?? null });
           if (data.users.length < 1000) return users;
         }
       })(),
@@ -121,6 +122,7 @@ export async function GET(request: Request) {
         links_total: s?.links ?? 0,
         last_run_at: s?.lastRun ?? null,
         paid_total: s?.paid ?? 0,
+        onboarding: auth?.onboarding ?? null,
       };
     }).sort((a, b) => b.created_at.localeCompare(a.created_at));
 

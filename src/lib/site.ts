@@ -22,11 +22,16 @@ export const SOCIAL_PROFILES: string[] = [
 // RZP_PRICE_<TIER>_<PERIOD> (in paise), which default to these values.
 // links: links per run (null = the whole library).
 export type Tier = "mid" | "pro";
-export const PLANS: Record<Tier, { name: string; short: string; links: number | null; monthly: number; yearly: number }> = {
-  mid: { name: "Mid Ranker", short: "MID", links: 50_000, monthly: 299, yearly: 1999 },
+// trial: a one-time, low-cost first purchase (TRIAL_DAYS of the plan), once per account.
+export const PLANS: Record<Tier, { name: string; short: string; links: number | null; monthly: number; yearly: number; trial?: number }> = {
+  mid: { name: "Mid Ranker", short: "MID", links: 50_000, monthly: 299, yearly: 1999, trial: 49 },
   pro: { name: "Pro Ranker", short: "PRO", links: null, monthly: 499, yearly: 2999 },
 };
 export const FREE_LINKS = 100;
+export const TRIAL_DAYS = 7;
+// Who runs the site, shown on pricing and checkout. The block stays hidden until name is set.
+// Replace with a real name, role and photo when available; never a made-up person.
+export const FOUNDER: { name: string; role: string; city: string; photo: string | null } = { name: "the Backlink Generator team", role: "", city: "United States", photo: null };
 // Size of the full link library, as shown in copy. Keep it true to the active
 // template count in lp_templates; raise it only after new links are imported.
 export const LIBRARY_LABEL = "1 lakh+";

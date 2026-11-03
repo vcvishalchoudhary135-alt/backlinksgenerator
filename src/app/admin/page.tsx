@@ -7,10 +7,15 @@ import {
   ArrowLeft,
   BarChart3,
   CircleHelp,
+  CreditCard,
   Crown,
   Download,
+  FileText,
+  LayoutDashboard,
   LoaderCircle,
   LogOut,
+  Menu,
+  MessageSquare,
   Moon,
   RefreshCw,
   Search,
@@ -19,12 +24,17 @@ import {
   UserPlus,
   Users,
   Wallet,
+  Wrench,
+  X,
   Zap,
 } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { ChangeEvent, ReactNode } from "react";
 import { adminApi, adminSupabase } from "../../lib/supabase";
 import { BarList, ColumnChart, compact, shortDate } from "./charts";
+import { answerLabel, QUESTIONS } from "../../lib/onboarding";
+import type { OnboardingAnswers } from "../../lib/onboarding";
 
 type Stats = {
   days: number;
@@ -45,12 +55,24 @@ type AdminUser = {
   id: string; email: string; plan: "free" | "pro"; tier?: "mid" | "pro" | null; pro_until: string | null; created_at: string;
   last_sign_in_at: string | null; provider: string; device?: string | null; last_seen_at?: string | null; runs_today: number; runs_total: number;
   runs_window: number; links_total: number; last_run_at: string | null; paid_total: number;
+  onboarding?: OnboardingAnswers | null;
 };
 
 type Template = { id: string; name: string; template: string; category: string; type: string; tier: string; active: boolean; domain_rank?: number | null };
 
-const TABS = ["Overview", "Pending runs", "Tools", "Users", "Payments", "Templates"] as const;
+const TABS = ["Overview", "Onboarding", "Pending runs", "Tools", "Users", "Payments", "Templates"] as const;
 type Tab = (typeof TABS)[number];
+
+const TAB_ICONS: Record<Tab, LucideIcon> = { Overview: LayoutDashboard, Onboarding: MessageSquare, "Pending runs": Zap, Tools: Wrench, Users, Payments: CreditCard, Templates: FileText };
+const TAB_NOTES: Record<Tab, string> = {
+  Overview: "Live platform metrics",
+  Onboarding: "What users told us when they signed up",
+  "Pending runs": "Weekly runs due for paid customers",
+  Tools: "Who used which tool",
+  Users: "Accounts, plans and usage",
+  Payments: "Checkouts and receipts",
+  Templates: "The link library",
+};
 
 export default function AdminDashboard() {
   const router = useRouter();
@@ -61,6 +83,8 @@ export default function AdminDashboard() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [pendingCount, setPendingCount] = useState<number | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [adminEmail, setAdminEmail] = useState("");
 
   const load = async (range = days) => {
     setBusy(true);
@@ -88,6 +112,7 @@ export default function AdminDashboard() {
     try { document.documentElement.dataset.theme = localStorage.getItem("linkpulse-theme") === "dark" ? "dark" : "light"; } catch { /* storage blocked */ }
     adminSupabase.auth.getSession().then(({ data }) => {
       if (!data.session) return router.replace("/admin/login");
+      setAdminEmail(data.session.user.email ?? "");
       load();
       // Reminder of this week's pending runs, shown on sign-in.
       adminApi<{ pending: unknown[] }>("/admin/pending").then(result => setPendingCount(result.pending.length)).catch(() => undefined);
@@ -98,16 +123,30 @@ export default function AdminDashboard() {
 
   return (
     <div className="ad-page">
-      <header className="ad-header">
-        <div className="ad-brand"><span><Activity size={18} /></span><div><strong>Backlink Generator Admin</strong><small>Users, plans and usage</small></div></div>
-        <nav className="ad-tabs" role="tablist">
-          {TABS.map(name => <button key={name} role="tab" aria-selected={tab === name} className={tab === name ? "active" : ""} onClick={() => setTab(name)}>{name}{name === "Pending runs" && !!pendingCount && <span className="ad-count">{pendingCount}</span>}</button>)}
+      <div className="ad-ambient" aria-hidden="true" />
+      {menuOpen && <button className="ad-scrim" onClick={() => setMenuOpen(false)} aria-label="Close menu" />}
+      <aside className={menuOpen ? "ad-sidebar open" : "ad-sidebar"}>
+        <div className="ad-brand"><span><Activity size={18} /></span><div><strong>Admin Panel</strong><small>Backlink Generator</small></div><button className="ad-sidebar-close" onClick={() => setMenuOpen(false)} aria-label="Close menu"><X /></button></div>
+        <nav className="ad-tabs" role="tablist" aria-orientation="vertical">
+          {TABS.map(name => {
+            const Icon = TAB_ICONS[name];
+            return <button key={name} role="tab" aria-selected={tab === name} className={tab === name ? "active" : ""} onClick={() => { setTab(name); setMenuOpen(false); }}><Icon /> {name}{name === "Pending runs" && !!pendingCount && <span className="ad-count">{pendingCount}</span>}</button>;
+          })}
         </nav>
+        <div className="ad-sidebar-foot">
+          <NextLink className="ad-side-link" href="/"><ArrowLeft /> View site</NextLink>
+          <div className="ad-admin"><span>{adminEmail[0]?.toUpperCase() ?? "A"}</span><div><strong>{adminEmail || "Admin"}</strong><small>Administrator</small></div></div>
+          <button className="ad-side-link danger" onClick={signOut}><LogOut /> Sign out</button>
+        </div>
+      </aside>
+
+      <div className="ad-body">
+      <header className="ad-header">
+        <button className="ad-menu" onClick={() => setMenuOpen(true)} aria-label="Open menu"><Menu /></button>
+        <div className="ad-title"><strong>{tab}</strong><small>{TAB_NOTES[tab]}</small></div>
         <div className="ad-header-actions">
           {stats && <PaymentModeBadge mode={stats.paymentMode} />}
           <ThemeToggle />
-          <NextLink className="button button-ghost" href="/"><ArrowLeft /> View site</NextLink>
-          <button className="button button-secondary" onClick={signOut}><LogOut /> Sign out</button>
         </div>
       </header>
 
@@ -115,7 +154,7 @@ export default function AdminDashboard() {
         {!!pendingCount && tab !== "Pending runs" && (
           <div className="ad-notice ad-reminder"><Zap /> <span><strong>{pendingCount} weekly {pendingCount === 1 ? "run is" : "runs are"} pending.</strong> Paid customers' saved sites are due for this week's run.</span><button className="button button-primary" onClick={() => setTab("Pending runs")}>Open pending runs</button></div>
         )}
-        {tab !== "Templates" && tab !== "Pending runs" && (
+        {tab !== "Templates" && tab !== "Pending runs" && tab !== "Onboarding" && (
           <div className="ad-filters">
             <div className="ad-segmented" role="group" aria-label="Date range">
               {[7, 30, 90].map(range => <button key={range} className={days === range ? "active" : ""} onClick={() => { setDays(range); load(range); }}>Last {range} days</button>)}
@@ -126,11 +165,13 @@ export default function AdminDashboard() {
         {error && <div className="ad-error"><CircleHelp /> {error}</div>}
         {stats && tab === "Overview" && <Overview stats={stats} />}
         {stats && tab === "Users" && <UsersTab stats={stats} reload={() => load()} />}
+        {stats && tab === "Onboarding" && <OnboardingTab stats={stats} />}
         {stats && tab === "Payments" && <PaymentsTab stats={stats} />}
         {tab === "Templates" && <TemplatesTab />}
         {tab === "Pending runs" && <PendingTab onCount={setPendingCount} />}
         {tab === "Tools" && <ToolsTab days={days} />}
       </main>
+      </div>
     </div>
   );
 }
@@ -197,9 +238,33 @@ function Overview({ stats }: { stats: Stats }) {
         </ChartCard>
       </section>
 
-      <ChartCard title="Most active users" subtitle={`By runs in the last ${days} days`}>
-        <BarList rows={[...stats.users].filter(u => u.runs_window > 0).sort((a, b) => b.runs_window - a.runs_window).slice(0, 8).map(u => ({ label: u.email, value: u.runs_window }))} empty="No signed-in runs in this period." />
-      </ChartCard>
+      <section className="ad-split">
+        <ChartCard title="Most active users" subtitle={`By runs in the last ${days} days`}>
+          <BarList rows={[...stats.users].filter(u => u.runs_window > 0).sort((a, b) => b.runs_window - a.runs_window).slice(0, 8).map(u => ({ label: u.email, value: u.runs_window }))} empty="No signed-in runs in this period." />
+        </ChartCard>
+        <div className="ad-hero">
+          <h2>Platform stats</h2>
+          <div><span>Runs, last {days} days</span><strong>{kpis.runs.toLocaleString()}</strong></div>
+          <div><span>Links generated</span><strong>{compact(kpis.links)}</strong></div>
+          <div><span>Paying users</span><strong>{kpis.payingUsers.toLocaleString()}</strong></div>
+          <div><span>Free → paid</span><strong>{conversion}%</strong></div>
+          <div><span>Revenue, all time</span><strong>{money(kpis.revenueAllTime, currency)}</strong></div>
+        </div>
+      </section>
+
+      <section className="ad-card">
+        <div className="ad-card-head"><h2>Recent sign-ups</h2><p>The newest accounts</p></div>
+        <div className="ad-people">
+          {[...stats.users].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 6).map(u => (
+            <div className="ad-person" key={u.id}>
+              <span className="ad-avatar">{u.email[0]?.toUpperCase()}</span>
+              <div><strong>{u.email}</strong><small>{u.provider} · {u.runs_total} {u.runs_total === 1 ? "run" : "runs"}</small></div>
+              <div className="ad-person-end"><span className={`ad-plan ${u.plan}`}>{u.plan === "pro" ? <Crown size={11} /> : null}{u.plan === "pro" ? (u.tier === "mid" ? "MID" : "PRO") : "FREE"}</span><small>{relative(u.created_at)}</small></div>
+            </div>
+          ))}
+          {!stats.users.length && <p className="ad-empty">No users yet.</p>}
+        </div>
+      </section>
     </>
   );
 }
@@ -321,6 +386,55 @@ function UsersTab({ stats, reload }: { stats: Stats; reload: () => void }) {
       </div>
       <Pager page={page} total={rows.length} size={PAGE} onPage={setPage} />
     </section>
+  );
+}
+
+// Onboarding answers, totalled per question, plus what each user said would stop them buying.
+function OnboardingTab({ stats }: { stats: Stats }) {
+  const answered = stats.users.filter(u => u.onboarding && !u.onboarding.skipped);
+  const skipped = stats.users.filter(u => u.onboarding?.skipped).length;
+  const tally = (key: (typeof QUESTIONS)[number]["key"]) => {
+    const counts = new Map<string, number>();
+    for (const u of answered) {
+      const value = u.onboarding?.[key];
+      for (const v of Array.isArray(value) ? value : value ? [value] : []) counts.set(v, (counts.get(v) ?? 0) + 1);
+    }
+    return [...counts].sort((a, b) => b[1] - a[1]).map(([v, n]) => ({ label: answerLabel(key, v), value: n }));
+  };
+  const notes = answered.filter(u => u.onboarding?.blocker?.trim());
+
+  return (
+    <>
+      <section className="ad-tiles">
+        <Tile icon={<MessageSquare />} label="Answered" value={answered.length.toLocaleString()} note={`of ${stats.users.length} accounts`} />
+        <Tile icon={<UserPlus />} label="Skipped" value={skipped.toLocaleString()} note="chose Skip" />
+        <Tile icon={<Users />} label="Not asked yet" value={(stats.users.length - answered.length - skipped).toLocaleString()} note="see it on their next visit" />
+        <Tile icon={<CircleHelp />} label="Wrote a reason" value={notes.length.toLocaleString()} note="what would stop them buying" />
+      </section>
+      {!answered.length && <div className="ad-notice"><CircleHelp /> No answers yet. Every signed-in user gets the questions once on their next visit to the dashboard.</div>}
+      <section className="ad-grid-2">
+        {QUESTIONS.map(q => (
+          <ChartCard key={q.key} title={q.title} subtitle={q.multi ? "Users could pick more than one" : `${answered.length} answers`}>
+            <BarList rows={tally(q.key)} empty="No answers yet." />
+          </ChartCard>
+        ))}
+      </section>
+      <section className="ad-card">
+        <div className="ad-card-head ad-row">
+          <div><h2>In their own words</h2><p>"Anything else that would stop you from buying?"</p></div>
+          <button className="button button-secondary" onClick={() => downloadCsv("linkpulse-onboarding.csv", answered.map(u => ({ email: u.email, plan: u.plan, url: u.onboarding?.url ?? "", site: u.onboarding?.site ?? "", goal: u.onboarding?.goal ?? "", experience: u.onboarding?.experience ?? "", trust: (u.onboarding?.trust ?? []).join(" | "), blocker: u.onboarding?.blocker ?? "", source: u.onboarding?.source ?? "", answered: u.onboarding?.at ?? "" })))} disabled={!answered.length}><Download /> Export CSV</button>
+        </div>
+        <div className="ad-people">
+          {notes.map(u => (
+            <div className="ad-person" key={u.id}>
+              <span className="ad-avatar">{u.email[0]?.toUpperCase()}</span>
+              <div><strong>{u.onboarding!.blocker}</strong><small>{u.email} · {answerLabel("goal", u.onboarding?.goal ?? "")}</small></div>
+            </div>
+          ))}
+          {!notes.length && <p className="ad-empty">Nobody has written a reason yet.</p>}
+        </div>
+      </section>
+    </>
   );
 }
 

@@ -26,6 +26,8 @@ export const API_RULES: Array<{ method?: string; path: RegExp; name: string } & 
   // Pro report: the body carries the whole audit, and each one takes two screenshots.
   { name: "tool-audit-report", method: "POST", path: /^\/api\/tools\/audit-report$/, limit: 10, windowMs: 10 * MINUTE, maxBody: 512 * KB },
   { name: "tool-pagespeed", method: "POST", path: /^\/api\/tools\/pagespeed$/, limit: 10, windowMs: 10 * MINUTE, maxBody: 4 * KB },
+  // Verifying a run: 100 links go in 5 batches of 20, so this allows about 6 runs per 10 minutes.
+  { name: "tool-verify-links", method: "POST", path: /^\/api\/tools\/verify-links$/, limit: 30, windowMs: 10 * MINUTE, maxBody: 64 * KB },
   { name: "account", path:/^\/api\/(profile|runs)$/, limit: 60, windowMs: MINUTE, maxBody: 8 * KB },
   { name: "default", path: /^\/api\//, limit: 60, windowMs: MINUTE, maxBody: 16 * KB },
 ];

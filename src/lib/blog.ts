@@ -143,7 +143,7 @@ We compared three YouTube backlink generators on what they produce, what they co
 
 ## 1. Backlink Generator YouTube mode: best for a transparent, repeatable workflow
 
-[YouTube mode](/youtube-backlink-generator) is part of Backlink Generator Pro. Paste a youtube.com watch link or a youtu.be short link; the tool validates it, extracts the video ID and runs it through every supported public video lookup template.
+Our [YouTube backlink generator](/youtube-backlink-generator) is part of every paid Backlink Generator plan. Paste a youtube.com watch link or a youtu.be short link; the tool validates it, extracts the video ID and runs it through every supported public video lookup template.
 
 **Why it ranks first:**
 

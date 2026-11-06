@@ -592,8 +592,8 @@ function Landing() {
         <div className="hero-glow" />
         <div className="container hero-grid">
           <div className="hero-copy">
-            <h1 className="eyebrow"><Sparkles size={15} /> 1 LAKH+ BACKLINKS IN ONE CLICK · START FREE</h1>
-            <p>Backlink services place links by hand over days or weeks. Paste your URL and submit it to {LIBRARY_LABEL} public lookup and search pages in one click.</p>
+            <h1 className="eyebrow"><Sparkles size={15} /> FREE BACKLINK GENERATOR · 1 LAKH+ BACKLINKS IN ONE CLICK</h1>
+            <p>Backlink services place links by hand over days or weeks. This free backlink generator submits your URL to {LIBRARY_LABEL} public lookup and search pages in one click.</p>
             <form className="hero-form" onSubmit={startFromHero}>
               <div className="hero-input-grid">
                 <label>Target website URL

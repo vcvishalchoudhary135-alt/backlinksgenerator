@@ -22,6 +22,9 @@ const faqs = [
   ["Is YouTube mode free?", `YouTube mode comes with every paid plan: ${PLANS.lite.name} (₹${PLANS.lite.monthly}), ${PLANS.mid.name} (₹${PLANS.mid.monthly}) and ${PLANS.pro.name} (₹${PLANS.pro.monthly.toLocaleString("en-IN")}), each for 30 days as a one-time payment with no auto-renewal. A free account gets one website run of 100 links.`],
   ["Will it make my video rank higher?", "No tool can guarantee that. YouTube ranks videos mainly on watch time, engagement and relevance. Video backlinks help discovery; strong titles, thumbnails and content drive rankings."],
   ["Is it safe for my channel?", "Yes. Runs only request public pages about your video URL. They never touch your YouTube account, and no views, likes or subscribers are bought."],
+  ["Do YouTube backlinks work?", "They help in one specific way: more public pages mention your video, so search engines have more paths to find and index it. They do not replace watch time, click-through rate or audience retention, which are what YouTube ranks on."],
+  ["Can I use it for YouTube Shorts?", "Use the standard watch link for the Short (youtube.com/watch?v= followed by its video ID). The run works the same way as for a long video."],
+  ["How many backlinks does one video get?", "It depends on your plan and on which public video lookup pages accept the video. The live log shows every link and the exact count as the run goes, and the CSV export keeps the full list. You can run the same video again later, for example after an update."],
 ];
 
 const body = `
@@ -43,12 +46,34 @@ const body = `
 | Website backlinks in the same plan | Yes, ${LIBRARY_LABEL} sources | Separate tool |
 | Honest about rankings | Yes, no guarantees | Often promises "rank boosts" |
 
+## What a YouTube backlink generator can and can't do
+
+A YouTube video backlink generator creates **discovery links**: public pages such as video lookup, statistics and archive pages that mention your video's URL. That gives Google and other crawlers more paths to find and index the video, which matters most for new videos and small channels.
+
+It can't buy views, likes or subscribers, and it doesn't change the signals YouTube ranks on: click-through rate, watch time and audience retention. Use it next to good titles, thumbnails and promotion, not instead of them. Our guide [do YouTube backlinks work?](/blog/do-youtube-backlinks-work) explains the research behind this.
+
+## Who it's for
+
+- **New channels** that want their first videos found outside YouTube search.
+- **Businesses and course creators** who use video to bring people to their website.
+- **Agencies** that promote client videos and need a report to share.
+- **Bloggers** who embed videos in articles and want both the video and the post discovered.
+
 ## Get more from your video backlinks
 
 - **Embed the video** in a relevant blog post on your own site, with a written summary.
 - **Write a clear title and description** that match what viewers search for.
 - **Add chapters** so Google can show key moments in search results.
 - **Share it** in communities where your audience already spends time.
+
+## Free YouTube growth guides
+
+- [How to get backlinks for YouTube videos](/blog/youtube-video-backlinks): free methods that work in 2026
+- [How to promote a YouTube video for free](/blog/promote-youtube-video-free): 12 ideas
+- [How to get more views on YouTube for free](/blog/get-more-youtube-views-free): 15 methods
+- [YouTube SEO guide](/blog/youtube-video-seo-guide): titles, descriptions, chapters and tags
+- [How to rank YouTube videos in Google search](/blog/rank-youtube-videos-on-google)
+- [Best YouTube SEO tools](/blog/best-youtube-seo-tools)
 
 Compare the options in our guide to the [top 3 YouTube backlink generators](/blog/best-youtube-backlink-generators).
 `;
@@ -67,6 +92,10 @@ const jsonLd = {
       offers: [
         ...TIERS.map(tier => ({ "@type": "Offer", name: `${PLANS[tier].name} (30 days)`, price: String(PLANS[tier].monthly), priceCurrency: "INR" })),
       ],
+    },
+    {
+      "@type": "FAQPage",
+      mainEntity: faqs.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })),
     },
     {
       "@type": "BreadcrumbList",
@@ -88,7 +117,7 @@ export default function YoutubeBacklinkGenerator() {
           <div className="container">
             <span className="eyebrow">YOUTUBE BACKLINK GENERATOR</span>
             <h1>YouTube Backlink Generator for your videos.</h1>
-            <p>Paste a YouTube link and create discovery backlinks across public video lookup pages. Follow every link in a live log, then export a report.</p>
+            <p>Paste a YouTube video link and create video backlinks across public video lookup pages. Follow every link in a live log, then export a report.</p>
             <div className="inner-hero-actions">
               <Link className="button button-primary button-large" href="/generator">Open the generator</Link>
               <Link className="button button-secondary button-large" href="/pricing">See pricing</Link>

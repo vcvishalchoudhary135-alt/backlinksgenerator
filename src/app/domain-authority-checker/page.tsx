@@ -24,7 +24,7 @@ const faqs = [
   ["What is the Authority Score?", "Our own 0–100 score built from open data, shown next to DA as a second opinion. It is the domain's Open PageRank (0–10, from the Common Crawl link graph) multiplied by 10. When that isn't available we estimate it from Tranco popularity and mark it “estimated”."],
   ["What is Tranco rank?", "Tranco is a research ranking of popular websites, combining several popularity lists over 30 days. A lower number means a more popular website. Most small and new websites are unranked, which is normal."],
   ["Why does domain age matter?", "Domain age is the time since the domain was first registered, read from public RDAP records. Older domains have had more time to earn links. Age alone doesn't make a site trustworthy, but a very new domain with a high score deserves a closer look."],
-  ["Is it free?", "Yes. Check up to 10 domains at a time with no signup. Each visitor can run 15 checks every 10 minutes."],
+  ["Is it free?", "Yes. Check up to 10 domains at a time with a free account; results open in your dashboard. Each visitor can run 15 checks every 10 minutes."],
 ];
 
 const body = `
@@ -93,11 +93,11 @@ export default function DomainAuthorityChecker() {
           <div className="container">
             <span className="eyebrow">FREE SEO TOOL</span>
             <h1>DA PA Checker for up to 10 sites.</h1>
-            <p>Check Moz Domain Authority, Page Authority and Spam Score, plus Authority Score, Tranco rank and domain age. Free, with no signup.</p>
+            <p>Check Moz Domain Authority, Page Authority and Spam Score, plus Authority Score, Tranco rank and domain age. Free, with a free account.</p>
           </div>
         </section>
         <section className="tool-section">
-          <div className="container"><AuthorityTool /></div>
+          <div className="container"><AuthorityTool mode="form" /></div>
         </section>
         <section className="inner-section">
           <div className="container blog-body narrow"><Markdown source={body} /></div>

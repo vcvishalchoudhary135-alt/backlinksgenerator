@@ -22,16 +22,25 @@ export const SOCIAL_PROFILES: string[] = [
 // template count in lp_templates; raise it only after new links are imported.
 export const LIBRARY_LABEL = "1 lakh+";
 
-// Paid plans: one-time 30-day passes. Prices shown on the site; the charged amounts come
-// from RZP_PRICE_<TIER>_MONTHLY (in paise), which default to these values.
+// Paid plans: one-time passes for 30 days (monthly) or 365 days (yearly, priced as 10 months:
+// "2 months free"). Prices shown on the site; the charged amounts come from
+// RZP_PRICE_<TIER>_MONTHLY / RZP_PRICE_<TIER>_YEARLY (in paise), which default to these values.
 // links: links per run (null = the whole library). The keys are stored in the database.
 export type Tier = "lite" | "mid" | "pro";
 export const TIERS: Tier[] = ["lite", "mid", "pro"];
-export const PLANS: Record<Tier, { name: string; short: string; links: number | null; linksLabel: string; monthly: number }> = {
-  lite: { name: "Pro", short: "PRO", links: 10_000, linksLabel: "10,000", monthly: 99 },
-  mid: { name: "Pro Plus", short: "PLUS", links: 30_000, linksLabel: "30,000", monthly: 500 },
-  pro: { name: "Coach", short: "COACH", links: null, linksLabel: LIBRARY_LABEL, monthly: 1799 },
+export const PLANS: Record<Tier, { name: string; short: string; links: number | null; linksLabel: string; monthly: number; yearly: number }> = {
+  lite: { name: "Pro", short: "PRO", links: 10_000, linksLabel: "10,000", monthly: 99, yearly: 990 },
+  mid: { name: "Pro Plus", short: "PLUS", links: 30_000, linksLabel: "30,000", monthly: 500, yearly: 5000 },
+  pro: { name: "Coach", short: "COACH", links: null, linksLabel: LIBRARY_LABEL, monthly: 1799, yearly: 17_990 },
 };
+// What a buyer can choose; checkout shows yearly first.
+export type BillingPeriod = "monthly" | "yearly";
+export const DEFAULT_PERIOD: BillingPeriod = "yearly";
+export const YEARLY_SAVING = "2 months free";
+export const periodPrice = (tier: Tier, period: BillingPeriod) => (period === "yearly" ? PLANS[tier].yearly : PLANS[tier].monthly);
+// "30 days" / "1 year", and "/ 30 days" style suffixes.
+export const periodLength = (period: BillingPeriod) => (period === "yearly" ? "1 year" : "30 days");
+export const perMonth = (tier: Tier) => Math.round(PLANS[tier].yearly / 12);
 export const isTier = (value: unknown): value is Tier => value === "lite" || value === "mid" || value === "pro";
 // Profiles and payments from before the tier column count as the top plan.
 export const toTier = (value: unknown): Tier => (isTier(value) ? value : "pro");
@@ -39,7 +48,7 @@ export const FREE_LINKS = 100;
 export const PLAN_DAYS = 30;
 // Who runs the site, shown on pricing and checkout. The block stays hidden until name is set.
 // Replace with a real name, role and photo when available; never a made-up person.
-export const FOUNDER: { name: string; role: string; city: string; photo: string | null } = { name: "the Backlink Generator team", role: "", city: "United States", photo: null };
+export const FOUNDER: { name: string; role: string; city: string; photo: string | null } = { name: "the Backlink Generator team", role: "", city: "", photo: null };
 // "From ₹X" entry price, used by marketing copy and structured data.
 export const PRICE_MONTHLY = PLANS.lite.monthly;
 // Regular monthly price, shown crossed out next to PRICE_MONTHLY during an offer.

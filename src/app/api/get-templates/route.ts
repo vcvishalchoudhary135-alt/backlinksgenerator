@@ -7,6 +7,7 @@ import {
   optionalUser,
 } from "../../../lib/server/supabase-admin";
 import { buildLinks, newSeed } from "../../../lib/server/links";
+import { saveRunLinks } from "../../../lib/server/run-links";
 import { saveSite } from "../../../lib/server/sites";
 import { logToolUse } from "../../../lib/server/tool-log";
 import { consumeTool, toolUsage, usageIds } from "../../../lib/server/tool-quota";
@@ -77,7 +78,7 @@ export async function POST(request: Request) {
     const limit = requested > 0 ? Math.min(requested, linksPerRun(profile)) : linksPerRun(profile);
     const shuffle = body.shuffle !== false;
     const seed = newSeed();
-    const { links, ranks } = await buildLinks({ type, target, keyword, videoId, paid: pro, limit, shuffle, seed });
+    const { links, ranks, sources } = await buildLinks({ type, target, keyword, videoId, paid: pro, limit, shuffle, seed });
 
     // One small row per run, so it can be resumed. Before the plans/sites
     // migration this insert fails, and the browser saves the run when it ends instead.
@@ -91,6 +92,8 @@ export async function POST(request: Request) {
       else {
         runId = run.id as string;
         if (siteId) await db().rpc("lp_record_site_run", { p_site: siteId, p_links: 0 });
+        // Keep the exact list for the run detail page (never fails the run).
+        await saveRunLinks(runId, user.id, { links, ranks, sources });
       }
     }
 

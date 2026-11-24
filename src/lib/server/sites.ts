@@ -18,6 +18,17 @@ export type SiteRow = {
 
 export const WEEK_MS = 7 * 86_400_000;
 
+export const SITE_CATEGORIES = ["business", "blog", "store", "portfolio", "youtube", "client", "other"] as const;
+
+// The name and category fields of a request body, cleaned. An empty name clears it.
+// Only keys that were sent are returned, so a PATCH changes nothing else.
+export function siteDetails(body: Record<string, unknown>) {
+  const details: { name?: string | null; category?: string | null } = {};
+  if ("name" in body) details.name = String(body.name ?? "").trim().slice(0, 80) || null;
+  if ("category" in body) details.category = SITE_CATEGORIES.includes(body.category as (typeof SITE_CATEGORIES)[number]) ? String(body.category) : null;
+  return details;
+}
+
 export function siteHost(url: string) {
   try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return url.slice(0, 255); }
 }

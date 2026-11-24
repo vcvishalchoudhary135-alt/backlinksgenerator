@@ -1,7 +1,9 @@
 "use client";
 
-import { FormEvent, useState } from "react";
-import { Download, Gauge, Info, LoaderCircle } from "lucide-react";
+import { FormEvent, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { saveToolIntent, takeToolIntent, TOOL_PATHS } from "../../lib/tool-intent";
+import { CheckCircle2, Clock3, Download, Gauge, Globe, Info, LoaderCircle, ShieldCheck } from "lucide-react";
 
 type Row = {
   domain: string;
@@ -65,19 +67,72 @@ function download(rows: Row[]) {
   URL.revokeObjectURL(anchor.href);
 }
 
-export default function AuthorityTool() {
+// mode "form": the public page; submitting opens the dashboard tool, which runs the check.
+// Sample result for the banner (clearly labelled), in the Website audit's card style.
+function AuthorityPreview() {
+  const rows = [["Domain Authority", 42], ["Page Authority", 38], ["Authority Score", 46], ["OpenPageRank", 51]] as const;
+  const r = 52, c = 2 * Math.PI * r;
+  return (
+    <div className="audit-hero-visual" aria-hidden="true">
+      <div className="audit-hero-visual-top"><span><Globe /> example.com</span><em>Sample report</em></div>
+      <div className="audit-hero-visual-score">
+        <svg className="audit-ring fair" width={116} height={116} viewBox="0 0 120 120">
+          <circle cx="60" cy="60" r={r} className="track" />
+          <circle cx="60" cy="60" r={r} className="fill" strokeDasharray={c} strokeDashoffset={c * (1 - 42 / 100)} />
+          <text x="60" y="62" textAnchor="middle" className="num">42</text>
+          <text x="60" y="80" textAnchor="middle" className="of">DA</text>
+        </svg>
+        <div><strong>Good authority</strong><small>Spam score 1% · low</small><div className="audit-stack"><i className="pass" style={{ width: "96%" }} /><i className="fail" style={{ width: "4%" }} /></div></div>
+      </div>
+      <div className="audit-bars static">
+        {rows.map(([name, value]) => (
+          <div className={`audit-bar-row ${value >= 50 ? "strong" : "fair"}`} key={name}>
+            <span className="audit-bar-name">{name}</span>
+            <span className="audit-bar-track"><i style={{ width: `${value}%` }} /></span>
+            <span className="audit-bar-value">{name === "OpenPageRank" ? `${value / 10}` : value}</span>
+          </div>
+        ))}
+      </div>
+      <div className="audit-hero-visual-pdf"><ShieldCheck /> Tranco rank #48,210 · 9 years old <span>CSV</span></div>
+    </div>
+  );
+}
+
+// hero: inside the dashboard, the form sits in a purple banner like the Website audit's,
+// with a sample result card beside it.
+export default function AuthorityTool({ mode = "full", hero = false }: { mode?: "form" | "full"; hero?: boolean }) {
+  const router = useRouter();
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [data, setData] = useState<Checked | null>(null);
   const count = input.split(/[\n,]+/).filter(line => line.trim()).length;
 
+  const started = useRef(false);
+  // Dashboard: run what was entered on the public page (or a site's "Check authority" button).
+  useEffect(() => {
+    if (mode !== "full" || started.current) return;
+    started.current = true;
+    const intent = takeToolIntent<{ domains: string }>("authority");
+    if (intent?.domains) { setInput(intent.domains); run(intent.domains); }
+  }, [mode]);
+
   async function submit(event: FormEvent) {
     event.preventDefault();
+    if (mode === "form") {
+      saveToolIntent("authority", { domains: input });
+      setLoading(true);
+      router.push(TOOL_PATHS.authority);
+      return;
+    }
+    run(input);
+  }
+
+  async function run(domains: string) {
     setLoading(true);
     setError("");
     try {
-      const res = await fetch("/api/tools/authority", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ domains: input }) });
+      const res = await fetch("/api/tools/authority", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ domains }) });
       const body = await res.json().catch(() => ({ error: "The server sent an unexpected response." }));
       if (body.error && !body.results?.length) throw new Error(body.error);
       setData(body);
@@ -90,20 +145,20 @@ export default function AuthorityTool() {
 
   const estimated = data?.results.some(r => r.basis === "popularity");
 
-  return (
-    <div className="tool-app">
-      <form className="tool-form stacked" onSubmit={submit}>
+  const form = (
+      <form className={hero ? "audit-form tool-hero-form" : "tool-form stacked"} onSubmit={submit}>
         <label className="tool-textarea">
           <span>Enter Domain Names <small>(one per line, max {MAX_DOMAINS})</small></span>
-          <textarea value={input} onChange={e => setInput(e.target.value)} required rows={6} placeholder={"example.com\nyourdomain.com\nanotherwebsite.com"} />
+          <textarea value={input} onChange={e => setInput(e.target.value)} required rows={hero ? 3 : 6} placeholder={"example.com\nyourdomain.com\nanotherwebsite.com"} />
         </label>
         <div className="tool-form-foot">
           <small className={count > MAX_DOMAINS ? "over" : ""}>{count} / {MAX_DOMAINS} domains</small>
           <button className="button button-primary button-large" disabled={loading || count > MAX_DOMAINS || count === 0}>{loading ? <><LoaderCircle className="spin" /> Checking...</> : <><Gauge /> Check DA PA</>}</button>
         </div>
       </form>
-      {error && <div className="form-message">{error}</div>}
-
+  );
+  const results = (
+    <>
       {data && (
         <section className="tool-results da-pa-results">
           {data.invalid.length > 0 && <div className="tool-note warn"><Info /> Skipped invalid domain(s): {data.invalid.join(", ")}</div>}
@@ -169,6 +224,42 @@ export default function AuthorityTool() {
           </div>
         </section>
       )}
+    </>
+  );
+
+  if (hero) {
+    return (
+      <>
+        <section className="audit-hero tool-hero">
+          <div className="audit-hero-glow" />
+          <div className="container audit-hero-grid">
+            <div className="audit-hero-copy">
+              <span className="eyebrow"><Gauge /> FREE SEO TOOL</span>
+              <h1>DA PA Checker: <span>10 domains</span> at once.</h1>
+              <p>Check Moz Domain Authority, Page Authority and Spam Score, plus OpenPageRank, Tranco rank and domain age, side by side in one table.</p>
+              {form}
+              {error && <div className="form-message">{error}</div>}
+              <ul className="audit-hero-proof">
+                <li><CheckCircle2 /> Moz DA, PA and spam score</li>
+                <li><Gauge /> OpenPageRank and Tranco rank</li>
+                <li><Clock3 /> Domain age</li>
+                <li><Download /> CSV export</li>
+              </ul>
+            </div>
+            <AuthorityPreview />
+          </div>
+        </section>
+        {data && <div className="panel ws-tool-panel"><div className="tool-app">{results}</div></div>}
+      </>
+    );
+  }
+
+  return (
+    <div className="tool-app">
+      {form}
+      {error && <div className="form-message">{error}</div>}
+
+      {results}
     </div>
   );
 }

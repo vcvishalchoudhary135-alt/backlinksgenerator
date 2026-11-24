@@ -50,7 +50,7 @@ const tools = [
 ];
 
 const perks = [
-  { icon: UserX, title: "Checkers need no signup", copy: "The generator and full audit need only a free account, no card." },
+  { icon: UserX, title: "One free account", copy: "Every tool runs in your free dashboard. No card needed." },
   { icon: Download, title: "Export everything", copy: "Download results as CSV to keep or share." },
   { icon: ShieldCheck, title: "Honest numbers", copy: "We label estimates and never promise rankings." },
 ];

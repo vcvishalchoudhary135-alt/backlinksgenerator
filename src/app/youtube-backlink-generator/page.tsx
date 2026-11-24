@@ -91,6 +91,7 @@ const jsonLd = {
       publisher: { "@id": `${SITE_URL}/#organization` },
       offers: [
         ...TIERS.map(tier => ({ "@type": "Offer", name: `${PLANS[tier].name} (30 days)`, price: String(PLANS[tier].monthly), priceCurrency: "INR" })),
+            ...TIERS.map(tier => ({ "@type": "Offer", name: `${PLANS[tier].name} (1 year)`, price: String(PLANS[tier].yearly), priceCurrency: "INR" })),
       ],
     },
     {

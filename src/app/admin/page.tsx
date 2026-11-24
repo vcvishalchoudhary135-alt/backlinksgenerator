@@ -12,6 +12,7 @@ import {
   Download,
   FileText,
   LayoutDashboard,
+  LifeBuoy,
   LoaderCircle,
   LogOut,
   Menu,
@@ -63,13 +64,14 @@ type AdminUser = {
 
 type Template = { id: string; name: string; template: string; category: string; type: string; tier: string; active: boolean; domain_rank?: number | null };
 
-const TABS = ["Overview", "Onboarding", "Pending runs", "Tools", "Users", "Payments", "Templates"] as const;
+const TABS = ["Overview", "Onboarding", "Support", "Pending runs", "Tools", "Users", "Payments", "Templates"] as const;
 type Tab = (typeof TABS)[number];
 
-const TAB_ICONS: Record<Tab, LucideIcon> = { Overview: LayoutDashboard, Onboarding: MessageSquare, "Pending runs": Zap, Tools: Wrench, Users, Payments: CreditCard, Templates: FileText };
+const TAB_ICONS: Record<Tab, LucideIcon> = { Overview: LayoutDashboard, Onboarding: MessageSquare, Support: LifeBuoy, "Pending runs": Zap, Tools: Wrench, Users, Payments: CreditCard, Templates: FileText };
 const TAB_NOTES: Record<Tab, string> = {
   Overview: "Live platform metrics",
   Onboarding: "What users told us when they signed up",
+  Support: "Questions, bug reports and feature ideas",
   "Pending runs": "Weekly runs due for paid customers",
   Tools: "Who used which tool",
   Users: "Accounts, plans and usage",
@@ -86,6 +88,8 @@ export default function AdminDashboard() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [pendingCount, setPendingCount] = useState<number | null>(null);
+  // Tickets with a message the admin hasn't opened: shown as a badge on the Support tab.
+  const [supportUnread, setSupportUnread] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
   const [adminEmail, setAdminEmail] = useState("");
 
@@ -119,6 +123,7 @@ export default function AdminDashboard() {
       load();
       // Reminder of this week's pending runs, shown on sign-in.
       adminApi<{ pending: unknown[] }>("/admin/pending").then(result => setPendingCount(result.pending.length)).catch(() => undefined);
+      adminApi<{ counts: { unread: number } | null }>("/admin/support").then(result => setSupportUnread(result.counts?.unread ?? 0)).catch(() => undefined);
     });
   }, []);
 
@@ -133,7 +138,7 @@ export default function AdminDashboard() {
         <nav className="ad-tabs" role="tablist" aria-orientation="vertical">
           {TABS.map(name => {
             const Icon = TAB_ICONS[name];
-            return <button key={name} role="tab" aria-selected={tab === name} className={tab === name ? "active" : ""} onClick={() => { setTab(name); setMenuOpen(false); }}><Icon /> {name}{name === "Pending runs" && !!pendingCount && <span className="ad-count">{pendingCount}</span>}</button>;
+            return <button key={name} role="tab" aria-selected={tab === name} className={tab === name ? "active" : ""} onClick={() => { setTab(name); setMenuOpen(false); }}><Icon /> {name}{name === "Pending runs" && !!pendingCount && <span className="ad-count">{pendingCount}</span>}{name === "Support" && !!supportUnread && <span className="ad-count">{supportUnread}</span>}</button>;
           })}
         </nav>
         <div className="ad-sidebar-foot">
@@ -173,6 +178,7 @@ export default function AdminDashboard() {
         {tab === "Templates" && <TemplatesTab />}
         {tab === "Pending runs" && <PendingTab onCount={setPendingCount} />}
         {tab === "Tools" && <ToolsTab days={days} />}
+        {tab === "Support" && <SupportTab onUnread={setSupportUnread} />}
       </main>
       </div>
     </div>
@@ -835,5 +841,147 @@ function ToolsTab({ days }: { days: number }) {
         </div>
       </section>
     </>
+  );
+}
+
+type AdminTicket = { id: string; ref: string; user_id: string | null; guest_name: string | null; guest_email: string | null; email: string | null; guest: boolean; kind: "question" | "bug" | "idea"; subject: string; status: "open" | "answered" | "closed"; priority: "low" | "normal" | "high" | "urgent"; source: string; unread_admin: boolean; last_message_at: string; created_at: string };
+type AdminTicketMessage = { id: number; author: "user" | "guest" | "admin"; body: string; internal: boolean; created_at: string };
+type AdminTicketDetail = { ticket: AdminTicket & { page_url: string | null; user_agent: string | null }; messages: AdminTicketMessage[]; reward: { granted_at: string; pro_until: string } | null; user: { email: string; plan: string; pro_until: string | null; joined: string; runs: number; sites: number } | null };
+const KIND_LABEL = { question: "Question", bug: "Bug", idea: "Idea" } as const;
+const PRIORITY_LABEL = { low: "Low", normal: "Normal", high: "High", urgent: "Urgent" } as const;
+
+// Support inbox: every ticket (guests too). Replies, private notes, status, priority and the
+// one-time "we built it" reward. No emails are sent; guests are answered by hand from your inbox.
+function SupportTab({ onUnread }: { onUnread: (count: number) => void }) {
+  const [inbox, setInbox] = useState<{ ready: boolean; tickets: AdminTicket[]; counts: Record<string, number> | null } | null>(null);
+  const [error, setError] = useState("");
+  const [status, setStatus] = useState<"open" | "answered" | "closed" | "all">("open");
+  const [kind, setKind] = useState<"" | AdminTicket["kind"]>("");
+  const [selected, setSelected] = useState<string | null>(null);
+  const [detail, setDetail] = useState<AdminTicketDetail | null>(null);
+  const [reply, setReply] = useState("");
+  const [internal, setInternal] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
+
+  const loadInbox = () => adminApi<{ ready: boolean; tickets: AdminTicket[]; counts: Record<string, number> | null }>("/admin/support")
+    .then(result => { setInbox(result); onUnread(result.counts?.unread ?? 0); })
+    .catch(cause => setError(cause instanceof Error ? cause.message : "Could not load tickets."));
+  const loadTicket = (id: string) => adminApi<AdminTicketDetail>(`/admin/support/${id}`).then(setDetail).catch(cause => setNote(cause instanceof Error ? cause.message : "Could not load the ticket."));
+  useEffect(() => { loadInbox(); }, []);
+  // Every 15 seconds while the tab is open: new tickets and new messages on the open one.
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      if (document.visibilityState !== "visible") return;
+      loadInbox();
+      if (selected) adminApi<AdminTicketDetail>(`/admin/support/${selected}`).then(setDetail).catch(() => undefined);
+    }, 15_000);
+    return () => window.clearInterval(timer);
+  }, [selected]);
+  const open = (id: string) => { setSelected(id); setDetail(null); setNote(""); setReply(""); setInternal(false); loadTicket(id).then(loadInbox); };
+
+  const update = async (change: { status?: string; priority?: string }) => {
+    if (!selected) return;
+    try { await adminApi(`/admin/support/${selected}`, { method: "PATCH", body: JSON.stringify(change) }); await Promise.all([loadTicket(selected), loadInbox()]); }
+    catch (cause) { setNote(cause instanceof Error ? cause.message : "Could not update."); }
+  };
+  const send = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!selected || !reply.trim()) return;
+    setBusy(true); setNote("");
+    try {
+      await adminApi(`/admin/support/${selected}/messages`, { method: "POST", body: JSON.stringify({ body: reply, internal }) });
+      setReply("");
+      await Promise.all([loadTicket(selected), loadInbox()]);
+    } catch (cause) { setNote(cause instanceof Error ? cause.message : "Could not send."); }
+    setBusy(false);
+  };
+  const reward = async () => {
+    if (!selected || !detail) return;
+    if (!window.confirm(`Mark this idea as built and give ${detail.user?.email ?? "the user"} 1 month of Pro? This can only be done once.`)) return;
+    setBusy(true); setNote("");
+    try { await adminApi(`/admin/support/${selected}/reward`, { method: "POST" }); await Promise.all([loadTicket(selected), loadInbox()]); }
+    catch (cause) { setNote(cause instanceof Error ? cause.message : "Could not grant the reward."); }
+    setBusy(false);
+  };
+
+  if (error) return <div className="ad-card"><p>{error}</p></div>;
+  if (!inbox) return <div className="ad-card"><LoaderCircle className="spin" /> Loading support…</div>;
+  if (!inbox.ready) return <div className="ad-card"><div className="ad-card-head"><h2>Support</h2><p>Tickets need migration 20261125000000_linkpulse_support.sql. Until it runs, the support forms show a "not available yet" message.</p></div></div>;
+  const c = inbox.counts ?? {};
+  const shown = inbox.tickets.filter(t => (status === "all" || t.status === status) && (!kind || t.kind === kind));
+  const t = detail?.ticket;
+
+  return (
+    <div className="ad-support">
+      <div className="ad-sp-counts">
+        {[["Open", c.open], ["Unread", c.unread], ["Questions", c.question], ["Bugs", c.bug], ["Ideas", c.idea], ["Urgent + high", c.urgent]].map(([label, value]) => <div className="ad-card" key={label as string}><small>{label}</small><strong>{value ?? 0}</strong></div>)}
+      </div>
+      <div className="ad-sp-grid">
+        <section className="ad-card ad-sp-inbox">
+          <div className="ad-segmented" role="group" aria-label="Status">
+            {(["open", "answered", "closed", "all"] as const).map(s => <button key={s} className={status === s ? "active" : ""} onClick={() => setStatus(s)}>{s[0].toUpperCase() + s.slice(1)}</button>)}
+          </div>
+          <select className="ad-sp-kind" value={kind} onChange={event => setKind(event.target.value as typeof kind)} aria-label="Type"><option value="">All types</option><option value="question">Questions</option><option value="bug">Bugs</option><option value="idea">Ideas</option></select>
+          {!shown.length && <p className="ad-empty">No tickets here.</p>}
+          <ul>
+            {shown.map(ticket => (
+              <li key={ticket.id}>
+                <button className={`${selected === ticket.id ? "active" : ""} ${ticket.unread_admin ? "unread" : ""}`} onClick={() => open(ticket.id)}>
+                  <span className={`ad-sp-pri ${ticket.priority}`} title={PRIORITY_LABEL[ticket.priority]} />
+                  <div><strong>{ticket.subject}</strong><small>{ticket.ref} · {KIND_LABEL[ticket.kind]} · {ticket.guest ? `Guest: ${ticket.guest_name}` : ticket.email ?? "user"}</small></div>
+                  <em>{shortDate(ticket.last_message_at)}</em>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="ad-card ad-sp-view">
+          {!selected && <p className="ad-empty">Pick a ticket to read and reply.</p>}
+          {selected && !detail && <p><LoaderCircle className="spin" /> Loading…</p>}
+          {detail && t && (
+            <>
+              <div className="ad-sp-head">
+                <div><small>{t.ref} · {KIND_LABEL[t.kind]} · via {t.source} · {shortDate(t.created_at)}</small><h2>{t.subject}</h2></div>
+                <div className="ad-sp-controls">
+                  <label>Status<select value={t.status} onChange={event => update({ status: event.target.value })}><option value="open">Open</option><option value="answered">Answered</option><option value="closed">Closed</option></select></label>
+                  <label>Priority<select value={t.priority} onChange={event => update({ priority: event.target.value })}>{(Object.keys(PRIORITY_LABEL) as (keyof typeof PRIORITY_LABEL)[]).map(p => <option key={p} value={p}>{PRIORITY_LABEL[p]}</option>)}</select></label>
+                </div>
+              </div>
+              <div className="ad-sp-who">
+                {t.guest
+                  ? <span><strong>Guest:</strong> {t.guest_name} · <a href={`mailto:${t.guest_email}?subject=${encodeURIComponent(`Re: ${t.subject} [${t.ref}]`)}`}>{t.guest_email}</a> · Guests can't see replies here: answer by email.</span>
+                  : detail.user && <span><strong>{detail.user.email}</strong> · {detail.user.plan}{detail.user.pro_until ? ` until ${shortDate(detail.user.pro_until)}` : ""} · {detail.user.runs} runs · {detail.user.sites} websites · joined {shortDate(detail.user.joined)}</span>}
+                {t.page_url && <span>Sent from {t.page_url}</span>}
+              </div>
+              {t.kind === "idea" && !t.guest && (
+                <div className="ad-sp-reward">
+                  {detail.reward
+                    ? <span>Reward given {shortDate(detail.reward.granted_at)}: Pro until {shortDate(detail.reward.pro_until)}.</span>
+                    : <><span>If this idea is built, the user gets 1 month of Pro (once).</span><button className="button button-secondary" onClick={reward} disabled={busy}>Mark built + grant 1 month Pro</button></>}
+                </div>
+              )}
+              <div className="ad-sp-thread">
+                {detail.messages.map(m => (
+                  <div key={m.id} className={`ad-sp-msg ${m.author === "admin" ? "admin" : "user"} ${m.internal ? "note" : ""}`}>
+                    <small>{m.internal ? "Private note" : m.author === "admin" ? "You" : m.author === "guest" ? t.guest_name : "User"} · {new Date(m.created_at).toLocaleString()}</small>
+                    <p>{m.body}</p>
+                  </div>
+                ))}
+              </div>
+              {note && <p className="ad-sp-note-error">{note}</p>}
+              <form className="ad-sp-reply" onSubmit={send}>
+                <textarea value={reply} onChange={event => setReply(event.target.value)} rows={3} maxLength={5000} placeholder={internal ? "Private note (the user never sees it)…" : t.guest ? "Notes for this guest ticket (reply to them by email)…" : "Reply to the user…"} />
+                <div>
+                  <label className="ad-sp-internal"><input type="checkbox" checked={internal} onChange={event => setInternal(event.target.checked)} /> Private note</label>
+                  <button className="button button-primary" disabled={busy || !reply.trim()}>{busy ? <LoaderCircle className="spin" /> : null}{internal ? "Save note" : "Send reply"}</button>
+                </div>
+              </form>
+            </>
+          )}
+        </section>
+      </div>
+    </div>
   );
 }

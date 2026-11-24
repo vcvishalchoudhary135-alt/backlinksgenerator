@@ -46,13 +46,6 @@ export const QUESTIONS: Question[] = [
     options: [["new", "No, this is my first time"], ["free", "Yes, free tools"], ["paid", "Yes, I've paid for backlinks or SEO"]],
   },
   {
-    key: "trust",
-    title: "What would make you confident to pay for a plan?",
-    help: "Choose all that apply. Honest answers help us improve.",
-    multi: true,
-    options: [["proof", "Proof that my links are really live"], ["results", "Seeing my site get crawled or indexed first"], ["price", "A lower price"], ["person", "Talking to a real person first"], ["refund", "A clear refund guarantee"], ["more", "More links per run"], ["nothing", "I'm not planning to pay"]],
-  },
-  {
     key: "source",
     title: "How did you find us?",
     help: "Last one.",

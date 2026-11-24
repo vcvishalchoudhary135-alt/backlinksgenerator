@@ -13,6 +13,10 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronLeft,
+  ChevronRight,
+  Bug,
+  Gift,
+  LifeBuoy,
   CircleHelp,
   Clock3,
   Copy,
@@ -23,6 +27,7 @@ import {
   Globe2,
   History as HistoryIcon,
   LayoutDashboard,
+  Lightbulb,
   Link2,
   LoaderCircle,
   LockKeyhole,
@@ -33,7 +38,9 @@ import {
   Moon,
   Paperclip,
   Pause,
+  Pencil,
   Play,
+  Plus,
   RefreshCw,
   Search,
   Send,
@@ -58,6 +65,7 @@ import {
   createContext,
   FormEvent,
   ReactNode,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -67,10 +75,11 @@ import {
 import type { Session } from "@supabase/supabase-js";
 import { isDisposableEmail } from "../lib/disposable-emails";
 import { api, supabase } from "../lib/supabase";
-import { BILLING_EMAIL, FOUNDER, FREE_LINKS, LIBRARY_LABEL, PLAN_DAYS, PLANS, PRICE_MONTHLY, SITE_NAME, SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_PHONE_HREF, TIERS, toTier } from "../lib/site";
-import type { Tier } from "../lib/site";
+import { BILLING_EMAIL, DEFAULT_PERIOD, FOUNDER, FREE_LINKS, LIBRARY_LABEL, perMonth, periodLength, periodPrice, PLAN_DAYS, PLANS, PRICE_MONTHLY, SITE_NAME, SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_PHONE_HREF, TIERS, toTier, YEARLY_SAVING } from "../lib/site";
+import type { BillingPeriod, Tier } from "../lib/site";
 import { onboardingDone, QUESTIONS } from "../lib/onboarding";
-import type { OnboardingAnswers } from "../lib/onboarding";
+import { saveToolIntent } from "../lib/tool-intent";
+import type { OnboardingAnswers, Question } from "../lib/onboarding";
 import { AreaChart, BarList, ColumnChart } from "./admin/charts";
 
 type LinkProps = Omit<ComponentProps<typeof NextLink>, "href"> & { to: string };
@@ -204,7 +213,8 @@ export function useAuth() {
   return useContext(AuthContext);
 }
 
-// partner: a small "Google Partner" line under the name, as one block with the logo.
+// partner: the larger logo used in the dashboard sidebar and sign-in lockup. It carries no
+// "Google Partner" badge: show one only with verified Google Partners status and permission.
 function Logo({ partner = false }: { partner?: boolean }) {
   return (
     <Link className={partner ? "logo logo-partner" : "logo"} to="/" aria-label="Backlink Generator home">
@@ -212,7 +222,6 @@ function Logo({ partner = false }: { partner?: boolean }) {
       {partner ? (
         <span className="logo-text">
           <span className="logo-name">Backlink <span>Generator</span></span>
-          <small className="logo-badge"><GoogleLogo size={13} /> Google Partner</small>
         </span>
       ) : <span>Backlink <span>Generator</span></span>}
     </Link>
@@ -299,7 +308,7 @@ function PublicHeader() {
     setActiveMenu("");
   }, [location.pathname]);
   // Opened from the "Free SEO tools" button in the header actions, not from the nav row.
-  const toolsMenu = { name: "Free SEO tools", href: "/free-seo-tools", summary: "Free SEO checkers and generators. Checkers need no signup.", links: [["Backlink generator", "/generator", "100 free discovery backlinks per run"], ["Website audit", "/website-audit", "SEO score with 65+ checks and fixes"], ["DA PA checker", "/domain-authority-checker", "Moz DA, PA and Spam Score for 10 sites"], ["Backlink & link checker", "/link-checker", "Internal, external, nofollow and broken links"], ["YouTube backlink generator", "/youtube-backlink-generator", "Discovery links for your videos"], ["How to check domain authority", "/blog/check-domain-authority-free", "Free DA alternatives explained"], ["How to check page links", "/blog/check-internal-external-links", "Find broken and nofollow links"], ["How to check your backlinks", "/blog/how-to-check-backlinks-free", "Free backlink checkers, step by step"], ["All free SEO tools", "/free-seo-tools", "Every tool and guide in one place"]] };
+  const toolsMenu = { name: "Free SEO tools", href: "/free-seo-tools", summary: "Free SEO checkers and generators. Results open in your free dashboard.", links: [["Backlink generator", "/generator", "100 free discovery backlinks per run"], ["Website audit", "/website-audit", "SEO score with 65+ checks and fixes"], ["DA PA checker", "/domain-authority-checker", "Moz DA, PA and Spam Score for 10 sites"], ["Backlink & link checker", "/link-checker", "Internal, external, nofollow and broken links"], ["YouTube backlink generator", "/youtube-backlink-generator", "Discovery links for your videos"], ["How to check domain authority", "/blog/check-domain-authority-free", "Free DA alternatives explained"], ["How to check page links", "/blog/check-internal-external-links", "Find broken and nofollow links"], ["How to check your backlinks", "/blog/how-to-check-backlinks-free", "Free backlink checkers, step by step"], ["All free SEO tools", "/free-seo-tools", "Every tool and guide in one place"]] };
   const menus = [
     { name: "Platform", summary: "Explore the complete Backlink Generator workflow.", links: [["Platform overview", "/platform", "One workflow from URL to report"], ["URL intelligence", "/platform#capabilities", "Validate website and YouTube targets"], ["Live activity log", "/platform#workflow", "See each destination as it is sent"], ["Reports and exports", "/platform#reporting", "Search, copy, CSV, and TXT"], ["Run controls", "/platform#workflow", "Pause, resume, and stop instantly"], ["Speed and ordering", "/platform#capabilities", "Control pacing and shuffle links"], ["YouTube backlink generator", "/youtube-backlink-generator", "Pro video discovery workflows"], ["Template security", "/privacy", "Protected server-side delivery"]] },
     { name: "Solutions", summary: "Discovery patterns for different growth teams.", links: [["New website launches", "/solutions#launch", "Build initial public discovery paths"], ["Content refreshes", "/solutions#refresh", "Repeat discovery after major changes"], ["YouTube discovery", "/youtube-backlink-generator", "Validated Pro video workflows"], ["Agency reporting", "/solutions#agencies", "Clear client-ready run records"], ["SaaS teams", "/solutions#launch", "Support a new product launch"], ["E-commerce", "/solutions#refresh", "Refresh changing store pages"], ["Publishers", "/solutions#launch", "Support new editorial content"], ["Local business", "/solutions#refresh", "Refresh public business URLs"]] },
@@ -461,6 +470,44 @@ function MarketingLayout({ children }: { children: ReactNode }) {
 }
 
 // Header, footer, and auth context for server-rendered marketing pages outside the catch-all route.
+// An SEO tool inside the dashboard (src/app/tools/*): sidebar, header and sign-in required.
+const TOOL_ICONS = { audit: ShieldCheck, authority: Activity, links: Link2 } as const;
+const TOOL_VISUALS: Record<keyof typeof TOOL_ICONS, ReactNode> = {
+  audit: null,
+  authority: (
+    <BannerCard title="example.com" example>
+      <div className="bcard-meters">
+        {[["Domain Authority", 42], ["Page Authority", 38], ["OpenPageRank", 51]].map(([label, value]) => <div key={label}><span>{label}</span><i><b style={{ width: `${value}%` }} /></i><strong>{label === "OpenPageRank" ? `${Number(value) / 10}/10` : value}</strong></div>)}
+      </div>
+      <div className="bcard-foot"><span>Spam score 1%</span><span>Tranco #48,210</span></div>
+    </BannerCard>
+  ),
+  links: (
+    <BannerCard title="example.com/blog" example>
+      <div className="bcard-stats"><div><strong>124</strong><span>links</span></div><div className="bad"><strong>3</strong><span>broken</span></div><div><strong>18</strong><span>nofollow</span></div></div>
+      <ul className="bcard-links">
+        <li><span>/pricing</span><b className="live">200 OK</b></li>
+        <li><span>/old-guide</span><b className="bad">404</b></li>
+        <li><span>twitter.com/…</span><b className="sent">nofollow</b></li>
+      </ul>
+    </BannerCard>
+  ),
+};
+export function DashboardToolPage({ title, copy, tool, banner = true, children }: { title: string; copy: string; tool: keyof typeof TOOL_ICONS; banner?: boolean; children: ReactNode }) {
+  return (
+    <Root>
+      <AppShell>
+        <RequireAuth>
+          <div className="dashboard-stack ws-tool">
+            {banner && <PageHeader minimal icon={TOOL_ICONS[tool]} eyebrow="SEO tool" title={title} copy={copy} visual={TOOL_VISUALS[tool]} />}
+            {children}
+          </div>
+        </RequireAuth>
+      </AppShell>
+    </Root>
+  );
+}
+
 export function MarketingShell({ children }: { children: ReactNode }) {
   return (
     <Root>
@@ -528,7 +575,6 @@ function Landing() {
   const [category, setCategory] = useState("SaaS");
   const [formError, setFormError] = useState("");
   const [explorerTab, setExplorerTab] = useState(0);
-  const [chatOpen, setChatOpen] = useState(false);
 
   const startFromHero = (event: FormEvent) => {
     event.preventDefault();
@@ -793,7 +839,7 @@ function Landing() {
           </article>
           {TIERS.map(t => (
             <article className={`price-card${t === POPULAR_TIER ? " featured" : ""}`} key={t}>
-              {t === POPULAR_TIER && <span className="popular">MOST POPULAR</span>}<Badge plan={t} /><h3>{PLANS[t].name}</h3><div className="price">₹{PLANS[t].monthly.toLocaleString("en-IN")} <small>/ {PLAN_DAYS} days</small></div>
+              {t === POPULAR_TIER && <span className="popular">MOST POPULAR</span>}<Badge plan={t} /><h3>{PLANS[t].name}</h3><div className="price">₹{PLANS[t].monthly.toLocaleString("en-IN")} <small>/ {PLAN_DAYS} days</small><span className="price-sub">or ₹{PLANS[t].yearly.toLocaleString("en-IN")} / year ({YEARLY_SAVING})</span></div>
               <ul><li><Check /> {tierLinks(t)}</li><li><Check /> Unlimited runs</li><li><Check /> YouTube mode</li><li><Check /> Saved sites + weekly runs</li></ul>
               <Link className={`button ${t === POPULAR_TIER ? "button-gold" : "button-secondary"} full`} to="/pricing">Choose {PLANS[t].name}</Link>
             </article>
@@ -828,8 +874,6 @@ function Landing() {
         </div>
       </section>
 
-      <button className="chat-widget" onClick={() => setChatOpen(!chatOpen)} aria-label="Open Backlink Generator help">{chatOpen ? <X /> : <MessageCircle />}</button>
-      {chatOpen && <aside className="chat-popover"><div><span><Activity /></span><div><strong>Backlink Generator help</strong><small>Quick answers and next steps</small></div></div><p>Ready to create your first 100 discovery links?</p><Link className="button button-primary full" to="/generator">Open generator <ArrowRight /></Link><Link to="/faq" onClick={() => setChatOpen(false)}>Browse common questions</Link></aside>}
     </>
   );
 }
@@ -1352,7 +1396,7 @@ function Login() {
 function RequireAuth({ children, pro = false }: { children: ReactNode; pro?: boolean }) {
   const { session, profile, loading } = useAuth();
   if (loading) return <div className="page-loader"><LoaderCircle className="spin" /> Loading Backlink Generator…</div>;
-  if (!session) return <Navigate to="/login" replace />;
+  if (!session) return <Navigate to={`/login?next=${encodeURIComponent(typeof window === "undefined" ? "/dashboard" : window.location.pathname)}`} replace />;
   if (pro && profile?.plan !== "pro") return <Navigate to="/pricing" replace />;
   return children;
 }
@@ -1374,9 +1418,9 @@ function loadRazorpayScript() {
 
 // Opens Razorpay checkout as a popup on this page. Resolves "paid" after the server
 // has verified the payment, or "dismissed" if the buyer closed the popup.
-async function payWithRazorpay(tier: Tier): Promise<"paid" | "dismissed"> {
+async function payWithRazorpay(tier: Tier, period: BillingPeriod): Promise<"paid" | "dismissed"> {
   const [order] = await Promise.all([
-    api<{ orderId: string; keyId: string; amount: number; currency: string; description: string; email: string }>("/create-checkout", { method: "POST", body: JSON.stringify({ tier, period: "monthly" }) }),
+    api<{ orderId: string; keyId: string; amount: number; currency: string; description: string; email: string }>("/create-checkout", { method: "POST", body: JSON.stringify({ tier, period }) }),
     loadRazorpayScript(),
   ]);
   return new Promise((resolve, reject) => {
@@ -1401,6 +1445,31 @@ async function payWithRazorpay(tier: Tier): Promise<"paid" | "dismissed"> {
     checkout.open();
   });
 }
+
+// 30-day or 1-year pass, shown wherever a plan is chosen. Yearly is the default.
+function PeriodToggle({ period, onChange }: { period: BillingPeriod; onChange: (period: BillingPeriod) => void }) {
+  return (
+    <div className="period-toggle" role="radiogroup" aria-label="Plan length">
+      <button type="button" role="radio" aria-checked={period === "yearly"} className={period === "yearly" ? "active" : ""} onClick={() => onChange("yearly")}>Yearly <em>{YEARLY_SAVING}</em></button>
+      <button type="button" role="radio" aria-checked={period === "monthly"} className={period === "monthly" ? "active" : ""} onClick={() => onChange("monthly")}>Monthly</button>
+    </div>
+  );
+}
+
+// Price line for a plan card: the price for the chosen length, and for yearly the per-month cost.
+function PlanPrice({ tier, period }: { tier: Tier; period: BillingPeriod }) {
+  return (
+    <>
+      ₹{periodPrice(tier, period).toLocaleString("en-IN")} <small>/ {periodLength(period)}</small>
+      {period === "yearly" && <span className="price-sub">₹{perMonth(tier).toLocaleString("en-IN")}/month · <s>₹{(PLANS[tier].monthly * 12).toLocaleString("en-IN")}</s></span>}
+    </>
+  );
+}
+
+// Small confirmations ("CSV downloaded", "Website added") at the bottom of the dashboard.
+type ToastTone = "ok" | "error";
+const ToastContext = createContext<(text: string, tone?: ToastTone) => void>(() => undefined);
+const useToast = () => useContext(ToastContext);
 
 // Lets any button inside the dashboard open the upgrade popup.
 const UpgradeContext = createContext<() => void>(() => undefined);
@@ -1431,6 +1500,7 @@ export function UpgradeModal({ onClose, title, copy }: { onClose: () => void; ti
   const current = planKey(profile);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
+  const [period, setPeriod] = useState<BillingPeriod>(DEFAULT_PERIOD);
   const isPaid = current !== "free";
 
   const checkout = async (tier: Tier) => {
@@ -1441,7 +1511,7 @@ export function UpgradeModal({ onClose, title, copy }: { onClose: () => void; ti
     }
     setBusy(tier); setError("");
     try {
-      if ((await payWithRazorpay(tier)) === "paid") {
+      if ((await payWithRazorpay(tier, period)) === "paid") {
         window.location.assign("/account?payment=success");
         return;
       }
@@ -1470,14 +1540,15 @@ export function UpgradeModal({ onClose, title, copy }: { onClose: () => void; ti
           <p>{copy ?? "More links per run, YouTube mode, unlimited runs, saved sites with weekly runs, and unlimited website audits with PDF reports."}{isPaid && profile?.pro_until ? ` Your plan runs until ${new Date(profile.pro_until).toLocaleDateString()}; new time is added on top.` : ""}</p>
         </div>
         <ul className="upgrade-perks">{PAID_PERKS.map(perk => <li key={perk}><Check /> {perk}</li>)}</ul>
+        <PeriodToggle period={period} onChange={setPeriod} />
         <div className={`upgrade-options count-${tiers.length}`}>
           {tiers.map(key => (
             <button key={key} type="button" className={key === POPULAR_TIER && tiers.length > 1 ? "upgrade-option best" : "upgrade-option"} onClick={() => checkout(key)} disabled={!!busy}>
               {key === POPULAR_TIER && tiers.length > 1 && <em>MOST POPULAR</em>}
               <strong>{PLANS[key].name}</strong>
-              <span className="upgrade-price">₹{PLANS[key].monthly.toLocaleString("en-IN")} <small>/ {PLAN_DAYS} days</small></span>
+              <span className="upgrade-price"><PlanPrice tier={key} period={period} /></span>
               <small>{PLANS[key].links ? `${PLANS[key].linksLabel} links per run` : `All ${LIBRARY_LABEL} links`}</small>
-              <span className="upgrade-cta">{busy === key ? <><LoaderCircle className="spin" /> Opening…</> : <>{key === current ? "Extend" : "Get"} {PLAN_DAYS} days <ArrowRight /></>}</span>
+              <span className="upgrade-cta">{busy === key ? <><LoaderCircle className="spin" /> Opening…</> : <>{key === current ? "Extend" : "Get"} {periodLength(period)} <ArrowRight /></>}</span>
             </button>
           ))}
         </div>
@@ -1491,7 +1562,7 @@ export function UpgradeModal({ onClose, title, copy }: { onClose: () => void; ti
           <ol>
             <li>Pay with UPI, card or net banking on Razorpay. Your plan turns on instantly.</li>
             <li>Run as many times as you like. Every site is saved with its links and SEO score.</li>
-            <li>No auto-renewal. Not happy? Email us within 7 days of your first payment for a refund.</li>
+            <li>A 30-day or 1-year pass with no auto-renewal. Not happy? Email us within 7 days of your first payment for a refund.</li>
           </ol>
           <small>Questions before you buy? <a href={`mailto:${BILLING_EMAIL}`}>{BILLING_EMAIL}</a> · <a href={SUPPORT_PHONE_HREF}>{SUPPORT_PHONE}</a> · <Link to="/refund-policy" onClick={onClose}>Refund policy</Link></small>
         </div>
@@ -1522,11 +1593,29 @@ function AppShell({ children }: { children: ReactNode }) {
   const onboardingLoading = mayNeedOnboarding && (!profile || !minWaitDone);
   const [open, setOpen] = useState(false);
   const [upgradeOpen, setUpgradeOpen] = useState(false);
+  // Unread support replies, for the red dot next to "Support" in the sidebar.
+  const [supportUnread, setSupportUnread] = useState(0);
+  // The sidebar shows Support only once the user has a ticket (or is on a Support page).
+  const [supportTickets, setSupportTickets] = useState(0);
+  // Sidebar shrunk to icons (laptops); remembered in this browser.
+  const [collapsed, setCollapsed] = useState(false);
+  useEffect(() => { try { setCollapsed(localStorage.getItem("lp-sidebar-collapsed") === "1"); } catch { /* Storage can be blocked. */ } }, []);
+  const toggleCollapsed = () => setCollapsed(value => { try { localStorage.setItem("lp-sidebar-collapsed", value ? "0" : "1"); } catch { /* Storage can be blocked. */ } return !value; });
+  const [toasts, setToasts] = useState<{ id: number; text: string; tone: ToastTone }[]>([]);
+  const notify = useCallback((text: string, tone: ToastTone = "ok") => {
+    const id = Date.now() + Math.random();
+    setToasts(list => [...list.slice(-2), { id, text, tone }]);
+    window.setTimeout(() => setToasts(list => list.filter(t => t.id !== id)), 3200);
+  }, []);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
   const navigate = useNavigate();
   useEffect(() => { setOpen(false); setMenuOpen(false); }, [location.pathname]);
+  useEffect(() => {
+    if (!session) return;
+    api<{ unread: number; tickets: unknown[] }>("/support/tickets").then(result => { setSupportUnread(result.unread); setSupportTickets(result.tickets?.length ?? 0); }).catch(() => undefined);
+  }, [session?.user.id, location.pathname]);
   // Close the account menu on an outside click.
   useEffect(() => {
     if (!menuOpen) return;
@@ -1547,7 +1636,6 @@ function AppShell({ children }: { children: ReactNode }) {
     } catch { /* Storage can be blocked. */ }
   }, [profile]);
   const paid = profile?.plan === "pro";
-  const runsToday = profile?.runs_today ?? 0;
   // Free accounts get one run ever (src/lib/server/tool-quota.ts); the server says if it's used.
   const [freeRunUsed, setFreeRunUsed] = useState(false);
   useEffect(() => {
@@ -1557,26 +1645,29 @@ function AppShell({ children }: { children: ReactNode }) {
   const signOut = async () => { setMenuOpen(false); await supabase.auth.signOut(); navigate("/"); };
   return (
     <UpgradeContext.Provider value={openUpgrade}>
-    <div className="app-shell dash-shell">
+    <ToastContext.Provider value={notify}>
+    <div className={collapsed ? "app-shell dash-shell dash-collapsed" : "app-shell dash-shell"}>
       <div className="dash-ambient" aria-hidden="true" />
       <aside className={open ? "sidebar dash-sidebar open" : "sidebar dash-sidebar"}>
-        <div className="sidebar-head"><div className="dash-brand"><Logo partner /></div><Button variant="ghost" className="sidebar-close" onClick={() => setOpen(false)}><X /></Button></div>
-        <nav className="dash-nav">
-          <NavLink to="/dashboard"><LayoutDashboard /> Overview</NavLink>
-          <NavLink to="/generator"><Zap /> Generator</NavLink>
-          <NavLink to="/sites"><Globe /> My sites</NavLink>
-          <NavLink to="/analytics"><BarChart3 /> Analytics</NavLink>
-          <NavLink to="/history"><HistoryIcon /> History</NavLink>
-          <a href="#upgrade" onClick={event => { event.preventDefault(); openUpgrade(); }}><Crown /> {upgradeLabel}</a>
-          <NavLink to="/account"><UserRound /> Account</NavLink>
+        <div className="sidebar-head"><div className="dash-brand"><Logo partner /></div><Button variant="ghost" className="sidebar-close" onClick={() => setOpen(false)}><X /></Button><button type="button" className="sidebar-collapse" onClick={toggleCollapsed} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} title={collapsed ? "Expand sidebar" : "Collapse sidebar"}>{collapsed ? <ChevronRight /> : <ChevronLeft />}</button></div>
+        <nav className="dash-nav" aria-label="Dashboard">
+          <span className="dash-nav-label">Workspace</span>
+          <NavLink title="Overview" data-tone="blue" to="/dashboard"><LayoutDashboard /> Overview</NavLink>
+          <NavLink title="Websites" data-tone="green" to="/sites"><Globe /> Websites</NavLink>
+          <NavLink title="SEO analytics" data-tone="violet" to="/analytics"><BarChart3 /> SEO analytics</NavLink>
+          <span className="dash-nav-label">Backlinks</span>
+          <NavLink title="Generator" data-tone="orange" to="/generator"><Zap /> Generator</NavLink>
+          <NavLink title="Backlink history" data-tone="teal" to="/history"><HistoryIcon /> Backlink history</NavLink>
+          <span className="dash-nav-label">SEO tools</span>
+          <NavLink title="Website audit" data-tone="green" to="/tools/audit"><ShieldCheck /> Website audit</NavLink>
+          <NavLink title="DA/PA checker" data-tone="orange" to="/tools/authority"><Activity /> DA/PA checker</NavLink>
+          <NavLink title="Broken links" data-tone="red" to="/tools/links"><Link2 /> Broken links</NavLink>
+          <span className="dash-nav-label">Account</span>
+          <a href="#upgrade" data-tone="gold" onClick={event => { event.preventDefault(); openUpgrade(); }}><Crown /> {upgradeLabel}</a>
+          {(supportTickets > 0 || location.pathname.startsWith("/support")) && <NavLink title="Support" data-tone="teal" to="/support"><LifeBuoy /> Support{supportUnread > 0 && <span className="nav-badge" aria-label={`${supportUnread} unread`}>{supportUnread}</span>}</NavLink>}
+          <NavLink title="Account" data-tone="slate" to="/account"><UserRound /> Account</NavLink>
         </nav>
-        <div className="dash-plan-card">
-          <div className="dash-plan-row"><span>Plan</span><Badge plan={planKey(profile)} /></div>
-          <div className="dash-plan-usage"><span>{paid ? "Today" : "Free run"}</span><strong>{paid ? `${runsToday} runs · unlimited` : freeRunUsed ? "Used" : "1 ready to use"}</strong></div>
-          {paid && profile?.pro_until && <small>Active until {new Date(profile.pro_until).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}</small>}
-          {planKey(profile) !== "pro" && <Button type="button" variant="gold" className="full" onClick={openUpgrade}><Sparkles size={15} /> {planKey(profile) === "free" ? `Get up to ${LIBRARY_LABEL} links` : "Unlock every link"}</Button>}
-          {planKey(profile) === "pro" && <Button type="button" variant="secondary" className="full" onClick={openUpgrade}><Crown size={15} /> Extend plan</Button>}
-        </div>
+        {/* Plan and limits live in the header pill ("Free plan · 1 free run left · Become Pro"). */}
       </aside>
       <div className="app-main">
         <header className="app-header">
@@ -1584,7 +1675,19 @@ function AppShell({ children }: { children: ReactNode }) {
           <div><strong>{pageTitle(location.pathname)}</strong><span>Turn public lookup pages into discovery signals</span></div>
           <div>
             <ThemeButton />
-            {!paid && <Button type="button" variant="gold" className="header-upgrade" onClick={openUpgrade}><Crown size={15} /> Upgrade</Button>}
+            <Link className="button button-secondary header-suggest" to="/support?new=1" title="Ask a question, report a bug or suggest a feature"><LifeBuoy size={15} /> <span>Help & feedback</span></Link>
+            {/* Plan, then its limit, then the way up: "Free plan · 1 free run left · Become Pro". */}
+            {(() => {
+              const daysLeft = paid && profile?.pro_until ? Math.max(0, Math.ceil((new Date(profile.pro_until).getTime() - Date.now()) / 86_400_000)) : null;
+              return (
+                <button type="button" className={paid ? "header-plan paid" : "header-plan"} onClick={openUpgrade} title={paid ? "Extend or upgrade your plan" : "See plans"}>
+                  <span className="header-plan-icon">{paid ? <Crown /> : <Zap />}</span>
+                  <b>{planName(profile)}{paid ? "" : " plan"}</b>
+                  <em>{paid ? `${daysLeft ?? 0} ${daysLeft === 1 ? "day" : "days"} left` : freeRunUsed ? "run used" : "1 free run left"}</em>
+                  <strong className={paid ? "header-plan-go" : "header-plan-go gold"}>{paid ? "Extend" : <><Crown /> Become Pro</>}</strong>
+                </button>
+              );
+            })()}
             <div className="dash-profile" ref={menuRef}>
               <button type="button" className="dash-profile-button" onClick={() => setMenuOpen(!menuOpen)} aria-expanded={menuOpen} aria-label="Account menu">
                 <span className="dash-avatar">{profile?.email?.[0]?.toUpperCase()}</span>
@@ -1605,24 +1708,70 @@ function AppShell({ children }: { children: ReactNode }) {
           </div>
         </header>
         <main className="app-content">{children}</main>
+        {/* Phones: the main pages as a bottom tab bar. */}
+        <nav className="dash-tabbar" aria-label="Main">
+          <NavLink to="/dashboard"><LayoutDashboard /><span>Overview</span></NavLink>
+          <NavLink to="/sites"><Globe /><span>Websites</span></NavLink>
+          <NavLink to="/generator" className="dash-tabbar-run"><Play /><span>Run</span></NavLink>
+          <NavLink to="/history"><HistoryIcon /><span>History</span></NavLink>
+          <NavLink to="/account"><UserRound /><span>Account</span></NavLink>
+        </nav>
       </div>
       {open && <button className="sidebar-scrim" onClick={() => setOpen(false)} aria-label="Close sidebar" />}
       {upgradeOpen && <UpgradeModal onClose={() => setUpgradeOpen(false)} />}
+      <div className="toast-stack" aria-live="polite">{toasts.map(t => <div key={t.id} className={`toast ${t.tone}`}>{t.tone === "ok" ? <CheckCircle2 /> : <CircleHelp />} {t.text}</div>)}</div>
       {onboardingLoading ? <OnboardingLoader /> : needsOnboarding && !upgradeOpen && <Onboarding onDone={() => setOnboardingClosed(true)} />}
     </div>
+    </ToastContext.Provider>
     </UpgradeContext.Provider>
   );
 }
 
 function pageTitle(path: string) {
-  if (path.includes("history")) return "Run history";
-  if (path.includes("sites")) return "My sites";
-  if (path.includes("analytics")) return "Analytics";
+  if (path.startsWith("/support")) return "Support";
+  if (path === "/tools/audit") return "Website audit";
+  if (path === "/tools/authority") return "DA/PA checker";
+  if (path === "/tools/links") return "Broken link checker";
+  if (path.startsWith("/history/")) return "Backlink run";
+  if (path.includes("history")) return "Backlink history";
+  if (path.startsWith("/sites/")) return "Website";
+  if (path.includes("sites")) return "Websites";
+  if (path.includes("analytics")) return "SEO analytics";
   if (path.includes("pricing")) return "Plans & pricing";
   if (path.includes("account")) return "Account";
   if (path.includes("admin")) return "Admin";
   if (path === "/dashboard") return "Overview";
   return "Backlink generator";
+}
+
+// Sample run for the Generator banner (clearly labelled), in the Website audit's card style.
+function GeneratorPreview() {
+  const rows = [["WHOIS pages", 60, "strong"], ["SEO checkers", 17, "strong"], ["Site stats", 16, "fair"], ["Archives", 7, "fair"]] as const;
+  const r = 52, c = 2 * Math.PI * r;
+  return (
+    <div className="audit-hero-visual" aria-hidden="true">
+      <div className="audit-hero-visual-top"><span><Globe2 /> yourwebsite.com</span><em>Sample run</em></div>
+      <div className="audit-hero-visual-score">
+        <svg className="audit-ring strong" width={116} height={116} viewBox="0 0 120 120">
+          <circle cx="60" cy="60" r={r} className="track" />
+          <circle cx="60" cy="60" r={r} className="fill" strokeDasharray={c} strokeDashoffset={0} />
+          <text x="60" y="62" textAnchor="middle" className="num">100</text>
+          <text x="60" y="80" textAnchor="middle" className="of">links</text>
+        </svg>
+        <div><strong>Run complete</strong><small>100 sent · 62 confirmed live</small><div className="audit-stack"><i className="pass" style={{ width: "62%" }} /><i className="warn" style={{ width: "38%" }} /></div></div>
+      </div>
+      <div className="audit-bars static">
+        {rows.map(([name, value, tone]) => (
+          <div className={`audit-bar-row ${tone}`} key={name}>
+            <span className="audit-bar-name">{name}</span>
+            <span className="audit-bar-track"><i style={{ width: `${value}%` }} /></span>
+            <span className="audit-bar-value">{value}</span>
+          </div>
+        ))}
+      </div>
+      <div className="audit-hero-visual-pdf"><FileDown /> Every link exported to CSV <span>CSV</span></div>
+    </div>
+  );
 }
 
 function Generator() {
@@ -1857,10 +2006,36 @@ function Generator() {
 
   return (
     <div className="dashboard-stack">
-      <div className="dashboard-intro">
-        <div><h1>Generate discovery backlinks</h1><p>{pro ? (maxRun ? `Unlimited runs with up to ${maxRun.toLocaleString("en-IN")} links each. Every site you run is saved under My sites.` : `Unlimited runs across the full ${LIBRARY_LABEL} link library. Every site you run is saved under My sites.`) : session ? `Your first run of ${FREE_LINKS} links is free. After that, paid plans from ₹${PRICE_MONTHLY} give unlimited runs with far more links.` : `Sign in free to get your first ${FREE_LINKS} backlinks. After that, paid plans from ₹${PRICE_MONTHLY} give unlimited runs with far more links.`}</p></div>
-        {!pro && <div className="runs-left"><span><Zap size={17} /></span><div><strong>{runsLeft ? "1 free run" : "Free run used"}</strong><small>{!runsLeft ? <button type="button" className="link-button" onClick={() => setGate(true)}>See Pro plans</button> : session ? "Ready to use" : <button type="button" className="link-button" onClick={askToSignIn}>Sign in to start</button>}</small></div></div>}
-      </div>
+      {/* Banner in the Website audit's style: the run form in a white card, a sample run beside it. */}
+      <section className="audit-hero tool-hero gen-hero">
+        <div className="audit-hero-glow" />
+        <div className="container audit-hero-grid">
+          <div className="audit-hero-copy">
+            <span className="eyebrow"><Zap /> BACKLINK GENERATOR</span>
+            <h1>Backlink Generator: <span>{pro ? (maxRun ? `${maxRun.toLocaleString("en-IN")} links` : `${LIBRARY_LABEL} links`) : `${FREE_LINKS} free links`}</span> in one click.</h1>
+            <p>{pro ? (maxRun ? `Unlimited runs with up to ${maxRun.toLocaleString("en-IN")} links each. Every site you run is saved under My sites.` : `Unlimited runs across the full ${LIBRARY_LABEL} link library. Every site you run is saved under My sites.`) : session ? `Your first run of ${FREE_LINKS} links is free. After that, paid plans from ₹${PRICE_MONTHLY} give unlimited runs with far more links.` : `Sign in free to get your first ${FREE_LINKS} backlinks. After that, paid plans from ₹${PRICE_MONTHLY} give unlimited runs with far more links.`}</p>
+            <div className="audit-form gen-hero-form">
+              <div className="tabs">
+                <button className={type === "website" ? "active" : ""} onClick={() => setType("website")}><Globe2 /> Website</button>
+                <button className={type === "youtube" ? "active" : ""} onClick={() => pro ? setType("youtube") : setError(`Upgrade to any paid plan (from ₹${PRICE_MONTHLY}) to unlock YouTube mode.`)}><Youtube /> YouTube video {!pro && <span><LockKeyhole size={12} /> PRO</span>}</button>
+              </div>
+              <div className="url-row">
+                <div className="url-field"><Globe2 /><input value={url} onChange={e => setUrl(e.target.value)} placeholder={type === "youtube" ? "https://youtube.com/watch?v=..." : "https://yourwebsite.com"} aria-label="Target URL" /></div>
+                <Button className="generate-button" onClick={generate} disabled={status === "running" || status === "paused"}><Sparkles /> Generate backlinks</Button>
+              </div>
+              {error && <div className="inline-error"><CircleHelp /> {error}</div>}
+              <div className="gen-hero-meta">{!pro && <div className="runs-left"><span><Zap size={17} /></span><div><strong>{runsLeft ? "1 free run" : "Free run used"}</strong><small>{!runsLeft ? <button type="button" className="link-button" onClick={() => setGate(true)}>See Pro plans</button> : session ? "Ready to use" : <button type="button" className="link-button" onClick={askToSignIn}>Sign in to start</button>}</small></div></div>}</div>
+            </div>
+            <ul className="audit-hero-proof">
+              <li><CheckCircle2 /> Every link in a live log</li>
+              <li><Pause /> Pause and resume</li>
+              <li><ShieldCheck /> Live check of the pages</li>
+              <li><FileDown /> CSV export</li>
+            </ul>
+          </div>
+          <GeneratorPreview />
+        </div>
+      </section>
 
       {status !== "running" && status !== "paused" && unfinished.length > 0 && (
         <section className="panel resume-panel">
@@ -1875,15 +2050,7 @@ function Generator() {
       )}
 
       <section className="panel generator-panel">
-        <div className="tabs">
-          <button className={type === "website" ? "active" : ""} onClick={() => setType("website")}><Globe2 /> Website</button>
-          <button className={type === "youtube" ? "active" : ""} onClick={() => pro ? setType("youtube") : setError(`Upgrade to any paid plan (from ₹${PRICE_MONTHLY}) to unlock YouTube mode.`)}><Youtube /> YouTube video {!pro && <span><LockKeyhole size={12} /> PRO</span>}</button>
-        </div>
-        <div className="url-row">
-          <div className="url-field"><Globe2 /><input value={url} onChange={e => setUrl(e.target.value)} placeholder={type === "youtube" ? "https://youtube.com/watch?v=..." : "https://yourwebsite.com"} aria-label="Target URL" /></div>
-          <Button className="generate-button" onClick={generate} disabled={status === "running" || status === "paused"}><Sparkles /> Generate backlinks</Button>
-        </div>
-        {error && <div className="inline-error"><CircleHelp /> {error}</div>}
+        <div className="ws-card-head gen-settings-head"><div><h2>Run settings</h2><p>How links load, how fast, and in what order.</p></div></div>
         <div className="options-grid">
           <fieldset><legend>Loading mode</legend><label className={mode === "iframe" ? "option active" : "option"}><input type="radio" checked={mode === "iframe"} onChange={() => setMode("iframe")} /><span><LayoutDashboard /></span><div><strong>In this page</strong><small>Loads in the background</small></div></label><label className={mode === "tab" ? "option active" : "option"}><input type="radio" checked={mode === "tab"} onChange={() => setMode("tab")} /><span><ExternalLink /></span><div><strong>Reusable tab</strong><small>One named browser tab</small></div></label></fieldset>
           <fieldset><legend>Speed</legend><div className="segmented">{[["slow", "Slow", "3s"], ["normal", "Normal", "1.5s"], ["fast", "Fast", "0.8s"]].map(([value, label, sub]) => <button key={value} className={speed === value ? "active" : ""} onClick={() => value === "fast" && !pro ? setError("Fast speed comes with every paid plan.") : setSpeed(value)}>{label}<small>{sub} {value === "fast" && !pro && <LockKeyhole size={10} />}</small></button>)}</div></fieldset>
@@ -1954,7 +2121,7 @@ function CompletionModal({ results, url, available }: { results: Result[]; url: 
     // The audit page runs this URL on its own for signed-in users (src/app/website-audit/audit-tool.tsx).
     try { localStorage.setItem("linkpulse-audit-intent", url); } catch { /* Storage can be blocked. */ }
     setOpen(false);
-    navigate("/website-audit");
+    navigate("/tools/audit");
   };
   return (
     <div className="modal-backdrop" role="presentation">
@@ -2008,6 +2175,7 @@ function Results({ results, target, autoVerify = false }: { results: Result[]; t
   const [checks, setChecks] = useState<Record<string, LiveCheck>>({});
   const [verifying, setVerifying] = useState(false);
   const [verifyError, setVerifyError] = useState("");
+  const notify = useToast();
   const started = useRef(false);
   const filtered = results.filter(r => r.domain.includes(query.toLowerCase()));
   const download = (kind: "csv" | "txt") => {
@@ -2039,7 +2207,7 @@ function Results({ results, target, autoVerify = false }: { results: Result[]; t
   const count = (status: LiveCheck) => checked.filter(s => s === status).length;
   return (
     <section className="panel results-panel">
-      <div className="results-head"><div><h2>Results</h2><p>{results.length} processed links ready to export.</p></div><div><Button variant="secondary" onClick={() => navigator.clipboard.writeText(results.map(r => r.url).join("\n"))}><Copy /> Copy all</Button><Button variant="secondary" onClick={() => download("csv")}><Download /> CSV</Button><Button variant="secondary" onClick={() => download("txt")}><FileDown /> TXT</Button></div></div>
+      <div className="results-head"><div><h2>Results</h2><p>{results.length} processed links ready to export.</p></div><div><Button variant="secondary" onClick={() => navigator.clipboard.writeText(results.map(r => r.url).join("\n")).then(() => notify(`${results.length} links copied`))}><Copy /> Copy all</Button><Button variant="secondary" onClick={() => download("csv")}><Download /> CSV</Button><Button variant="secondary" onClick={() => download("txt")}><FileDown /> TXT</Button></div></div>
       <div className="verify-bar">
         <span className="verify-icon"><ShieldCheck /></span>
         <div>
@@ -2076,38 +2244,39 @@ function Pricing() {
   const navigate = useNavigate();
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
+  const [period, setPeriod] = useState<BillingPeriod>(DEFAULT_PERIOD);
   const checkout = async (key: "free" | Tier) => {
     if (key === "free") return navigate("/generator");
     if (!session) return navigate("/login");
     setBusy(key); setError("");
     try {
-      if ((await payWithRazorpay(key)) === "paid") { window.location.assign("/account?payment=success"); return; }
+      if ((await payWithRazorpay(key, period)) === "paid") { window.location.assign("/account?payment=success"); return; }
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Checkout unavailable."); }
     setBusy("");
   };
   const yes = "Yes";
   return (
     <div className="pricing-page">
-      <section className="pricing-hero"><span className="eyebrow"><Crown /> PRICING</span><h1>A simple plan for every stage.</h1><p>Start free, then pick a {PLAN_DAYS}-day pass from ₹{PRICE_MONTHLY} for more links, YouTube mode, unlimited runs and weekly runs for your sites.</p>
+      <section className="pricing-hero"><span className="eyebrow"><Crown /> PRICING</span><h1>A simple plan for every stage.</h1><p>Start free, then pick a {PLAN_DAYS}-day pass from ₹{PRICE_MONTHLY}, or a 1-year pass with {YEARLY_SAVING}, for more links, YouTube mode, unlimited runs and weekly runs for your sites.</p>
+        <PeriodToggle period={period} onChange={setPeriod} />
       </section>
       {error && <div className="pricing-error">{error}</div>}
       <div className="container plan-grid">
         {PLAN_CARDS.map(card => {
           const paid = card.key !== "free";
           const plan = paid ? PLANS[card.key as Tier] : null;
-          const price = plan ? plan.monthly : 0;
           return (
             <article className={`plan-card ${card.key === POPULAR_TIER ? "recommended" : ""}`} key={card.key}>
               {card.key === POPULAR_TIER && <span className="recommended-label">MOST POPULAR</span>}
               <div className="plan-card-top"><Badge plan={card.key} /><h2>{plan ? plan.name : "Free"}</h2><p>{card.copy}</p></div>
-              <div className="price">₹{price.toLocaleString("en-IN")} <small>{plan ? `/ ${PLAN_DAYS} days` : "forever"}</small></div>
+              <div className="price">{plan ? <PlanPrice tier={card.key as Tier} period={period} /> : <>₹0 <small>forever</small></>}</div>
               <Button variant={card.key === POPULAR_TIER ? "gold" : "secondary"} className="full" onClick={() => checkout(card.key)} disabled={busy === card.key}>{busy === card.key && <LoaderCircle className="spin" />}{plan ? `Choose ${plan.name}` : "Start free"}</Button>
               <ul>{card.features.map(f => <li key={f}><CheckCircle2 /> {f}</li>)}</ul>
             </article>
           );
         })}
       </div>
-      <p className="refund-note"><ShieldCheck /> One-time payments, no auto-renewal. 7-day refund policy: contact us within seven days of your first payment.</p>
+      <p className="refund-note"><ShieldCheck /> One-time payments for 30 days or 1 year, no auto-renewal. 7-day refund policy: contact us within seven days of your first payment.</p>
       <div className="container pricing-trust">
         <div className="upgrade-pay-methods" aria-label="Payment methods"><span>UPI</span><span>RuPay</span><span>Visa</span><span>Mastercard</span><span>Net banking</span><span>Wallets</span><em>Secured by Razorpay</em></div>
         <div className="what-you-get">
@@ -2117,7 +2286,8 @@ function Pricing() {
         <FounderNote />
       </div>
       <section className="container comparison" id="compare"><div><span className="eyebrow">COMPARE PLANS</span><h2>Everything you need to choose.</h2></div><table><thead><tr><th>Feature</th><th>Free</th>{TIERS.map(t => <th key={t}>{PLANS[t].name}</th>)}</tr></thead><tbody>{[
-        ["Price", "₹0", ...TIERS.map(t => `₹${PLANS[t].monthly.toLocaleString("en-IN")} / ${PLAN_DAYS} days`)],
+        ["Price (30 days)", "₹0", ...TIERS.map(t => `₹${PLANS[t].monthly.toLocaleString("en-IN")}`)],
+        [`Price (1 year, ${YEARLY_SAVING})`, "₹0", ...TIERS.map(t => `₹${PLANS[t].yearly.toLocaleString("en-IN")}`)],
         ["Links per run", String(FREE_LINKS), ...TIERS.map(t => (PLANS[t].links ? `Up to ${PLANS[t].linksLabel}` : `All (${LIBRARY_LABEL})`))],
         ["Runs", "1 free run (lifetime)", "Unlimited", "Unlimited", "Unlimited"],
         ["YouTube mode", "—", yes, yes, yes],
@@ -2177,7 +2347,13 @@ function AnalyticsPage() {
   const k = data?.kpis;
   return (
     <div className="dashboard-stack">
-      <div className="dashboard-intro"><div><h1>Analytics</h1><p>Your links, runs and site growth over time.</p></div></div>
+      <PageHeader minimal icon={BarChart3} visual={data?.kpis && data.kpis.linksTotal > 0 ? (
+        <BannerCard title={`Last ${data.days} days`}>
+          <div className="bcard-big"><strong>{data.kpis.linksWindow.toLocaleString("en-IN")}</strong><span>links sent</span></div>
+          <Sparkline values={data.cumulative.map(point => point.value)} className="bcard-spark" />
+          <div className="bcard-foot"><span>{data.kpis.runsWindow} runs</span><span>{data.kpis.completion}% completed</span></div>
+        </BannerCard>
+      ) : undefined} crumbs={[{ label: "Overview", to: "/dashboard" }, { label: "SEO analytics" }]} title="SEO analytics" copy="Your links, runs and website growth over time." />
       <div className="analytics-filters">
         <div className="segmented analytics-range" role="group" aria-label="Date range">
           {[7, 30, 90].map(range => <button key={range} className={days === range ? "active" : ""} onClick={() => setDays(range)}>Last {range} days</button>)}
@@ -2185,7 +2361,7 @@ function AnalyticsPage() {
         {loading && data && <span className="analytics-loading"><LoaderCircle className="spin" /> Updating…</span>}
       </div>
       {error && <div className="inline-error"><CircleHelp /> {error}</div>}
-      {!data && loading && <section className="panel"><div className="empty-state"><LoaderCircle className="spin" /> Loading analytics…</div></section>}
+      {!data && loading && <section className="ov-stats">{[0, 1, 2, 3].map(i => <div className="panel ov-stat" key={i}><Skeleton style={{ width: "50%", height: 12 }} /><Skeleton style={{ width: "60%", height: 26, marginTop: 10 }} /></div>)}</section>}
       {data && k && (
         <>
           <section className="sites-stats analytics-kpis">
@@ -2217,41 +2393,372 @@ function AnalyticsPage() {
   );
 }
 
-type RunSummary = { id: string; target_url: string; type: "website" | "youtube"; links_total: number; links_success: number; left: number; status: "running" | "paused" | "stopped" | "done"; created_at: string; updated_at: string };
+// Page title row for dashboard pages: breadcrumbs, heading, one line of context and actions.
+type Crumb = { label: string; to?: string };
+// A preview card for a banner, like the Website audit's "Sample report". `example` marks
+// made-up illustration data; without it the card shows the user's own numbers.
+function BannerCard({ title, example = false, children }: { title: ReactNode; example?: boolean; children: ReactNode }) {
+  return (
+    <div className="bcard">
+      <div className="bcard-top"><span>{title}</span><em className={example ? "example" : "live"}>{example ? "Example" : "Your data"}</em></div>
+      {children}
+    </div>
+  );
+}
+
+// Example rows for previews: what a run's results look like (shown only labelled "Example").
+const EXAMPLE_LINKS: [domain: string, status: "live" | "sent"][] = [["whois.domaintools.com", "live"], ["seositecheckup.com", "sent"]];
+
+function ExampleLinksCard({ title = "Run results" }: { title?: string }) {
+  return (
+    <BannerCard title={title} example>
+      <ul className="bcard-links">
+        {EXAMPLE_LINKS.map(([domain, status], i) => <li key={domain} style={{ animationDelay: `${0.15 + i * 0.15}s` }}><span>{domain}</span><b className={status}>{status === "live" ? "Live" : "Sent"}</b></li>)}
+      </ul>
+      <div className="bcard-foot"><span>100 links sent</span><span>62 live</span></div>
+    </BannerCard>
+  );
+}
+
+// Every dashboard page opens with this banner, in the Website audit's style: a small label with
+// an icon, the title, one line, and the page's buttons. Detail pages show breadcrumbs instead of the label.
+function PageHeader({ crumbs, title, copy, actions, minimal = false, icon: Icon = Sparkles, eyebrow, visual }: { crumbs?: Crumb[]; title: ReactNode; copy?: ReactNode; actions?: ReactNode; minimal?: boolean; icon?: typeof Zap; eyebrow?: string; visual?: ReactNode }) {
+  const label = eyebrow ?? (crumbs?.length ? (minimal ? crumbs.at(-1)!.label : crumbs[0].label) : "");
+  return <DashBanner icon={Icon} eyebrow={label} crumbs={minimal ? undefined : crumbs} title={title} copy={copy} actions={actions} visual={visual} />;
+}
+
+function DashBanner({ icon: Icon = Sparkles, eyebrow, crumbs, title, copy, actions, children, className = "", visual }: { icon?: typeof Zap; eyebrow?: string; crumbs?: Crumb[]; title: ReactNode; copy?: ReactNode; actions?: ReactNode; children?: ReactNode; className?: string; visual?: ReactNode }) {
+  return (
+    <header className={`dash-banner${visual ? " with-visual" : ""} ${className}`.trim()}>
+      <span className="dash-banner-glow" aria-hidden="true" />
+      {visual && <aside className="dash-banner-visual" aria-hidden="true">{visual}</aside>}
+      <div className="dash-banner-inner">
+        {crumbs ? (
+          <nav className="ws-crumbs" aria-label="Breadcrumb">
+            {crumbs.map((crumb, i) => (
+              <span key={`${crumb.label}-${i}`}>
+                {crumb.to ? <Link to={crumb.to}>{crumb.label}</Link> : <span aria-current="page">{crumb.label}</span>}
+                {i < crumbs.length - 1 && <ChevronRight aria-hidden="true" />}
+              </span>
+            ))}
+          </nav>
+        ) : eyebrow && !(typeof title === "string" && title.toLowerCase() === eyebrow.toLowerCase()) ? <span className="dash-banner-eyebrow"><Icon /> {eyebrow}</span> : null}
+        <div className="ws-head-row">
+          <div className="ws-head-text"><h1>{title}</h1>{copy && <div className="ws-head-copy">{copy}</div>}</div>
+          {actions && <div className="ws-head-actions">{actions}</div>}
+        </div>
+        {children}
+      </div>
+    </header>
+  );
+}
+
+const SITE_CATEGORIES: [value: string, label: string][] = [["business", "Business"], ["blog", "Blog"], ["store", "Online store"], ["portfolio", "Portfolio"], ["youtube", "YouTube"], ["client", "Client site"], ["other", "Other"]];
+const categoryLabel = (value: string | null | undefined) => SITE_CATEGORIES.find(([key]) => key === value)?.[1] ?? null;
+// lp_templates.category of each link's source.
+const SOURCE_LABELS: Record<string, string> = { stats: "Site stats", whois: "WHOIS", seo: "SEO checker", archive: "Archive", other: "Other" };
+const hostOf = (url: string) => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return url; } };
+const shortDate = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+
+// Downloads one run's full link list as CSV (the route needs the sign-in token, so no plain link).
+async function downloadRunCsv(runId: string) {
+  const { data } = await supabase.auth.getSession();
+  const res = await fetch(`/api/runs/${runId}/export`, { headers: { Authorization: `Bearer ${data.session?.access_token ?? ""}` } });
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Could not export this run.");
+  const name = res.headers.get("content-disposition")?.match(/filename="([^"]+)"/)?.[1] ?? `backlinks-${runId}.csv`;
+  const href = URL.createObjectURL(await res.blob());
+  const anchor = Object.assign(document.createElement("a"), { href, download: name });
+  document.body.appendChild(anchor); anchor.click(); anchor.remove();
+  setTimeout(() => URL.revokeObjectURL(href), 1000);
+}
+
+type RunSummary = { id: string; target_url: string; type: "website" | "youtube"; links_total: number; links_success: number; left: number; status: "running" | "paused" | "stopped" | "done"; site_id?: string | null; created_at: string; updated_at: string };
 
 const RUN_STATUS: Record<RunSummary["status"], string> = { running: "Running", paused: "Paused", stopped: "Stopped", done: "Complete" };
 
 function HistoryPage() {
   const navigate = useNavigate();
   const [runs, setRuns] = useState<RunSummary[]>([]);
+  const [sites, setSites] = useState<SavedSite[]>([]);
   const [loading, setLoading] = useState(true);
-  useEffect(() => { api<{ runs: RunSummary[] }>("/runs").then(data => setRuns(data.runs)).finally(() => setLoading(false)); }, []);
+  const [error, setError] = useState("");
+  const [site, setSite] = useState("");
+  const [type, setType] = useState("");
+  const [status, setStatus] = useState("");
+  const [range, setRange] = useState("");
+  const [query, setQuery] = useState("");
+  useEffect(() => {
+    api<{ runs: RunSummary[] }>("/runs").then(data => setRuns(data.runs)).catch(cause => setError(cause instanceof Error ? cause.message : "Could not load your runs.")).finally(() => setLoading(false));
+    api<SitesData>("/sites").then(data => setSites(data.sites)).catch(() => undefined);
+  }, []);
   const resume = (run: RunSummary) => {
     try { localStorage.setItem("linkpulse-resume-run", run.id); } catch { /* Storage can be blocked. */ }
     navigate("/generator");
   };
-  const added = runs.reduce((sum, run) => sum + run.links_success, 0);
-  const left = runs.reduce((sum, run) => sum + run.left, 0);
+
+  const since = range ? Date.now() - Number(range) * 86_400_000 : 0;
+  const q = query.trim().toLowerCase();
+  const shown = runs.filter(run =>
+    (!site || run.site_id === site)
+    && (!type || run.type === type)
+    && (!status || (status === "done" ? run.left === 0 : run.left > 0))
+    && (!since || new Date(run.created_at).getTime() >= since)
+    && (!q || run.target_url.toLowerCase().includes(q)));
+  const filtered = !!(site || type || status || range || q);
+  const clear = () => { setSite(""); setType(""); setStatus(""); setRange(""); setQuery(""); };
+  const added = shown.reduce((sum, run) => sum + run.links_success, 0);
+  const left = shown.reduce((sum, run) => sum + run.left, 0);
+
   return (
     <div className="dashboard-stack">
-      <div className="dashboard-intro"><div><h1>Run history</h1><p>Every run with the links it added and what is left. Unfinished runs can be resumed where they stopped.</p></div></div>
-      {runs.length > 0 && <section className="sites-stats history-stats">
-        <div className="panel"><Link2 /><span>Links added<strong>{added.toLocaleString("en-IN")}</strong></span></div>
-        <div className="panel"><Clock3 /><span>Links left<strong>{left.toLocaleString("en-IN")}</strong></span></div>
-        <div className="panel"><Zap /><span>Runs<strong>{runs.length}</strong></span></div>
-      </section>}
+      <PageHeader
+        minimal
+        icon={HistoryIcon}
+        visual={runs[0] ? (
+          <BannerCard title={hostOf(runs[0].target_url)}>
+            <div className="bcard-big"><strong>{runs[0].links_success.toLocaleString("en-IN")}</strong><span>of {runs[0].links_total.toLocaleString("en-IN")} links sent</span></div>
+            <i className="bcard-bar"><b style={{ width: `${Math.round((runs[0].links_success / Math.max(1, runs[0].links_total)) * 100)}%` }} /></i>
+            <div className="bcard-foot"><span>Latest run · {timeAgo(runs[0].created_at)}</span><span>{RUN_STATUS[runs[0].status]}</span></div>
+          </BannerCard>
+        ) : loading ? undefined : <ExampleLinksCard />}
+        crumbs={[{ label: "Overview", to: "/dashboard" }, { label: "Backlink history" }]}
+        title="Backlink history"
+        copy="Every run with the links it sent and what's left. Open a run to see its links, check which pages are live and export them."
+        actions={<Link className="button button-primary" to="/generator"><Play /> New run</Link>}
+      />
+      {error && <div className="ws-alert" role="alert"><CircleHelp /> {error}</div>}
+      {runs.length > 0 && (
+        <section className="sites-stats history-stats">
+          <div className="panel"><Link2 /><span>Links sent{filtered ? " (filtered)" : ""}<strong>{added.toLocaleString("en-IN")}</strong></span></div>
+          <div className="panel"><Clock3 /><span>Links left<strong>{left.toLocaleString("en-IN")}</strong></span></div>
+          <div className="panel"><Zap /><span>Runs<strong>{shown.length}{filtered ? ` of ${runs.length}` : ""}</strong></span></div>
+        </section>
+      )}
+      {runs.length > 0 && (
+        <section className="panel ws-filters" aria-label="Filter runs">
+          <label className="ws-search"><Search /><input value={query} onChange={event => setQuery(event.target.value)} placeholder="Search by URL" aria-label="Search runs by URL" /></label>
+          <select value={site} onChange={event => setSite(event.target.value)} aria-label="Website">
+            <option value="">All websites</option>
+            {sites.map(s => <option key={s.id} value={s.id}>{s.name || s.host}</option>)}
+          </select>
+          <select value={type} onChange={event => setType(event.target.value)} aria-label="Type">
+            <option value="">All types</option><option value="website">Website</option><option value="youtube">YouTube</option>
+          </select>
+          <select value={status} onChange={event => setStatus(event.target.value)} aria-label="Status">
+            <option value="">Any status</option><option value="done">Complete</option><option value="unfinished">Unfinished</option>
+          </select>
+          <select value={range} onChange={event => setRange(event.target.value)} aria-label="Date">
+            <option value="">All time</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option>
+          </select>
+          {filtered && <button type="button" className="button button-ghost" onClick={clear}><X /> Clear</button>}
+        </section>
+      )}
       <section className="panel"><div className="history-list">
-        {loading && <div className="empty-state"><LoaderCircle className="spin" /> Loading history…</div>}
-        {!loading && !runs.length && <div className="empty-state"><HistoryIcon /><h3>No runs yet</h3><p>Your generator runs will appear here.</p><Link className="button button-primary" to="/generator">Start a run</Link></div>}
-        {runs.map(run => (
-          <div className="history-row" key={run.id}>
+        {loading && [0, 1, 2, 3].map(i => <div className="history-row ws-history-row" key={i}><Skeleton style={{ width: 35, height: 35 }} /><div><Skeleton style={{ width: "70%", height: 14 }} /><Skeleton style={{ width: "40%", height: 10, marginTop: 6 }} /></div><Skeleton style={{ width: 70, height: 14 }} /><Skeleton style={{ width: 90, height: 32 }} /></div>)}
+        {!loading && !runs.length && !error && <div className="empty-state"><HistoryIcon /><h3>No runs yet</h3><p>Your generator runs will appear here.</p><Link className="button button-primary" to="/generator">Start a run</Link></div>}
+        {!loading && runs.length > 0 && !shown.length && <div className="empty-state"><Search /><h3>No runs match these filters</h3><button type="button" className="button button-secondary" onClick={clear}>Clear filters</button></div>}
+        {shown.map(run => (
+          <div className="history-row ws-history-row" key={run.id}>
             <span>{run.type === "youtube" ? <Youtube /> : <Globe2 />}</span>
-            <div><strong>{run.target_url}</strong><small>{new Date(run.created_at).toLocaleString()} · <em className={`run-status ${run.status}`}>{RUN_STATUS[run.status]}</em></small><i className="progress-track"><span style={{ width: `${Math.round((run.links_success / Math.max(1, run.links_total)) * 100)}%` }} /></i></div>
+            <div>
+              <Link className="ws-row-title" to={`/history/${run.id}`}>{run.target_url}</Link>
+              <small>{new Date(run.created_at).toLocaleString()} · <em className={`run-status ${run.status}`}>{RUN_STATUS[run.status]}</em></small>
+              <i className="progress-track"><span style={{ width: `${Math.round((run.links_success / Math.max(1, run.links_total)) * 100)}%` }} /></i>
+            </div>
             <div><strong>{run.links_success.toLocaleString()}/{run.links_total.toLocaleString()}</strong><small>{run.left ? `${run.left.toLocaleString()} left` : "links sent"}</small></div>
-            {run.left > 0 ? <Button variant="secondary" onClick={() => resume(run)}><Play /> Resume</Button> : <span className="history-done"><CheckCircle2 /></span>}
+            <div className="ws-row-actions">
+              <Link className="button button-secondary" to={`/history/${run.id}`}>View links</Link>
+              {run.left > 0 && <Button variant="secondary" onClick={() => resume(run)}><Play /> Resume</Button>}
+            </div>
           </div>
         ))}
+        {runs.length >= 200 && <p className="ws-footnote">Showing your latest 200 runs.</p>}
       </div></section>
+    </div>
+  );
+}
+
+type RunItem = { n: number; url: string; domain: string; rank: number | null; source: string | null; sent: boolean; check: LiveCheck | null; checkedAt: string | null };
+type RunDetail = {
+  run: { id: string; target_url: string; type: "website" | "youtube"; keyword: string | null; links_total: number; links_success: number; status: RunSummary["status"]; created_at: string; site: { id: string; host: string; name: string | null } | null };
+  exact: boolean;
+  counts: { listed: number; sent: number; notSent: number; live: number; unconfirmed: number; unreachable: number; checked: number };
+  sources: { label: string; value: number }[];
+  page: number; pages: number; pageSize: number; matched: number;
+  items: RunItem[];
+};
+const LINK_FILTERS: [value: string, label: string][] = [["all", "All"], ["sent", "Sent"], ["not_sent", "Not sent"], ["live", "Live"], ["unconfirmed", "Loaded"], ["unreachable", "Can't check"], ["unchecked", "Not checked"]];
+
+// One run: its links, where each came from, whether it was sent and whether the page is live.
+function RunDetailPage({ id }: { id: string }) {
+  const navigate = useNavigate();
+  const [data, setData] = useState<RunDetail | null>(null);
+  const [error, setError] = useState("");
+  const [missing, setMissing] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
+  const [filter, setFilter] = useState("all");
+  const [source, setSource] = useState("");
+  const [query, setQuery] = useState("");
+  const [search, setSearch] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
+  // Checks made during this visit, shown even if saving them failed.
+  const [local, setLocal] = useState<Record<string, LiveCheck>>({});
+  const [verifying, setVerifying] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [exporting, setExporting] = useState(false);
+  const notify = useToast();
+
+  useEffect(() => { const timer = setTimeout(() => { setSearch(query.trim()); setPage(1); }, 300); return () => clearTimeout(timer); }, [query]);
+  useEffect(() => {
+    let current = true;
+    setLoading(true);
+    const params = new URLSearchParams({ page: String(page), filter });
+    if (search) params.set("q", search);
+    if (source) params.set("source", source);
+    api<RunDetail>(`/runs/${id}?${params}`)
+      .then(result => { if (current) { setData(result); setError(""); } })
+      .catch(cause => { if (!current) return; if ((cause as { status?: number }).status === 404) setMissing(true); else setError(cause instanceof Error ? cause.message : "Could not load this run."); })
+      .finally(() => { if (current) setLoading(false); });
+    return () => { current = false; };
+  }, [id, page, filter, source, search, reloadKey]);
+
+  if (missing) {
+    return (
+      <div className="dashboard-stack">
+        <PageHeader crumbs={[{ label: "Backlink history", to: "/history" }, { label: "Not found" }]} title="Run not found" copy="It may belong to another account, or the link is wrong." actions={<Link className="button button-secondary" to="/history">Back to history</Link>} />
+      </div>
+    );
+  }
+  if (!data) {
+    return <div className="dashboard-stack">{error ? <div className="ws-alert" role="alert"><CircleHelp /> {error}</div> : <PageSkeleton />}</div>;
+  }
+
+  const { run, counts } = data;
+  const host = hostOf(run.target_url);
+  const left = Math.max(0, run.links_total - run.links_success);
+  const checkOf = (item: RunItem) => local[item.url] ?? item.check;
+  const pageSent = data.items.filter(item => item.sent);
+  const unchecked = pageSent.filter(item => !checkOf(item));
+
+  const verify = async () => {
+    const urls = (unchecked.length ? unchecked : pageSent).map(item => item.url);
+    if (!urls.length) return;
+    setVerifying(true); setNotice("");
+    try {
+      for (let i = 0; i < urls.length; i += VERIFY_BATCH) {
+        const result = await api<{ results: { url: string; status: LiveCheck }[] }>("/tools/verify-links", { method: "POST", body: JSON.stringify({ target: run.target_url, urls: urls.slice(i, i + VERIFY_BATCH), runId: run.id }) });
+        setLocal(currentChecks => ({ ...currentChecks, ...Object.fromEntries(result.results.map(r => [r.url, r.status])) }));
+      }
+      setReloadKey(key => key + 1);
+      notify(`${urls.length} ${urls.length === 1 ? "link" : "links"} checked`);
+    } catch (cause) {
+      setNotice(cause instanceof Error ? cause.message : "Could not check the links.");
+    }
+    setVerifying(false);
+  };
+  const exportCsv = async () => {
+    setExporting(true); setNotice("");
+    try { await downloadRunCsv(run.id); notify("CSV downloaded"); } catch (cause) { setNotice(cause instanceof Error ? cause.message : "Could not export this run."); }
+    setExporting(false);
+  };
+  const resume = () => {
+    try { localStorage.setItem("linkpulse-resume-run", run.id); } catch { /* Storage can be blocked. */ }
+    navigate("/generator");
+  };
+  const runAgain = () => {
+    try { localStorage.setItem("linkpulse-hero-intent", JSON.stringify({ url: run.target_url, autoStart: false })); } catch { /* Storage can be blocked. */ }
+    navigate("/generator");
+  };
+  const choose = (next: { filter?: string; source?: string }) => {
+    if (next.filter !== undefined) setFilter(next.filter);
+    if (next.source !== undefined) setSource(next.source);
+    setPage(1);
+  };
+
+  const stats = [
+    { label: "Sent", value: `${counts.sent.toLocaleString("en-IN")} of ${run.links_total.toLocaleString("en-IN")}`, hint: "Loaded by your browser during the run." },
+    { label: "Not sent", value: counts.notSent.toLocaleString("en-IN"), hint: left ? "The run stopped before these. Resume it to send them." : "Links in the list that the run didn't load." },
+    { label: "Live", value: counts.live.toLocaleString("en-IN"), hint: "We loaded the page and found your domain in it." },
+    { label: "Loaded", value: counts.unconfirmed.toLocaleString("en-IN"), hint: "The page loaded, but your domain isn't in its HTML. Many lookup pages fill in with JavaScript, so open it to see." },
+    { label: "Can't check", value: counts.unreachable.toLocaleString("en-IN"), hint: "The site blocked our check, failed or timed out. It may still open in your browser." },
+    { label: "Not checked", value: (counts.listed - counts.checked).toLocaleString("en-IN"), hint: "Use \"Check links on this page\" to test them." },
+  ];
+
+  return (
+    <div className="dashboard-stack">
+      <PageHeader
+        crumbs={[{ label: "Backlink history", to: "/history" }, ...(run.site ? [{ label: run.site.name || run.site.host, to: `/sites/${run.site.id}` }] : []), { label: shortDate(run.created_at) }]}
+        title={host}
+        copy={<>
+          <a href={run.target_url} target="_blank" rel="noreferrer">{run.target_url}</a>
+          <span className="ws-chip muted">{run.type === "youtube" ? "YouTube" : "Website"}</span>
+          <span>{new Date(run.created_at).toLocaleString()}</span>
+          <em className={`run-status ${run.status}`}>{RUN_STATUS[run.status] ?? "Complete"}</em>
+        </>}
+        actions={<>
+          <Button variant="secondary" onClick={exportCsv} disabled={exporting}>{exporting ? <LoaderCircle className="spin" /> : <Download />} CSV</Button>
+          {left > 0 ? <Button onClick={resume}><Play /> Resume ({left.toLocaleString("en-IN")} left)</Button> : <Button onClick={runAgain}><RefreshCw /> Run again</Button>}
+        </>}
+      />
+
+      {data.exact
+        ? <p className="ws-note"><CheckCircle2 /> <span>This is the exact list generated when this run started.</span></p>
+        : <p className="ws-note warn"><CircleHelp /> <span><strong>Approximate list.</strong> This run is older than saved link lists, so its links were rebuilt from today's source library. Sources can be re-ranked, switched off or removed over time, so this list may differ from the original run{counts.listed !== run.links_total ? ` (it has ${counts.listed.toLocaleString("en-IN")} links; the run had ${run.links_total.toLocaleString("en-IN")})` : ""}.</span></p>}
+
+      <section className="ws-stat-grid">
+        {stats.map(stat => <div className="panel ws-stat" key={stat.label} title={stat.hint}><small>{stat.label}</small><strong>{stat.value}</strong><span>{stat.hint}</span></div>)}
+      </section>
+
+      <section className="panel ws-card">
+        <div className="ws-card-head">
+          <div><h2>Links</h2><p>Sent means your browser loaded the page during the run. Live means we found your domain on it. Neither guarantees indexing or rankings.</p></div>
+          <Button variant="secondary" onClick={verify} disabled={verifying || !pageSent.length}>{verifying ? <><LoaderCircle className="spin" /> Checking…</> : <><ShieldCheck /> {unchecked.length ? `Check ${unchecked.length} links on this page` : "Check this page again"}</>}</Button>
+        </div>
+        {notice && <div className="ws-alert" role="alert"><CircleHelp /> {notice}</div>}
+
+        {data.sources.length > 1 && (
+          <div className="ws-chips" role="group" aria-label="Source type">
+            <button type="button" className={!source ? "active" : ""} onClick={() => choose({ source: "" })}>All sources <b>{counts.listed.toLocaleString("en-IN")}</b></button>
+            {data.sources.map(s => <button type="button" key={s.label} className={source === s.label ? "active" : ""} onClick={() => choose({ source: s.label })}>{SOURCE_LABELS[s.label] ?? s.label} <b>{s.value.toLocaleString("en-IN")}</b></button>)}
+          </div>
+        )}
+        <div className="ws-filters inline">
+          <label className="ws-search"><Search /><input value={query} onChange={event => setQuery(event.target.value)} placeholder="Search links" aria-label="Search links" /></label>
+          <div className="ws-tabs" role="group" aria-label="Link status">
+            {LINK_FILTERS.map(([value, label]) => <button type="button" key={value} className={filter === value ? "active" : ""} onClick={() => choose({ filter: value })}>{label}</button>)}
+          </div>
+        </div>
+
+        <div className={loading ? "ws-table-wrap loading" : "ws-table-wrap"}>
+          <table className="ws-table">
+            <thead><tr><th>#</th><th>Source page</th><th>Type</th><th>Rank</th><th>Sent</th><th>Live check</th></tr></thead>
+            <tbody>
+              {data.items.map(item => {
+                const check = checkOf(item);
+                return (
+                  <tr key={item.n}>
+                    <td className="ws-num">{item.n}</td>
+                    <td className="ws-link-cell"><strong>{item.domain}</strong><a href={item.url} target="_blank" rel="noreferrer nofollow">{item.url}</a></td>
+                    <td>{SOURCE_LABELS[item.source ?? "other"] ?? item.source}</td>
+                    <td><RankBadge rank={item.rank} /></td>
+                    <td>{item.sent ? <span className="status-pill"><Check /> Sent</span> : <span className="live-pill pending">Not sent</span>}</td>
+                    <td>{check ? <span className={`live-pill ${check}`} title={LIVE_HINTS[check]}>{LIVE_LABELS[check]}</span> : <span className="live-pill pending">{verifying && item.sent ? "Checking…" : "–"}</span>}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          {!data.items.length && <div className="empty-state"><Search /><h3>No links match</h3><button type="button" className="button button-secondary" onClick={() => { setQuery(""); choose({ filter: "all", source: "" }); }}>Show all links</button></div>}
+        </div>
+        <div className="ws-pager">
+          <span>{data.matched.toLocaleString("en-IN")} {data.matched === 1 ? "link" : "links"} · page {data.page} of {data.pages}</span>
+          <div>
+            <Button variant="secondary" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={data.page <= 1 || loading}><ChevronLeft /> Previous</Button>
+            <Button variant="secondary" onClick={() => setPage(p => Math.min(data.pages, p + 1))} disabled={data.page >= data.pages || loading}>Next <ChevronRight /></Button>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }
@@ -2259,6 +2766,7 @@ function HistoryPage() {
 type SavedSite = {
   id: string; url: string; host: string; type: "website" | "youtube"; links_total: number; runs: number;
   last_run_at: string | null; weekly: boolean; audit_score: number | null; audit_checked_at: string | null; created_at: string;
+  name?: string | null; category?: string | null;
   growth: { date: string; added: number; total: number; weekly: boolean }[];
   scores: { date: string; score: number }[];
 };
@@ -2283,13 +2791,76 @@ function GrowthChart({ points }: { points: SavedSite["growth"] }) {
   );
 }
 
+// Name and category fields, shared by "Add a website" and "Edit" on the detail page.
+function SiteFields({ name, category, onName, onCategory }: { name: string; category: string; onName: (value: string) => void; onCategory: (value: string) => void }) {
+  return (
+    <>
+      <label>Name <small>(optional)</small><input value={name} maxLength={80} onChange={event => onName(event.target.value)} placeholder="e.g. My online shop" /></label>
+      <label>Category <small>(optional)</small>
+        <select value={category} onChange={event => onCategory(event.target.value)}>
+          <option value="">No category</option>
+          {SITE_CATEGORIES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </select>
+      </label>
+    </>
+  );
+}
+
+function AddSiteForm({ onCancel }: { onCancel: () => void }) {
+  const navigate = useNavigate();
+  const [url, setUrl] = useState("");
+  const [type, setType] = useState<"website" | "youtube">("website");
+  const [name, setName] = useState("");
+  const [category, setCategory] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const notify = useToast();
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    setBusy(true); setError("");
+    try {
+      const { id } = await api<{ id: string }>("/sites", { method: "POST", body: JSON.stringify({ url, type, ...(name.trim() ? { name } : {}), ...(category ? { category } : {}) }) });
+      notify("Website added");
+      navigate(`/sites/${id}`);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not add the website.");
+      setBusy(false);
+    }
+  };
+  return (
+    <form className="panel ws-form" onSubmit={submit}>
+      <div><h2>Add a website</h2><p>Save a website or YouTube video to keep its runs, links and SEO checks in one place. Adding it doesn't start a run.</p></div>
+      <div className="ws-form-grid">
+        <label>Website or video URL<input required value={url} onChange={event => setUrl(event.target.value)} placeholder={type === "youtube" ? "https://youtu.be/…" : "example.com"} autoFocus /></label>
+        <label>Type
+          <select value={type} onChange={event => setType(event.target.value === "youtube" ? "youtube" : "website")}>
+            <option value="website">Website</option><option value="youtube">YouTube video</option>
+          </select>
+        </label>
+        <SiteFields name={name} category={category} onName={setName} onCategory={setCategory} />
+      </div>
+      {error && <p className="ws-form-error" role="alert">{error}</p>}
+      <div className="ws-form-actions">
+        <button type="button" className="button button-ghost" onClick={onCancel}>Cancel</button>
+        <button type="submit" className="button button-primary" disabled={busy}>{busy ? <LoaderCircle className="spin" /> : <Plus />} Add website</button>
+      </div>
+    </form>
+  );
+}
+
 function SitesPage() {
   const { profile } = useAuth();
   const navigate = useNavigate();
   const openUpgrade = useUpgrade();
   const [data, setData] = useState<SitesData | null>(null);
   const [error, setError] = useState("");
+  // /sites?add=1 (from the Overview's "Add website" card) opens the form straight away.
+  const [adding, setAdding] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("add") === "1");
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState("");
+  const [type, setType] = useState("");
   const paid = profile?.plan === "pro";
+  const notify = useToast();
 
   const load = () => api<SitesData>("/sites").then(setData).catch(cause => setError(cause instanceof Error ? cause.message : "Could not load your sites."));
   useEffect(() => { load(); }, []);
@@ -2301,8 +2872,8 @@ function SitesPage() {
     catch (cause) { setError(cause instanceof Error ? cause.message : "Could not update the site."); load(); }
   };
   const remove = async (site: SavedSite) => {
-    if (!window.confirm(`Remove ${site.host} from My sites? Its runs stay in your history.`)) return;
-    try { await api(`/sites/${site.id}`, { method: "DELETE" }); load(); }
+    if (!window.confirm(`Remove ${site.name || site.host} from Websites? Its runs stay in your history.`)) return;
+    try { await api(`/sites/${site.id}`, { method: "DELETE" }); notify("Website removed"); load(); }
     catch (cause) { setError(cause instanceof Error ? cause.message : "Could not remove the site."); }
   };
   const runNow = (site: SavedSite) => {
@@ -2313,55 +2884,527 @@ function SitesPage() {
   const next = data?.milestones.find(m => !m.reached);
   const previous = data?.milestones.filter(m => m.reached).at(-1)?.value ?? 0;
   const toNext = data && next ? Math.min(100, Math.round(((data.linksTotal - previous) / (next.value - previous)) * 100)) : 100;
+  const q = query.trim().toLowerCase();
+  const shown = (data?.sites ?? []).filter(site =>
+    (!q || site.host.toLowerCase().includes(q) || (site.name ?? "").toLowerCase().includes(q))
+    && (!category || site.category === category)
+    && (!type || site.type === type));
+  const usedCategories = SITE_CATEGORIES.filter(([value]) => data?.sites.some(site => site.category === value));
 
   return (
     <div className="dashboard-stack">
-      <div className="dashboard-intro"><div><h1>My sites</h1><p>Every site you run is saved here with its links, growth and SEO score.{paid ? " Weekly runs add new links to each site every week." : " Paid plans add a fresh run to each site every week."}</p></div></div>
-      {error && <div className="inline-error"><CircleHelp /> {error}</div>}
-      {!data && !error && <section className="panel"><div className="empty-state"><LoaderCircle className="spin" /> Loading your sites…</div></section>}
+      <PageHeader
+        minimal
+        icon={Globe}
+        visual={(() => {
+          const top = [...(data?.sites ?? [])].sort((x, y) => y.links_total - x.links_total)[0];
+          return top && top.links_total > 0 ? (
+            <BannerCard title={top.name || top.host}>
+              <div className="bcard-big"><strong>{top.links_total.toLocaleString("en-IN")}</strong><span>links sent</span></div>
+              <Sparkline values={top.growth.map(point => point.total)} className="bcard-spark" />
+              <div className="bcard-foot"><span>{top.runs} {top.runs === 1 ? "run" : "runs"}</span><span>SEO {top.audit_score ?? "–"}</span></div>
+            </BannerCard>
+          ) : (
+            <BannerCard title="yourwebsite.com" example>
+              <div className="bcard-big"><strong>1,240</strong><span>links sent</span></div>
+              <Sparkline values={[0, 100, 100, 340, 600, 600, 1240]} className="bcard-spark" />
+              <div className="bcard-foot"><span>6 runs</span><span>SEO 78</span></div>
+            </BannerCard>
+          );
+        })()}
+        crumbs={[{ label: "Overview", to: "/dashboard" }, { label: "Websites" }]}
+        title="Websites"
+        copy="Add the websites you want to grow. For each one you can send links with the generator, check its SEO score and see how it grows."
+        actions={!adding && <Button onClick={() => setAdding(true)}><Plus /> Add website</Button>}
+      />
+      {error && <div className="ws-alert" role="alert"><CircleHelp /> {error}</div>}
+      {adding && <AddSiteForm onCancel={() => setAdding(false)} />}
+      {!data && !error && <div className="sites-grid">{[0, 1, 2].map(i => <div className="panel site-card" key={i}><Skeleton style={{ width: "60%", height: 16 }} /><Skeleton style={{ width: "100%", height: 50, marginTop: 14 }} /><Skeleton style={{ width: "100%", height: 80, marginTop: 14 }} /></div>)}</div>}
       {data && (
         <>
-          <section className="sites-stats">
-            <div className="panel"><Link2 /><span>Links added<strong>{data.linksTotal.toLocaleString("en-IN")}</strong></span></div>
-            <div className="panel"><Globe /><span>Saved sites<strong>{data.sites.length}</strong></span></div>
-            <div className="panel"><Zap /><span>Week streak<strong>{data.streak} {data.streak === 1 ? "week" : "weeks"}</strong></span></div>
-            <div className="panel milestone-next"><Sparkles /><span>{next ? <>Next milestone<strong>{shortNumber(next.value)} links</strong></> : <>All milestones<strong>reached</strong></>}<i className="progress-track"><span style={{ width: `${toNext}%` }} /></i></span></div>
-          </section>
-          <section className="panel milestones" aria-label="Milestones">
-            {data.milestones.map(m => <span key={m.value} className={m.reached ? "milestone reached" : "milestone"} title={m.reached ? "Reached" : `${(m.value - data.linksTotal).toLocaleString("en-IN")} links to go`}>{m.reached ? <CheckCircle2 /> : <LockKeyhole />} {shortNumber(m.value)}</span>)}
-            {data.streak >= 4 && <span className="milestone reached streak"><Zap /> {data.streak}-week streak</span>}
-          </section>
-          {!data.ready && <div className="inline-error"><CircleHelp /> Saved sites are being set up. Your next run will appear here.</div>}
-          {!data.sites.length && <section className="panel"><div className="empty-state"><Globe /><h3>No saved sites yet</h3><p>Run the generator for your website and it will be saved here automatically.</p><Link className="button button-primary" to="/generator">Start a run</Link></div></section>}
+          {!data.ready && <div className="ws-alert"><CircleHelp /> Saved sites are being set up. Your next run will appear here.</div>}
+          {!data.sites.length && !adding && <section className="panel"><div className="empty-state"><Globe /><h3>No websites yet</h3><p>Add a website, or run the generator and it's saved here automatically.</p><div className="ws-empty-actions"><Button onClick={() => setAdding(true)}><Plus /> Add website</Button><Link className="button button-secondary" to="/generator">Start a run</Link></div></div></section>}
+          {data.sites.length > 1 && (
+            <section className="panel ws-filters" aria-label="Filter websites">
+              <label className="ws-search"><Search /><input value={query} onChange={event => setQuery(event.target.value)} placeholder="Search websites" aria-label="Search websites" /></label>
+              {usedCategories.length > 0 && <select value={category} onChange={event => setCategory(event.target.value)} aria-label="Category"><option value="">All categories</option>{usedCategories.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>}
+              <select value={type} onChange={event => setType(event.target.value)} aria-label="Type"><option value="">Websites and videos</option><option value="website">Websites</option><option value="youtube">YouTube videos</option></select>
+              {(q || category || type) && <button type="button" className="button button-ghost" onClick={() => { setQuery(""); setCategory(""); setType(""); }}><X /> Clear</button>}
+            </section>
+          )}
+          {data.sites.length > 0 && !shown.length && <section className="panel"><div className="empty-state"><Search /><h3>No websites match</h3></div></section>}
           <div className="sites-grid">
-            {data.sites.map(site => {
+            {shown.map(site => {
               const scores = site.scores;
               const change = scores.length > 1 ? scores.at(-1)!.score - scores.at(-2)!.score : null;
               const due = site.last_run_at ? new Date(new Date(site.last_run_at).getTime() + 7 * 86_400_000) : null;
               return (
-                <article className="panel site-card" key={site.id}>
+                <article className="panel site-card ws-site-card" key={site.id}>
                   <div className="site-card-head">
-                    <span className="site-icon">{site.type === "youtube" ? <Youtube /> : <Globe2 />}</span>
-                    <div><strong>{site.host}</strong><a href={site.url} target="_blank" rel="noreferrer">{site.url}</a></div>
-                    <Button variant="ghost" className="icon-button" onClick={() => remove(site)} aria-label={`Remove ${site.host}`}><Trash2 /></Button>
+                    <span className="site-icon">{site.type === "youtube" ? <Youtube /> : <SiteLogo url={site.url} />}</span>
+                    <div>
+                      <Link className="ws-row-title" to={`/sites/${site.id}`}>{site.name || site.host}</Link>
+                      <small className="ws-card-sub">{site.name ? site.host : site.type === "youtube" ? "YouTube video" : "Website"}{categoryLabel(site.category) && <span className="ws-chip">{categoryLabel(site.category)}</span>}</small>
+                    </div>
+                    <Button variant="ghost" className="icon-button" onClick={() => remove(site)} aria-label={`Remove ${site.host}`} title="Remove website"><Trash2 /></Button>
                   </div>
-                  <div className="site-metrics">
-                    <div><small>Links added</small><strong>{site.links_total.toLocaleString("en-IN")}</strong></div>
-                    <div><small>Runs</small><strong>{site.runs}</strong></div>
-                    <div><small>SEO score</small><strong>{site.audit_score ?? "–"}{change ? <em className={change > 0 ? "up" : "down"}>{change > 0 ? "+" : ""}{change}</em> : null}</strong></div>
-                  </div>
-                  <GrowthChart points={site.growth} />
-                  <div className="site-card-foot">
-                    <label className="toggle-row"><span><RefreshCw /> Weekly run<small>{!paid ? "Paid plans only" : site.weekly ? (due && due > new Date() ? `Next after ${due.toLocaleDateString()}` : "Due this week") : "Off"}</small></span><input type="checkbox" checked={paid && site.weekly} onChange={() => toggleWeekly(site)} /><i /></label>
-                    <Button variant="secondary" onClick={() => runNow(site)}><Play /> Run now</Button>
-                  </div>
-                  <small className="site-last">{site.last_run_at ? `Last run ${new Date(site.last_run_at).toLocaleString()}` : "Not run yet"}{site.audit_checked_at ? ` · audited ${new Date(site.audit_checked_at).toLocaleDateString()}` : ""}</small>
+
+                  {site.runs === 0 ? (
+                    <div className="ws-site-start">
+                      <span className="ws-status new">Not started yet</span>
+                      <p>No links sent to this {site.type === "youtube" ? "video" : "website"} yet. Run the generator to send its first links. It takes about a minute.</p>
+                      <Button onClick={() => runNow(site)}><Play /> Send first links</Button>
+                    </div>
+                  ) : (
+                    <>
+                      <span className="ws-status active">Active · last run {site.last_run_at ? timeAgo(site.last_run_at) : ""}</span>
+                      <div className="site-metrics">
+                        <div><small>Links sent</small><strong>{site.links_total.toLocaleString("en-IN")}</strong></div>
+                        <div><small>Runs</small><strong>{site.runs}</strong></div>
+                        <div><small>SEO score</small><strong>{site.type === "youtube" ? "–" : site.audit_score !== null ? <>{site.audit_score}<em className="ws-of">/100</em></> : "Not checked"}{change ? <em className={change > 0 ? "up" : "down"}>{change > 0 ? "+" : ""}{change}</em> : null}</strong></div>
+                      </div>
+                      {site.growth.length > 1 && <GrowthChart points={site.growth} />}
+                      {paid && (
+                        <label className="toggle-row"><span><RefreshCw /> Weekly run<small>{site.weekly ? (due && due > new Date() ? `Next after ${due.toLocaleDateString()}` : "Due this week") : "Off"}</small></span><input type="checkbox" checked={site.weekly} onChange={() => toggleWeekly(site)} /><i /></label>
+                      )}
+                      <div className="ws-site-actions">
+                        <Button variant="secondary" onClick={() => runNow(site)}><Play /> Send more links</Button>
+                        <Link className="button button-primary" to={`/sites/${site.id}`}>Open <ArrowRight /></Link>
+                      </div>
+                    </>
+                  )}
+                  {site.runs === 0 && <Link className="text-link ws-site-open" to={`/sites/${site.id}`}>Open website page <ArrowRight /></Link>}
                 </article>
               );
             })}
           </div>
         </>
       )}
+    </div>
+  );
+}
+
+type SiteRun = RunSummary & { by_admin: boolean | null };
+type DomainAuthority = { moz_da: number | null; moz_pa: number | null; spam_score: number | null; open_page_rank: number | null; tranco_rank: number | null; referring_domains: number | null; registered_at: string | null; checked_at: string };
+type SiteDetailData = {
+  site: Omit<SavedSite, "growth" | "scores">;
+  runs: SiteRun[];
+  growth: SavedSite["growth"];
+  scores: { date: string; score: number }[];
+  authority: DomainAuthority | null;
+};
+
+// Everything about one website: overview, quick actions, links over time, SEO score history,
+// authority and its runs with their link lists and CSV reports.
+function SiteDetailPage({ id }: { id: string }) {
+  const { profile } = useAuth();
+  const navigate = useNavigate();
+  const openUpgrade = useUpgrade();
+  const paid = profile?.plan === "pro";
+  const [data, setData] = useState<SiteDetailData | null>(null);
+  const [error, setError] = useState("");
+  const [missing, setMissing] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [name, setName] = useState("");
+  const [category, setCategory] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [exporting, setExporting] = useState("");
+  const notify = useToast();
+
+  const load = () => api<SiteDetailData>(`/sites/${id}`).then(result => { setData(result); setError(""); }).catch(cause => {
+    if ((cause as { status?: number }).status === 404) setMissing(true);
+    else setError(cause instanceof Error ? cause.message : "Could not load this website.");
+  });
+  useEffect(() => { load(); }, [id]);
+
+  if (missing) {
+    return (
+      <div className="dashboard-stack">
+        <PageHeader crumbs={[{ label: "Websites", to: "/sites" }, { label: "Not found" }]} title="Website not found" copy="It may have been removed." actions={<Link className="button button-secondary" to="/sites">Back to websites</Link>} />
+      </div>
+    );
+  }
+  if (!data) {
+    return <div className="dashboard-stack">{error ? <div className="ws-alert" role="alert"><CircleHelp /> {error}</div> : <PageSkeleton />}</div>;
+  }
+
+  const { site, runs, growth, scores, authority } = data;
+  const title = site.name || site.host;
+  const youtube = site.type === "youtube";
+  const latest = scores.at(-1)?.score ?? site.audit_score;
+  const change = scores.length > 1 ? scores.at(-1)!.score - scores.at(-2)!.score : null;
+  const weeklyRuns = runs.filter(run => run.by_admin).length;
+  const unfinished = runs.filter(run => run.left > 0).length;
+
+  const startEdit = () => { setName(site.name ?? ""); setCategory(site.category ?? ""); setError(""); setEditing(true); };
+  const saveEdit = async (event: FormEvent) => {
+    event.preventDefault();
+    setSaving(true); setError("");
+    try {
+      const result = await api<{ site: { name: string | null; category: string | null } }>(`/sites/${id}`, { method: "PATCH", body: JSON.stringify({ name, category }) });
+      setData(current => current && { ...current, site: { ...current.site, name: result.site.name, category: result.site.category } });
+      setEditing(false);
+      notify("Website saved");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not save the changes.");
+    }
+    setSaving(false);
+  };
+  const runGenerator = () => {
+    if (youtube && !paid) return openUpgrade();
+    try { localStorage.setItem("linkpulse-hero-intent", JSON.stringify({ url: site.url, autoStart: false })); } catch { /* Storage can be blocked. */ }
+    navigate("/generator");
+  };
+  const runAudit = () => {
+    // The audit page runs this URL on its own for signed-in users (src/app/website-audit/audit-tool.tsx).
+    try { localStorage.setItem("linkpulse-audit-intent", site.url); } catch { /* Storage can be blocked. */ }
+    navigate("/tools/audit");
+  };
+  // The DA/PA checker opens with this site's domain and checks it straight away.
+  const checkAuthority = () => saveToolIntent("authority", { domains: site.host });
+  const toggleWeekly = async () => {
+    if (!paid) return openUpgrade();
+    setData(current => current && { ...current, site: { ...current.site, weekly: !site.weekly } });
+    try { await api(`/sites/${id}`, { method: "PATCH", body: JSON.stringify({ weekly: !site.weekly }) }); }
+    catch (cause) { setError(cause instanceof Error ? cause.message : "Could not update weekly runs."); load(); }
+  };
+  const remove = async () => {
+    if (!window.confirm(`Remove ${title} from Websites? Its runs stay in your backlink history.`)) return;
+    try { await api(`/sites/${id}`, { method: "DELETE" }); notify("Website removed"); navigate("/sites"); }
+    catch (cause) { setError(cause instanceof Error ? cause.message : "Could not remove the website."); }
+  };
+  const exportRun = async (runId: string) => {
+    setExporting(runId); setError("");
+    try { await downloadRunCsv(runId); notify("CSV downloaded"); } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not export this run."); }
+    setExporting("");
+  };
+  const resume = (runId: string) => {
+    try { localStorage.setItem("linkpulse-resume-run", runId); } catch { /* Storage can be blocked. */ }
+    navigate("/generator");
+  };
+
+  const authorityRows: [label: string, value: string][] = authority ? [
+    ["Domain Authority (Moz)", authority.moz_da !== null ? String(Math.round(authority.moz_da)) : "–"],
+    ["Page Authority (Moz)", authority.moz_pa !== null ? String(Math.round(authority.moz_pa)) : "–"],
+    ["Spam score", authority.spam_score !== null ? `${Math.round(authority.spam_score)}%` : "–"],
+    ["OpenPageRank", authority.open_page_rank !== null ? `${authority.open_page_rank}/10` : "–"],
+    ["Tranco rank", authority.tranco_rank !== null ? `#${authority.tranco_rank.toLocaleString("en-IN")}` : "Not in top 1M"],
+    ["Referring domains", authority.referring_domains !== null ? authority.referring_domains.toLocaleString("en-IN") : "–"],
+  ] : [];
+
+  const lastAuthority = authority?.moz_da ?? null;
+  // Small empty state: icon, one line, one button.
+  const Empty = ({ icon: Icon, title: heading, text, action }: { icon: typeof Zap; title: string; text: string; action?: ReactNode }) => (
+    <div className="ws-empty-box"><span><Icon /></span><strong>{heading}</strong><p>{text}</p>{action}</div>
+  );
+
+  return (
+    <div className="dashboard-stack">
+      <nav className="ws-crumbs" aria-label="Breadcrumb"><span><Link to="/sites">Websites</Link><ChevronRight aria-hidden="true" /></span><span><span aria-current="page">{title}</span></span></nav>
+      {error && <div className="ws-alert" role="alert"><CircleHelp /> {error}</div>}
+
+      <section className="panel ws-hero dash-banner-look">
+        <div className="ws-hero-top">
+          <span className="ws-hero-logo"><SiteLogo url={site.url} /></span>
+          <div className="ws-hero-text">
+            <h1>{title}</h1>
+            <div className="ws-head-copy">
+              <a href={site.url} target="_blank" rel="noreferrer">{site.url.replace(/^https?:\/\//, "")} <ExternalLink size={12} /></a>
+              {categoryLabel(site.category) && <span className="ws-chip">{categoryLabel(site.category)}</span>}
+              <span className="ws-chip muted">{youtube ? "YouTube video" : "Website"}</span>
+              <span>Added {shortDate(site.created_at)}</span>
+            </div>
+          </div>
+          <div className="ws-head-actions">
+            <Button variant="secondary" onClick={editing ? () => setEditing(false) : startEdit}><Pencil /> {editing ? "Cancel" : "Edit"}</Button>
+            <Button onClick={runGenerator}>{youtube && !paid ? <LockKeyhole /> : <Play />} Run generator</Button>
+          </div>
+        </div>
+        <dl className="ws-hero-stats">
+          <div><dt>Links sent</dt><dd><CountUp value={site.links_total} /></dd><small>{site.runs} {site.runs === 1 ? "run" : "runs"}{weeklyRuns ? ` · ${weeklyRuns} weekly` : ""}</small></div>
+          <div><dt>Last run</dt><dd>{site.last_run_at ? shortDate(site.last_run_at) : "–"}</dd><small>{site.last_run_at ? timeAgo(site.last_run_at) : "Not run yet"}</small></div>
+          <div><dt>SEO score</dt><dd>{youtube ? "–" : latest ?? "–"}{change ? <em className={change > 0 ? "up" : "down"}>{change > 0 ? "+" : ""}{change}</em> : null}</dd><small>{youtube ? "For websites only" : latest !== null ? "Out of 100" : "Not audited yet"}</small></div>
+          <div><dt>Domain Authority</dt><dd>{youtube || lastAuthority === null ? "–" : Math.round(lastAuthority)}</dd><small>{youtube ? "For websites only" : authority ? `Checked ${shortDate(authority.checked_at)}` : "Not checked yet"}</small></div>
+          <div><dt>Unfinished runs</dt><dd>{unfinished}</dd><small>{unfinished ? "Resume below" : "All complete"}</small></div>
+        </dl>
+      </section>
+
+      {editing && (
+        <form className="panel ws-form" onSubmit={saveEdit}>
+          <div><h2>Edit website</h2><p>Give it a name you will recognise and a category to filter by.</p></div>
+          <div className="ws-form-grid two"><SiteFields name={name} category={category} onName={setName} onCategory={setCategory} /></div>
+          <div className="ws-form-actions">
+            <button type="button" className="button button-ghost" onClick={() => setEditing(false)}>Cancel</button>
+            <button type="submit" className="button button-primary" disabled={saving}>{saving ? <LoaderCircle className="spin" /> : <Check />} Save</button>
+          </div>
+        </form>
+      )}
+
+      <div className="ws-detail">
+        <div className="ws-detail-main">
+          <section className="panel ws-card">
+            <div className="ws-card-head"><div><h2>Links over time</h2><p>Total links sent to {title}, run by run.</p></div></div>
+            {growth.length > 1
+              ? <div className="ws-chart"><AreaChart data={growth.map(point => ({ date: point.date, value: point.total }))} label="Links sent" format={value => value.toLocaleString("en-IN")} /></div>
+              : <Empty icon={BarChart3} title={growth.length ? "One run so far" : "No runs yet"} text={growth.length ? "The chart fills in after the next run." : `Run the generator for ${title} to start the chart.`} action={<Button variant="secondary" onClick={runGenerator}><Play /> Run generator</Button>} />}
+          </section>
+
+          <section className="panel ws-card">
+            <div className="ws-card-head"><div><h2>Runs and reports</h2><p>Open a run to see its links, or download its CSV.</p></div><Link className="text-link" to="/history">All history <ArrowRight /></Link></div>
+            {!runs.length ? (
+              <Empty icon={HistoryIcon} title="No runs for this website yet" text="Each run's links and CSV report will be listed here." action={<Button onClick={runGenerator}><Play /> Run the generator</Button>} />
+            ) : (
+              <div className="ws-table-wrap">
+                <table className="ws-table">
+                  <thead><tr><th>Date</th><th>Links sent</th><th>Status</th><th>Started by</th><th aria-label="Actions" /></tr></thead>
+                  <tbody>
+                    {runs.map(run => (
+                      <tr key={run.id}>
+                        <td><Link className="ws-row-title" to={`/history/${run.id}`}>{new Date(run.created_at).toLocaleString()}</Link></td>
+                        <td>{run.links_success.toLocaleString("en-IN")} / {run.links_total.toLocaleString("en-IN")}</td>
+                        <td><em className={`run-status ${run.status}`}>{RUN_STATUS[run.status] ?? "Complete"}</em></td>
+                        <td>{run.by_admin ? "Weekly run" : "You"}</td>
+                        <td className="ws-cell-actions">
+                          <Link className="button button-ghost" to={`/history/${run.id}`}>Links</Link>
+                          <Button variant="ghost" onClick={() => exportRun(run.id)} disabled={exporting === run.id}>{exporting === run.id ? <LoaderCircle className="spin" /> : <Download />} CSV</Button>
+                          {run.left > 0 && <Button variant="secondary" onClick={() => resume(run.id)}><Play /> Resume</Button>}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        </div>
+
+        <aside className="ws-detail-side">
+          <section className="panel ws-card">
+            <div className="ws-card-head"><div><h2>Quick actions</h2></div></div>
+            <div className="ws-quick">
+              <button type="button" onClick={runGenerator}><span className="dash-stat-icon blue"><Zap /></span><div><strong>Run the generator {youtube && !paid && <em className="ws-lock"><LockKeyhole /> Paid</em>}</strong><small>Send it to more lookup and SEO pages</small></div><ArrowRight /></button>
+              {!youtube && <>
+                <button type="button" onClick={runAudit}><span className="dash-stat-icon green"><ShieldCheck /></span><div><strong>Website audit</strong><small>90+ checks, score out of 100</small></div><ArrowRight /></button>
+                <Link to="/tools/authority" onClick={checkAuthority}><span className="dash-stat-icon gold"><Activity /></span><div><strong>Check authority</strong><small>Moz DA/PA, OpenPageRank, Tranco</small></div><ArrowRight /></Link>
+                <Link to="/tools/links"><span className="dash-stat-icon red"><Link2 /></span><div><strong>Broken links</strong><small>Broken and nofollow links on a page</small></div><ArrowRight /></Link>
+              </>}
+            </div>
+          </section>
+
+          <section className={paid ? "panel ws-card ws-weekly-card" : "panel ws-card ws-weekly-card locked"}>
+            <div className="ws-weekly-row">
+              <span className="dash-stat-icon blue"><RefreshCw /></span>
+              <div><strong>Weekly runs {!paid && <em className="ws-lock"><LockKeyhole /> Paid plans</em>}</strong><small>{paid ? (site.weekly ? "On: a fresh run every week." : "Off for this website.") : "A fresh run every week, so new links keep appearing."}</small></div>
+              {paid
+                ? <label className="toggle-row"><input type="checkbox" checked={site.weekly} onChange={toggleWeekly} aria-label="Weekly runs" /><i /></label>
+                : <button type="button" className="button button-secondary ov-mini" onClick={openUpgrade}>See plans</button>}
+            </div>
+          </section>
+
+          {!youtube && (
+            <section className="panel ws-card">
+              <div className="ws-card-head"><div><h2>SEO score</h2><p>Saved audit scores.</p></div></div>
+              {scores.length ? (
+                <div className="ws-scores">
+                  <ScoreSpark points={scores} />
+                  <ul>{[...scores].reverse().slice(0, 4).map(point => <li key={point.date}><span>{shortDate(point.date)}</span><strong>{point.score}/100</strong></li>)}</ul>
+                </div>
+              ) : <Empty icon={ShieldCheck} title="No saved score yet" text="Run an audit to see this website's score and fixes." action={<Button variant="secondary" onClick={runAudit}><ShieldCheck /> Run an audit</Button>} />}
+            </section>
+          )}
+
+          {!youtube && (
+            <section className="panel ws-card">
+              <div className="ws-card-head"><div><h2>Authority</h2><p>{authority ? `Checked ${shortDate(authority.checked_at)}` : "From the DA/PA checker"}</p></div></div>
+              {authority
+                ? <dl className="ws-authority compact">{authorityRows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+                : <Empty icon={Activity} title="Not checked yet" text={`See ${site.host}'s Moz Domain Authority, OpenPageRank and Tranco rank.`} action={<Link className="button button-secondary" to="/tools/authority" onClick={checkAuthority}><Activity /> Check authority</Link>} />}
+            </section>
+          )}
+
+          <section className="ws-danger">
+            <div><strong>Remove this website</strong><small>Its runs stay in your backlink history.</small></div>
+            <Button variant="secondary" onClick={remove}><Trash2 /> Remove</Button>
+          </section>
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+// ── Support: tickets for questions, bug reports and feature ideas ──
+type TicketKind = "question" | "bug" | "idea";
+type TicketSummary = { id: string; ref: string; kind: TicketKind; subject: string; status: "open" | "answered" | "closed"; priority: string; unread_user: boolean; last_message_at: string; created_at: string };
+type TicketMessage = { id: number; author: "user" | "guest" | "admin"; body: string; created_at: string };
+const TICKET_KIND_INFO: Record<TicketKind, { label: string; Icon: typeof Zap; tone: string }> = {
+  question: { label: "Question", Icon: MessageCircle, tone: "blue" },
+  bug: { label: "Bug report", Icon: Bug, tone: "red" },
+  idea: { label: "Feature idea", Icon: Lightbulb, tone: "gold" },
+};
+const TICKET_STATUS_LABEL: Record<TicketSummary["status"], string> = { open: "Waiting for us", answered: "Answered", closed: "Closed" };
+
+function NewTicketForm({ initialKind = "question", onCancel }: { initialKind?: TicketKind; onCancel: () => void }) {
+  const navigate = useNavigate();
+  const notify = useToast();
+  const [kind, setKind] = useState<TicketKind>(initialKind);
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    setBusy(true); setError("");
+    try {
+      // No subject field: the server titles the ticket from the message's first line.
+      const result = await api<{ id: string; ref: string }>("/support/tickets", { method: "POST", body: JSON.stringify({ kind, message, page: window.location.pathname, source: "dashboard" }) });
+      notify(`Ticket ${result.ref} created`);
+      navigate(`/support/${result.id}`);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not create the ticket.");
+      setBusy(false);
+    }
+  };
+  return (
+    <form className="panel ws-form sp-new" onSubmit={submit}>
+      <div><h2>New ticket</h2><p>Tell us what you need. We reply here in your dashboard.</p></div>
+      <div className="sp-kinds" role="radiogroup" aria-label="Type">
+        {(Object.keys(TICKET_KIND_INFO) as TicketKind[]).map(key => {
+          const { label, Icon, tone } = TICKET_KIND_INFO[key];
+          return <button type="button" role="radio" aria-checked={kind === key} key={key} className={kind === key ? "active" : ""} onClick={() => setKind(key)}><span className={`dash-stat-icon ${tone}`}><Icon /></span>{label}</button>;
+        })}
+      </div>
+      {kind === "idea" && <p className="sp-reward"><Gift /> If we build your idea, you get 1 month of Pro free.</p>}
+      <div className="ws-form-grid two sp-fields">
+        <label className="sp-message">Message<textarea value={message} onChange={event => setMessage(event.target.value)} maxLength={5000} required minLength={10} rows={5} placeholder={kind === "bug" ? "What did you do, what happened, and what did you expect?" : kind === "idea" ? "What should we build, and how would it help you?" : "How can we help? e.g. How do weekly runs work?"} /></label>
+      </div>
+      {error && <p className="ws-form-error" role="alert">{error}</p>}
+      <div className="ws-form-actions">
+        <button type="button" className="button button-ghost" onClick={onCancel}>Cancel</button>
+        <button type="submit" className="button button-primary" disabled={busy}>{busy ? <LoaderCircle className="spin" /> : <Send />} Send</button>
+      </div>
+    </form>
+  );
+}
+
+function SupportPage() {
+  const [data, setData] = useState<{ tickets: TicketSummary[]; unread: number; ready: boolean } | null>(null);
+  const [error, setError] = useState("");
+  // /support?new=1 (header button) or ?new=idea opens the form straight away.
+  const [creating, setCreating] = useState<TicketKind | null>(() => {
+    if (typeof window === "undefined") return null;
+    const value = new URLSearchParams(window.location.search).get("new");
+    return value === "bug" || value === "idea" ? value : value ? "question" : null;
+  });
+  useEffect(() => { api<{ tickets: TicketSummary[]; unread: number; ready: boolean }>("/support/tickets").then(setData).catch(cause => setError(cause instanceof Error ? cause.message : "Could not load your tickets.")); }, []);
+  const tickets = data?.tickets ?? [];
+  const open = tickets.filter(t => t.status !== "closed").length;
+
+  return (
+    <div className="dashboard-stack">
+      <PageHeader
+        minimal
+        icon={LifeBuoy}
+        eyebrow="Support"
+        title="How can we help?"
+        copy="Ask a question, report a bug or suggest a feature. We reply right here, and you'll see a red dot when there's a new reply."
+        actions={!creating && <Button onClick={() => setCreating("question")}><Plus /> New ticket</Button>}
+        visual={(
+          <BannerCard title="Your tickets">
+            <div className="bcard-big"><strong>{open}</strong><span>open</span></div>
+            <div className="bcard-foot"><span>{data?.unread ?? 0} unread {(data?.unread ?? 0) === 1 ? "reply" : "replies"}</span><span>{tickets.length} in total</span></div>
+          </BannerCard>
+        )}
+      />
+      {error && <div className="ws-alert" role="alert"><CircleHelp /> {error}</div>}
+      {creating && <NewTicketForm initialKind={creating} onCancel={() => setCreating(null)} />}
+      {data && !data.ready && <div className="ws-alert"><CircleHelp /> Support is being set up. Please use the contact page for now.</div>}
+      <section className="panel ws-card">
+        <div className="ws-card-head"><div><h2>Your tickets</h2><p>Newest activity first.</p></div></div>
+        {!data && !error && <div className="sp-list">{[0, 1, 2].map(i => <div className="sp-row" key={i}><Skeleton style={{ width: 34, height: 34 }} /><div><Skeleton style={{ width: "60%", height: 14 }} /><Skeleton style={{ width: "30%", height: 10, marginTop: 6 }} /></div></div>)}</div>}
+        {data && !tickets.length && <div className="ws-empty-box"><span><LifeBuoy /></span><strong>No tickets yet</strong><p>Questions, bug reports and ideas you send will appear here with our replies.</p><Button variant="secondary" onClick={() => setCreating("question")}><Plus /> New ticket</Button></div>}
+        {tickets.length > 0 && (
+          <div className="sp-list">
+            {tickets.map(ticket => {
+              const { label, Icon, tone } = TICKET_KIND_INFO[ticket.kind];
+              return (
+                <Link className={ticket.unread_user ? "sp-row unread" : "sp-row"} key={ticket.id} to={`/support/${ticket.id}`}>
+                  <span className={`dash-stat-icon ${tone}`}><Icon /></span>
+                  <div><strong>{ticket.subject}</strong><small>{ticket.ref} · {label} · {timeAgo(ticket.last_message_at)}</small></div>
+                  {ticket.unread_user && <em className="sp-new-reply">New reply</em>}
+                  <span className={`sp-status ${ticket.status}`}>{TICKET_STATUS_LABEL[ticket.status]}</span>
+                  <ChevronRight />
+                </Link>
+              );
+            })}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function TicketPage({ id }: { id: string }) {
+  const notify = useToast();
+  const [data, setData] = useState<{ ticket: TicketSummary; messages: TicketMessage[] } | null>(null);
+  const [error, setError] = useState("");
+  const [missing, setMissing] = useState(false);
+  const [reply, setReply] = useState("");
+  const [busy, setBusy] = useState(false);
+  const endRef = useRef<HTMLDivElement>(null);
+  const load = () => api<{ ticket: TicketSummary; messages: TicketMessage[] }>(`/support/tickets/${id}`)
+    .then(result => { setData(result); setError(""); })
+    .catch(cause => { if ((cause as { status?: number }).status === 404) setMissing(true); else setError(cause instanceof Error ? cause.message : "Could not load the ticket."); });
+  useEffect(() => { load(); }, [id]);
+  // New replies show up within 15 seconds while the page is open and visible.
+  useEffect(() => {
+    const timer = window.setInterval(() => { if (document.visibilityState === "visible") load(); }, 15_000);
+    return () => window.clearInterval(timer);
+  }, [id]);
+  useEffect(() => { endRef.current?.scrollIntoView({ block: "nearest" }); }, [data?.messages.length]);
+
+  if (missing) return <div className="dashboard-stack"><PageHeader crumbs={[{ label: "Support", to: "/support" }, { label: "Not found" }]} title="Ticket not found" copy="It may belong to another account." actions={<Link className="button button-secondary" to="/support">Back to support</Link>} /></div>;
+  if (!data) return <div className="dashboard-stack">{error ? <div className="ws-alert" role="alert"><CircleHelp /> {error}</div> : <PageSkeleton />}</div>;
+
+  const { ticket, messages } = data;
+  const info = TICKET_KIND_INFO[ticket.kind];
+  const send = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!reply.trim()) return;
+    setBusy(true);
+    try {
+      const result = await api<{ message: TicketMessage }>(`/support/tickets/${id}/messages`, { method: "POST", body: JSON.stringify({ body: reply }) });
+      setData(current => current && { ticket: { ...current.ticket, status: "open" }, messages: [...current.messages, result.message] });
+      setReply("");
+      notify("Message sent");
+    } catch (cause) {
+      notify(cause instanceof Error ? cause.message : "Could not send.", "error");
+    }
+    setBusy(false);
+  };
+
+  return (
+    <div className="dashboard-stack">
+      <PageHeader
+        icon={LifeBuoy}
+        crumbs={[{ label: "Support", to: "/support" }, { label: ticket.ref }]}
+        title={ticket.subject}
+        copy={<><span className="ws-chip">{info.label}</span><span className={`sp-status ${ticket.status}`}>{TICKET_STATUS_LABEL[ticket.status]}</span><span>Opened {shortDate(ticket.created_at)}</span></>}
+      />
+      <section className="panel ws-card sp-thread-card">
+        <div className="sp-thread">
+          {messages.map(message => (
+            <div className={message.author === "admin" ? "sp-msg them" : "sp-msg me"} key={message.id}>
+              <span className="sp-avatar">{message.author === "admin" ? <LifeBuoy /> : <UserRound />}</span>
+              <div><div className="sp-bubble">{message.body}</div><small>{message.author === "admin" ? "Backlink Generator support" : "You"} · {timeAgo(message.created_at)}</small></div>
+            </div>
+          ))}
+          {ticket.status === "open" && messages.at(-1)?.author !== "admin" && <p className="sp-waiting"><Clock3 /> We've got your message and will reply here.</p>}
+          <div ref={endRef} />
+        </div>
+        <form className="sp-reply" onSubmit={send}>
+          <textarea value={reply} onChange={event => setReply(event.target.value)} maxLength={5000} rows={2} placeholder={ticket.status === "closed" ? "Write to reopen this ticket…" : "Write a reply…"} aria-label="Reply" onKeyDown={event => { if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) send(event as unknown as FormEvent); }} />
+          <Button type="submit" disabled={busy || !reply.trim()}>{busy ? <LoaderCircle className="spin" /> : <Send />} Send</Button>
+        </form>
+      </section>
     </div>
   );
 }
@@ -2408,7 +3451,12 @@ function Account() {
   }, []);
   const signOut = async () => { await supabase.auth.signOut(); navigate("/"); };
   return (
-    <div className="dashboard-stack"><div className="dashboard-intro"><div><h1>Account settings</h1><p>Manage your profile, plan, and account security.</p></div></div>
+    <div className="dashboard-stack"><PageHeader minimal icon={UserRound} visual={(
+      <BannerCard title="Your plan">
+        <div className="bcard-big"><strong>{planName(profile)}</strong><span>{profile?.plan === "pro" && profile.pro_until ? `until ${shortDate(profile.pro_until)}` : "1 free run"}</span></div>
+        <div className="bcard-foot"><span>{profile?.plan === "pro" ? "Unlimited runs" : "Paid plans from ₹99"}</span><span>No auto-renewal</span></div>
+      </BannerCard>
+    )} crumbs={[{ label: "Overview", to: "/dashboard" }, { label: "Account" }]} title="Account" copy="Your profile, plan, payments and account security." />
       {message && <div className="inline-error"><CircleHelp /> {message}</div>}
       <section className="panel account-section"><div><h2>Profile</h2><p>Your sign-in details.</p></div><div className="account-fields"><label>Email address<input value={profile?.email ?? ""} disabled /></label><Button variant="secondary" onClick={signOut}><LogOut /> Sign out</Button></div></section>
       <section className="panel account-section"><div><h2>Subscription</h2><p>Manage billing and your current plan.</p></div><div className="subscription-box"><div><strong className="subscription-name">Backlink Generator {planName(profile)} <Badge plan={planKey(profile)} /></strong><span>{profile?.plan === "pro" && profile.pro_until ? `Active until ${new Date(profile.pro_until).toLocaleDateString()}` : "Upgrade any time"}</span></div>{profile?.plan === "pro" ? <Button type="button" variant="secondary" onClick={openUpgrade}>{planKey(profile) === "pro" ? "Extend plan" : "Extend or upgrade"}</Button> : <Button type="button" variant="gold" onClick={openUpgrade}>See plans</Button>}</div></section>
@@ -2444,13 +3492,123 @@ const ONBOARDING_ICONS: Record<string, typeof Search> = {
 };
 // Progress bar sections. Screen 0 is the website URL, 1..5 are QUESTIONS, 6 is the plan.
 const ONBOARDING_SECTIONS = [{ name: "Your site", from: 0, to: 1 }, { name: "Your goals", from: 2, to: 3 }, { name: "Almost done", from: 4, to: 5 }, { name: "Your plan", from: 6, to: 6 }];
+
+// A screen in the flow that isn't a question: the 30-day growth chart. Kept out of QUESTIONS
+// (src/lib/onboarding.ts), which the admin Onboarding tab also reads.
+type GrowthScreen = { key: "growth"; title: string; help: string; multi?: undefined };
+const GROWTH_SCREEN: GrowthScreen = { key: "growth", title: "Watch your links add up", help: "Links sent to your site over 30 days, by plan." };
+const ONBOARDING_SCREENS: (Question | GrowthScreen)[] = [...QUESTIONS.filter(q => q.key !== "source"), GROWTH_SCREEN, ...QUESTIONS.filter(q => q.key === "source")];
+
+// Links each plan sends in 30 days, week by week: Free is one run of FREE_LINKS; paid plans
+// assume one run a week (the weekly run). These are the plan's own numbers, not a traffic forecast.
+const GROWTH_WEEKS = 4;
+const LIBRARY_MIN = 100_000; // LIBRARY_LABEL is "1 lakh+"
+const growthPoints = (tier: "free" | Tier) => Array.from({ length: GROWTH_WEEKS + 1 }, (_, week) =>
+  tier === "free" ? (week ? FREE_LINKS : 0) : week * (PLANS[tier].links ?? LIBRARY_MIN));
+
+// Real calendar dates for the growth charts' axes, counted from today:
+// "23 Nov" for days ahead, "Nov 2026" for months ahead.
+const dayLabel = (days: number) => new Date(Date.now() + days * 86_400_000).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+const monthLabel = (months: number) => { const date = new Date(); date.setDate(1); date.setMonth(date.getMonth() + months); return date.toLocaleDateString("en-IN", { month: "short", year: "numeric" }); };
+
+// Side card on the plan screen: links the chosen plan sends over its length, drawn like an
+// analytics chart. One run a week (4 a month); the plan's own numbers, not a traffic forecast.
+function PlanGrowthCard({ tier, period }: { tier: Tier; period: BillingPeriod }) {
+  const yearly = period === "yearly";
+  const steps = yearly ? 12 : GROWTH_WEEKS;
+  const perStep = (PLANS[tier].links ?? LIBRARY_MIN) * (yearly ? 4 : 1);
+  const points = Array.from({ length: steps + 1 }, (_, i) => i * perStep);
+  const total = points.at(-1)!;
+  const plus = PLANS[tier].links ? "" : "+";
+  const width = 280, height = 130, pad = 6;
+  const x = (i: number) => pad + (i / steps) * (width - pad * 2);
+  const y = (v: number) => height - pad - (v / total) * (height - pad * 2);
+  const line = points.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+  return (
+    <div className="ob-gcard">
+      <div className="ob-gcard-head"><span><BarChart3 /> Links sent</span><em>{yearly ? "12 months" : "30 days"}</em></div>
+      <strong className="ob-gcard-total">{shortNumber(total)}{plus}</strong>
+      <small>{PLANS[tier].name} · one run a week · ₹{periodPrice(tier, period).toLocaleString("en-IN")}</small>
+      <svg key={`${tier}-${period}`} className="ob-gcard-chart" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" role="img" aria-label={`${shortNumber(total)}${plus} links sent over ${yearly ? "12 months" : "30 days"} on ${PLANS[tier].name}`}>
+        <defs><linearGradient id="ob-gcard-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="var(--blue)" stopOpacity=".3" /><stop offset="100%" stopColor="var(--blue)" stopOpacity="0" /></linearGradient></defs>
+        {[0.25, 0.5, 0.75].map(f => <line key={f} className="ob-growth-grid" x1={pad} x2={width - pad} y1={y(total * f)} y2={y(total * f)} />)}
+        <path className="ob-growth-area" d={`${line} L${x(steps)},${height - pad} L${x(0)},${height - pad} Z`} fill="url(#ob-gcard-fill)" />
+        <path className="ob-growth-line" d={line} pathLength={1} />
+        <circle className="ob-gcard-dot" cx={x(steps)} cy={y(total)} r={4} />
+      </svg>
+      <div className="ob-gcard-axis">{(yearly ? [monthLabel(0), monthLabel(6), monthLabel(12)] : [dayLabel(0), dayLabel(14), dayLabel(28)]).map(label => <span key={label}>{label}</span>)}</div>
+    </div>
+  );
+}
+
+function OnboardingGrowth({ host }: { host: string }) {
+  const [tier, setTier] = useState<"free" | Tier>(POPULAR_TIER);
+  const points = growthPoints(tier);
+  const total = points.at(-1)!;
+  // The total counts up when a plan is picked, like a score climbing.
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) { setShown(total); return; }
+    let frame = 0;
+    const start = performance.now();
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / 900);
+      setShown(Math.round(total * (1 - (1 - t) ** 3)));
+      if (t < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [total]);
+
+  const width = 520, height = 210, padX = 16, padTop = 18, padBottom = 30;
+  const max = Math.max(...points, 1);
+  const x = (i: number) => padX + (i / GROWTH_WEEKS) * (width - padX * 2);
+  const y = (v: number) => height - padBottom - (v / max) * (height - padTop - padBottom);
+  const line = points.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+  const free = growthPoints("free").map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+  const label = tier === "free" ? "Free" : PLANS[tier].name;
+  const value = (v: number) => (tier !== "free" && !PLANS[tier].links ? `${shortNumber(v)}+` : shortNumber(v));
+
+  return (
+    <div className="ob-growth">
+      <div className="ob-growth-tabs" role="radiogroup" aria-label="Plan">
+        {(["free", ...TIERS] as ("free" | Tier)[]).map(key => (
+          <button key={key} type="button" role="radio" aria-checked={tier === key} className={tier === key ? "selected" : ""} onClick={() => setTier(key)}>
+            {key === "free" ? "Free" : PLANS[key].name}
+          </button>
+        ))}
+      </div>
+      <div className="ob-growth-total">
+        <strong>{tier !== "free" && !PLANS[tier].links ? `${shown.toLocaleString("en-IN")}+` : shown.toLocaleString("en-IN")}</strong>
+        <span>links sent to {host || "your site"} in 30 days on {label}</span>
+      </div>
+      <svg key={tier} className="ob-growth-chart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${label}: ${points.map(value).join(", ")} links by week`}>
+        <defs>
+          <linearGradient id="ob-growth-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="var(--blue)" stopOpacity=".28" /><stop offset="100%" stopColor="var(--blue)" stopOpacity="0" /></linearGradient>
+        </defs>
+        {[0.25, 0.5, 0.75, 1].map(f => <line key={f} className="ob-growth-grid" x1={padX} x2={width - padX} y1={y(max * f)} y2={y(max * f)} />)}
+        {tier !== "free" && <path className="ob-growth-free" d={free} />}
+        <path className="ob-growth-area" d={`${line} L${x(GROWTH_WEEKS)},${height - padBottom} L${x(0)},${height - padBottom} Z`} fill="url(#ob-growth-fill)" />
+        <path className="ob-growth-line" d={line} pathLength={1} />
+        {points.map((v, i) => i > 0 && (
+          <g key={i} className="ob-growth-point" style={{ animationDelay: `${0.15 + i * 0.18}s` }}>
+            <circle cx={x(i)} cy={y(v)} r={4.5} />
+            <text x={x(i)} y={y(v) - 10} textAnchor={i === GROWTH_WEEKS ? "end" : "middle"}>{value(v)}</text>
+          </g>
+        ))}
+        {points.map((_, i) => <text key={`w${i}`} className="ob-growth-axis" x={x(i)} y={height - 8} textAnchor={i === 0 ? "start" : i === GROWTH_WEEKS ? "end" : "middle"}>{dayLabel(i * 7)}</text>)}
+      </svg>
+    </div>
+  );
+}
 // The tip shown beside each screen on large displays.
 const ONBOARDING_TIPS: { title: string; text: string }[] = [
   { title: "Why we ask", text: "Your first run starts with this address, so you don't have to type it again." },
   { title: "Every site is different", text: "Blogs, stores and channels each get found in different ways. We'll point you to the right first step." },
   { title: "One goal at a time", text: "Sites that focus on one goal first see results sooner. You can change it later." },
   { title: "No jargon", text: "New to backlinks? We'll explain each step in plain language as you go." },
-  { title: "Honest answers", text: "Tell us what would make you trust us. We'll answer it on the next screen." },
+  { title: "Steady beats once", text: "Search engines keep coming back to sites that keep getting new links. One run is a start; weekly runs keep it going." },
   { title: "Last question", text: "This helps us know where people find us. Thanks for taking a minute." },
   { title: "Ready to go", text: `Your free run sends ${FREE_LINKS} links and shows every page live, so you can check each one.` },
 ];
@@ -2509,11 +3667,17 @@ function SitePreview({ url }: { url: string }) {
 
 // Starting prices of other link-building tools, from their own sites (Nov 2026, ₹ at ~₹88/$).
 // Re-check before changing; never show a figure that wasn't verified.
-const RIVAL_PRICES = [
-  { name: "SEnuke AI", price: "₹7,000", note: "$79 for 30 days" },
-  { name: "Money Robot", price: "₹5,900/mo", note: "$67/month, Windows software" },
-  { name: "GSA SER", price: "₹11,200", note: "$127 licence, Windows; captchas & proxies extra" },
+// Other tools' prices, from each tool's own website (Nov 2026, ₹ at ~₹88/$). "period" prices
+// repeat every month, so a year costs 12×; a "licence" is paid once. "% less" compares the
+// same length of time and only shows when we really are cheaper.
+const RIVALS: { name: string; inr: number; kind: "period" | "licence"; unit: string; note: string }[] = [
+  { name: "SEnuke AI", inr: 7000, kind: "period", unit: "30 days", note: "$79 for 30 days" },
+  { name: "Money Robot", inr: 5900, kind: "period", unit: "month", note: "$67/month, Windows software" },
+  { name: "GSA SER", inr: 11_200, kind: "licence", unit: "licence", note: "$127 one-time licence, Windows; captchas & proxies extra" },
 ];
+const rivalCost = (rival: (typeof RIVALS)[number], period: BillingPeriod) => rival.kind === "period" && period === "yearly" ? rival.inr * 12 : rival.inr;
+const rivalPrice = (rival: (typeof RIVALS)[number], period: BillingPeriod) =>
+  `₹${rivalCost(rival, period).toLocaleString("en-IN")}${rival.kind === "licence" ? " once" : period === "yearly" ? "/year" : `/${rival.unit}`}`;
 
 // One is picked at random for the onboarding loading screen.
 const ONBOARDING_QUOTES: { text: string; by?: string }[] = [
@@ -2546,7 +3710,7 @@ const ONBOARDING_BADGES: Partial<Record<Tier, string>> = { lite: "Best value", m
 function Onboarding({ onDone }: { onDone: () => void }) {
   const navigate = useNavigate();
   const { session } = useAuth();
-  const total = QUESTIONS.length + 1;
+  const total = ONBOARDING_SCREENS.length + 1;
   // A refresh picks up where the user left off: the step and answers so far live in this
   // browser, and answers already saved to the account (last screen reached) reopen the plan screen.
   const progressKey = `linkpulse-onboarding-${session?.user.id ?? "guest"}`;
@@ -2567,7 +3731,7 @@ function Onboarding({ onDone }: { onDone: () => void }) {
     try { localStorage.setItem(progressKey, JSON.stringify({ step, answers })); } catch { /* Storage can be blocked. */ }
   }, [progressKey, step, answers]);
   const forgetProgress = () => { try { localStorage.removeItem(progressKey); } catch { /* Storage can be blocked. */ } };
-  const question = step >= 1 ? QUESTIONS[step - 1] : undefined;
+  const question = step >= 1 ? ONBOARDING_SCREENS[step - 1] : undefined;
   const done = step >= total;
 
   const [error, setError] = useState("");
@@ -2590,7 +3754,7 @@ function Onboarding({ onDone }: { onDone: () => void }) {
     setSaving(false);
   };
   const pick = (value: string) => {
-    if (!question) return;
+    if (!question || question.key === "growth") return;
     setError("");
     if (question.multi) {
       const list = answers.trust ?? [];
@@ -2604,6 +3768,7 @@ function Onboarding({ onDone }: { onDone: () => void }) {
   };
   const skip = async () => { await save({ skipped: true }, true); forgetProgress(); onDone(); };
   const [chosenTier, setChosenTier] = useState<Tier>("lite");
+  const [period, setPeriod] = useState<BillingPeriod>(DEFAULT_PERIOD);
   const [paying, setPaying] = useState(false);
   const [payError, setPayError] = useState("");
   // Hands the site to the generator (or the audit, for ranking goals) for after onboarding.
@@ -2621,13 +3786,13 @@ function Onboarding({ onDone }: { onDone: () => void }) {
     await save(answers, true);
     forgetProgress();
     onDone();
-    navigate(audit ? "/website-audit" : "/generator");
+    navigate(audit ? "/tools/audit" : "/generator");
   };
   // Closing the checkout keeps the user here to pick again or continue free.
   const pay = async () => {
     setPaying(true); setPayError("");
     try {
-      if ((await payWithRazorpay(chosenTier)) === "paid") {
+      if ((await payWithRazorpay(chosenTier, period)) === "paid") {
         keepIntent();
         await save(answers, true);
         forgetProgress();
@@ -2643,7 +3808,7 @@ function Onboarding({ onDone }: { onDone: () => void }) {
   const sectionIndex = ONBOARDING_SECTIONS.findIndex(s => step >= s.from && step <= s.to);
   // On the plan screen the tip describes the plan currently picked.
   const tip = done
-    ? { title: `${PLANS[chosenTier].name}: ₹${PLANS[chosenTier].monthly.toLocaleString("en-IN")} for 30 days`, text: "", items: [PLANS[chosenTier].links ? `Up to ${PLANS[chosenTier].linksLabel} links per run` : `Every link in the ${LIBRARY_LABEL} library`, "Unlimited runs", "YouTube backlink mode", "Unlimited website audits", "One payment, no auto-renewal"] }
+    ? { title: `${PLANS[chosenTier].name}: ₹${periodPrice(chosenTier, period).toLocaleString("en-IN")} for ${periodLength(period)}`, text: "", items: [PLANS[chosenTier].links ? `Up to ${PLANS[chosenTier].linksLabel} links per run` : `Every link in the ${LIBRARY_LABEL} library`, "Unlimited runs", "YouTube backlink mode", "Unlimited website audits", "One payment, no auto-renewal"] }
     : { ...ONBOARDING_TIPS[Math.min(step, ONBOARDING_TIPS.length - 1)], items: undefined as string[] | undefined };
   const label = (key: "site" | "goal" | "experience") => QUESTIONS.find(q => q.key === key)?.options.find(([v]) => v === answers[key])?.[1];
   // Each row shows the icon of the answer picked, or a faded default until it is answered.
@@ -2664,6 +3829,11 @@ function Onboarding({ onDone }: { onDone: () => void }) {
       </>
     );
     action = <button type="button" className="ob-continue" onClick={next}>{answers.url ? "Continue" : "Skip for now"} <ArrowRight /></button>;
+  } else if (question?.key === "growth") {
+    title = question.title;
+    hint = question.help;
+    body = <OnboardingGrowth host={(answers.url ?? "").replace(/^https?:\/\/(www\.)?/, "").replace(/\/.*$/, "")} />;
+    action = <button type="button" className="ob-continue" onClick={next}>Continue <ArrowRight /></button>;
   } else if (question) {
     title = question.title;
     hint = question.help;
@@ -2693,9 +3863,11 @@ function Onboarding({ onDone }: { onDone: () => void }) {
   } else {
     const chosen = PLANS[chosenTier];
     title = "You're all set! Pick your plan";
-    hint = "One-time payment for 30 days · no auto-renewal";
+    const ours = periodPrice(chosenTier, period);
+    hint = "One-time payment · no auto-renewal";
     body = (
       <div className="ob-plan">
+        <PeriodToggle period={period} onChange={value => { setPeriod(value); setPayError(""); }} />
         <div className="ob-plans" role="radiogroup" aria-label="Plan">
           {TIERS.map(tier => {
             const p = PLANS[tier];
@@ -2707,17 +3879,20 @@ function Onboarding({ onDone }: { onDone: () => void }) {
                   <strong>{p.name}{ONBOARDING_BADGES[tier] && <em>{ONBOARDING_BADGES[tier]}</em>}</strong>
                   <small>{p.links ? `Up to ${p.linksLabel} links per run` : `Every link in the ${LIBRARY_LABEL} library`} · unlimited runs</small>
                 </span>
-                <span className="ob-plan-price"><b>₹{p.monthly.toLocaleString("en-IN")}</b><small>30 days</small></span>
+                <span className="ob-plan-price"><b>₹{periodPrice(tier, period).toLocaleString("en-IN")}</b><small>{period === "yearly" ? `1 year · ₹${perMonth(tier)}/mo` : "30 days"}</small></span>
               </button>
             );
           })}
         </div>
         <div className="ob-plan-perks">
-          <p>What other backlink tools charge</p>
+          <p>What other backlink tools charge {period === "yearly" ? "for a year" : "for 30 days"}</p>
           <ul className="ob-rivals">
-            {RIVAL_PRICES.map(r => <li key={r.name}><span><b>{r.name}</b><s>{r.price}</s></span><small>{r.note}</small></li>)}
+            {RIVALS.map(r => {
+              const less = Math.floor((1 - ours / rivalCost(r, period)) * 100);
+              return <li key={r.name}><span><b>{r.name}</b><s>{rivalPrice(r, period)}</s>{less > 0 && <em className="ob-save">{less}% less</em>}</span><small>{r.note}</small></li>;
+            })}
           </ul>
-          <strong>{SITE_NAME} {PLANS.lite.name}: ₹{PLANS.lite.monthly} for 30 days · online, nothing to install</strong>
+          <strong>{SITE_NAME} {PLANS[chosenTier].name}: ₹{ours.toLocaleString("en-IN")} for {periodLength(period)} · online, nothing to install</strong>
           <small>Prices from each tool's own website, Nov 2026 (₹ at ~₹88/$).</small>
         </div>
         {payError && <p className="ob-error" role="alert">{payError}</p>}
@@ -2726,7 +3901,7 @@ function Onboarding({ onDone }: { onDone: () => void }) {
     action = (
       <>
         <button type="button" className="ob-continue" onClick={pay} disabled={saving || paying}>
-          {paying ? <LoaderCircle className="spin" /> : <>Pay ₹{chosen.monthly.toLocaleString("en-IN")} · {chosen.name} for 30 days <ArrowRight /></>}
+          {paying ? <LoaderCircle className="spin" /> : <>Pay ₹{periodPrice(chosenTier, period).toLocaleString("en-IN")} · {chosen.name} for {periodLength(period)} <ArrowRight /></>}
         </button>
         <button type="button" className="ob-link" onClick={finish} disabled={paying}>Continue with Free ({FREE_LINKS} links)</button>
       </>
@@ -2772,7 +3947,9 @@ function Onboarding({ onDone }: { onDone: () => void }) {
           </div>
         </div>
         <aside className="ob-side">
-          <div className="ob-card ob-tip"><span className="ob-icon"><Sparkles /></span><strong>{tip.title}</strong>{tip.items ? <ul className="ob-tip-list">{tip.items.map(item => <li key={item}><CheckCircle2 /> {item}</li>)}</ul> : <p>{tip.text}</p>}</div>
+          {done
+            ? <div className="ob-card ob-tip ob-tip-chart"><PlanGrowthCard tier={chosenTier} period={period} /></div>
+            : <div className="ob-card ob-tip"><span className="ob-icon"><Sparkles /></span><strong>{tip.title}</strong>{tip.items ? <ul className="ob-tip-list">{tip.items.map(item => <li key={item}><CheckCircle2 /> {item}</li>)}</ul> : <p>{tip.text}</p>}</div>}
         </aside>
       </div>
 
@@ -2782,170 +3959,354 @@ function Onboarding({ onDone }: { onDone: () => void }) {
 }
 
 // Dashboard home: totals, recent runs, saved sites and shortcuts in one place.
-function DashboardHome() {
+// ── Dashboard building blocks: count-up numbers, skeletons, tiny trend lines ──
+
+// Counts up to `value` (eased), and from the old value when it changes. Instant with reduced motion.
+function useCountUp(value: number, ms = 800) {
+  const [shown, setShown] = useState(0);
+  const from = useRef(0);
+  useEffect(() => {
+    if (typeof window === "undefined" || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) { setShown(value); from.current = value; return; }
+    const start = performance.now();
+    const begin = from.current;
+    let frame = 0;
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / ms);
+      const next = Math.round(begin + (value - begin) * (1 - (1 - t) ** 3));
+      setShown(next);
+      if (t < 1) frame = requestAnimationFrame(tick); else from.current = value;
+    };
+    frame = requestAnimationFrame(tick);
+    return () => { cancelAnimationFrame(frame); from.current = value; };
+  }, [value, ms]);
+  return shown;
+}
+
+function CountUp({ value }: { value: number }) {
+  return <>{useCountUp(value).toLocaleString("en-IN")}</>;
+}
+
+// Grey placeholder in the shape of content that is still loading.
+function Skeleton({ className = "", style }: { className?: string; style?: React.CSSProperties }) {
+  return <span className={`skeleton ${className}`} style={style} aria-hidden="true" />;
+}
+
+// A small trend line from a list of numbers (no axes).
+function Sparkline({ values, className = "" }: { values: number[]; className?: string }) {
+  if (values.length < 2 || values.every(v => v === 0)) return <svg className={`sparkline flat ${className}`} viewBox="0 0 100 28" aria-hidden="true"><line x1="0" x2="100" y1="24" y2="24" /></svg>;
+  const max = Math.max(...values, 1);
+  const min = Math.min(...values);
+  const span = Math.max(max - min, 1);
+  const x = (i: number) => (i / (values.length - 1)) * 100;
+  const y = (v: number) => 25 - ((v - min) / span) * 21;
+  const line = values.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+  return (
+    <svg className={`sparkline ${className}`} viewBox="0 0 100 28" preserveAspectRatio="none" aria-hidden="true">
+      <path className="sparkline-area" d={`${line} L100,28 L0,28 Z`} />
+      <path className="sparkline-line" d={line} />
+    </svg>
+  );
+}
+
+type OverviewData = {
+  days: number;
+  site: { id: string; host: string; name: string | null } | null;
+  stats: { linksTotal: number; linksThisWeek: number; linksLastWeek: number; runs: number; unfinished: number; sites: number; audited: number };
+  spark: number[];
+  series: { date: string; value: number }[];
+  activity: { at: string; kind: "run" | "weekly" | "paused" | "site" | "audit" | "payment"; title: string; detail: string; href?: string }[];
+  sites: { id: string; host: string; name: string | null; url: string; type: string; links_total: number; runs: number; last_run_at: string | null; audit_score: number | null; spark: number[] }[];
+  siteOptions: { id: string; label: string }[];
+  reports: { id: string; host: string; created_at: string; links: number; type: string }[];
+  unauditedSite: { id: string; host: string; url: string; name: string | null } | null;
+};
+
+const ACTIVITY_ICONS: Record<OverviewData["activity"][number]["kind"], [typeof Zap, string]> = {
+  run: [CheckCircle2, "green"], weekly: [RefreshCw, "blue"], paused: [Pause, "gold"], site: [Globe, "blue"], audit: [ShieldCheck, "green"], payment: [Crown, "gold"],
+};
+
+// "2 hours ago", "yesterday", "21 Nov".
+function timeAgo(iso: string) {
+  const minutes = Math.round((Date.now() - new Date(iso).getTime()) / 60_000);
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `${hours} ${hours === 1 ? "hour" : "hours"} ago`;
+  const days = Math.round(hours / 24);
+  if (days === 1) return "yesterday";
+  if (days < 7) return `${days} days ago`;
+  return shortDate(iso);
+}
+
+function greeting() {
+  const hour = new Date().getHours();
+  return hour < 5 ? "Good evening" : hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+}
+
+// Generic page placeholder: a header block, a row of stats and two cards.
+function PageSkeleton() {
+  return (
+    <div className="dashboard-stack" aria-busy="true" aria-label="Loading">
+      <div className="panel ws-hero"><Skeleton style={{ width: "40%", height: 28 }} /><Skeleton style={{ width: "60%", height: 14, marginTop: 10 }} /><div className="ws-hero-stats">{[0, 1, 2, 3].map(i => <div key={i}><Skeleton style={{ width: "60%", height: 12 }} /><Skeleton style={{ width: "40%", height: 24, marginTop: 8 }} /></div>)}</div></div>
+      <div className="ws-detail"><div className="panel ws-card"><Skeleton style={{ width: "100%", height: 220 }} /></div><div className="panel ws-card"><Skeleton style={{ width: "100%", height: 220 }} /></div></div>
+    </div>
+  );
+}
+
+function OverviewSkeleton() {
+  return (
+    <div className="dashboard-stack" aria-busy="true" aria-label="Loading your dashboard">
+      <div className="ov-head"><div><Skeleton style={{ width: 260, height: 26 }} /><Skeleton style={{ width: 180, height: 14, marginTop: 8 }} /></div></div>
+      <section className="ov-stats">{[0, 1, 2, 3].map(i => <div className="panel ov-stat" key={i}><Skeleton style={{ width: "50%", height: 12 }} /><Skeleton style={{ width: "70%", height: 28, marginTop: 10 }} /><Skeleton style={{ width: "100%", height: 28, marginTop: 10 }} /></div>)}</section>
+      <div className="ov-grid"><div className="panel ov-card"><Skeleton style={{ width: "100%", height: 240 }} /></div><div className="panel ov-card"><Skeleton style={{ width: "100%", height: 240 }} /></div></div>
+    </div>
+  );
+}
+
+// The Overview for users with at least one run. Every number comes from their own data.
+function OverviewDashboard() {
   const { profile } = useAuth();
   const openUpgrade = useUpgrade();
-  const [sites, setSites] = useState<SitesData | null>(null);
-  const [runs, setRuns] = useState<RunSummary[] | null>(null);
-  useEffect(() => {
-    api<SitesData>("/sites").then(setSites).catch(() => setSites({ sites: [], ready: false, streak: 0, linksTotal: 0, milestones: [] }));
-    api<{ runs: RunSummary[] }>("/runs").then(data => setRuns(data.runs)).catch(() => setRuns([]));
-  }, []);
-
-  const name = profile?.email?.split("@")[0] ?? "there";
+  const navigate = useNavigate();
+  const notify = useToast();
   const paid = profile?.plan === "pro";
-  const linksTotal = sites?.linksTotal ?? runs?.reduce((sum, run) => sum + run.links_success, 0) ?? 0;
-  const left = runs?.reduce((sum, run) => sum + run.left, 0) ?? 0;
-  const stats = [
-    { label: "Links added", value: linksTotal.toLocaleString("en-IN"), note: "all time", Icon: Link2, tone: "blue" },
-    { label: "Saved sites", value: String(sites?.sites.length ?? "–"), note: paid ? "weekly runs on" : "saved after each run", Icon: Globe, tone: "green" },
-    { label: "Runs", value: String(runs?.length ?? "–"), note: left ? `${left.toLocaleString("en-IN")} links left to resume` : "all runs complete", Icon: Zap, tone: "gold" },
-    { label: "Week streak", value: `${sites?.streak ?? 0}`, note: (sites?.streak ?? 0) === 1 ? "week in a row" : "weeks in a row", Icon: Sparkles, tone: "red" },
-  ];
-  // The "How it works" guide shows until the user hides it; the banner button brings it back.
-  const [guideOpen, setGuideOpen] = useState(false);
+  const [days, setDays] = useState(30);
+  const [site, setSite] = useState("");
+  const [data, setData] = useState<OverviewData | null>(null);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [exporting, setExporting] = useState("");
+
   useEffect(() => {
-    try { setGuideOpen(localStorage.getItem("linkpulse-guide-hidden") !== "1"); } catch { setGuideOpen(true); }
-  }, []);
-  const toggleGuide = (open: boolean) => {
-    setGuideOpen(open);
-    try { if (open) localStorage.removeItem("linkpulse-guide-hidden"); else localStorage.setItem("linkpulse-guide-hidden", "1"); } catch { /* Storage can be blocked. */ }
+    let current = true;
+    setLoading(true);
+    api<OverviewData>(`/overview?days=${days}${site ? `&site=${site}` : ""}`)
+      .then(result => { if (current) { setData(result); setError(""); } })
+      .catch(cause => { if (current) setError(cause instanceof Error ? cause.message : "Could not load your dashboard."); })
+      .finally(() => { if (current) setLoading(false); });
+    return () => { current = false; };
+  }, [days, site]);
+
+  if (!data) return error ? <div className="dashboard-stack"><div className="ws-alert" role="alert"><CircleHelp /> {error}</div></div> : <OverviewSkeleton />;
+
+  const { stats } = data;
+  const name = profile?.email?.split("@")[0] ?? "there";
+  const delta = stats.linksThisWeek - stats.linksLastWeek;
+  const daysLeft = paid && profile?.pro_until ? Math.max(0, Math.ceil((new Date(profile.pro_until).getTime() - Date.now()) / 86_400_000)) : null;
+  const exportRun = async (id: string) => {
+    setExporting(id);
+    try { await downloadRunCsv(id); notify("CSV downloaded"); } catch (cause) { notify(cause instanceof Error ? cause.message : "Could not export this run.", "error"); }
+    setExporting("");
   };
-
-  // Proof from the user's own data: the site whose SEO score rose the most.
-  const best = sites?.sites
-    .filter(site => site.scores.length > 1)
-    .map(site => ({ host: site.host, from: site.scores[0].score, to: site.scores.at(-1)!.score }))
-    .sort((a, b) => (b.to - b.from) - (a.to - a.from))[0];
-  const hints: Record<string, string> = {
-    "Links added": "Public pages that now mention or link to your site. Search engines use them to discover and crawl you.",
-    "Saved sites": "Every site you run is saved, so you can track its links and SEO score over time.",
-    Runs: "Each run sends your URL to the link library. Unfinished runs can be resumed from History.",
-    "Week streak": "Weeks in a row with at least one run. Steady new links keep search engines coming back.",
+  const auditSite = (url: string) => {
+    try { localStorage.setItem("linkpulse-audit-intent", url); } catch { /* Storage can be blocked. */ }
+    navigate("/tools/audit");
   };
-
-  const nextStep = runs === null || sites === null ? null
-    : !runs.length ? { title: "Start your first run", copy: `Paste your URL and click start. It takes about a minute and adds up to ${paid ? LIBRARY_LABEL : FREE_LINKS} links.`, cta: "Start a run", to: "/generator" }
-    : sites.sites.some(site => site.type === "website") && !sites.sites.some(site => site.audit_score !== null) ? { title: "Check your SEO score", copy: "Run the free website audit to get a score out of 100 and a list of fixes. Then watch it change as links grow.", cta: "Run the audit", to: "/website-audit" }
-    : !paid ? { title: "Turn on weekly runs", copy: "Paid plans add fresh links to every saved site each week, so search engines keep finding you.", cta: "See plans", to: "" }
-    : sites.sites.some(site => !site.weekly) ? { title: "Turn on weekly runs", copy: "Some of your sites don't have weekly runs on. Switch them on in My sites.", cta: "Open My sites", to: "/sites" }
-    : { title: "Promote another page", copy: "Run the generator for a new blog post, product page or video to get it discovered too.", cta: "Start a run", to: "/generator" };
-
-  const tools = [
-    { label: "Backlink generator", copy: "Start a new run", to: "/generator", Icon: Zap },
-    { label: "Website audit", copy: "SEO score with 65+ checks", to: "/website-audit", Icon: ShieldCheck },
-    { label: "DA PA checker", copy: "Moz authority for 10 sites", to: "/domain-authority-checker", Icon: BarChart3 },
-    { label: "Link checker", copy: "Broken and nofollow links", to: "/link-checker", Icon: Link2 },
-  ];
+  const next = stats.unfinished
+    ? { title: "Finish your unfinished run", copy: `${stats.unfinished} ${stats.unfinished === 1 ? "run stopped" : "runs stopped"} before sending every link. Resume to send the rest.`, cta: "Open history", action: () => navigate("/history") }
+    : data.unauditedSite
+      ? { title: `Check ${data.unauditedSite.name || data.unauditedSite.host}'s SEO score`, copy: "Get a score out of 100 and a list of fixes, then watch it change as links grow.", cta: "Run the audit", action: () => auditSite(data.unauditedSite!.url) }
+      : !paid
+        ? { title: "Send more links with Pro", copy: "Pro sends up to 10,000 links per run, with unlimited runs and weekly runs for your websites.", cta: "See plans", action: openUpgrade }
+        : { title: "Promote another page", copy: "Run the generator for a new blog post, product page or video so it gets discovered too.", cta: "Start a run", action: () => navigate("/generator") };
 
   return (
-    <div className="dashboard-stack">
-      {/* One slim header: greeting, one line of progress, the next step as a link. Plan details live in the sidebar. */}
-      <section className="dash-welcome">
-        <div>
-          <h1>Welcome back, {name}</h1>
-          <p>
-            {linksTotal > 0 && sites
-              ? <><CheckCircle2 /> {linksTotal.toLocaleString("en-IN")} discovery links sent{sites.sites.length > 1 ? ` across ${sites.sites.length} sites` : ""}{best && best.to > best.from ? ` · ${best.host} SEO score ${best.from} → ${best.to}` : ""}</>
-              : paid ? "Start a run to send fresh links to your site." : `Your first run of ${FREE_LINKS} links is free.`}
-          </p>
-          {nextStep && (nextStep.to
-            ? <Link className="dash-next-link" to={nextStep.to}>Next: {nextStep.title} <ArrowRight /></Link>
-            : <button type="button" className="dash-next-link" onClick={openUpgrade}>Next: {nextStep.title} <ArrowRight /></button>)}
-        </div>
-        <div className="dash-welcome-actions">
-          {!paid && runs?.length
-            ? <button type="button" className="button button-gold" onClick={openUpgrade}><Crown /> Upgrade</button>
-            : <Link className="button button-primary" to="/generator"><Play /> Start a run</Link>}
-          {!guideOpen && <button type="button" className="button button-ghost" onClick={() => toggleGuide(true)}><CircleHelp /> How it works</button>}
-        </div>
+    <div className={loading ? "dashboard-stack ov-updating" : "dashboard-stack"}>
+      <DashBanner
+        icon={LayoutDashboard}
+        eyebrow="Overview"
+        visual={
+          <BannerCard title="Links sent">
+            <div className="bcard-big"><strong>{stats.linksTotal.toLocaleString("en-IN")}</strong><span className={delta > 0 ? "up" : ""}>{delta > 0 ? `+${delta.toLocaleString("en-IN")} this week` : "this week: no new links"}</span></div>
+            <Sparkline values={data.spark} className="bcard-spark" />
+            <div className="bcard-foot"><span>{stats.runs} runs</span><span>{stats.sites} websites</span></div>
+          </BannerCard>
+        }
+        title={<>{greeting()}, {name}</>}
+        copy={<>{new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })}{data.site ? ` · showing ${data.site.name || data.site.host}` : ""}</>}
+        actions={<>
+          {data.siteOptions.length > 1 && (
+            <label className="ov-switch"><Globe />
+              <select value={site} onChange={event => setSite(event.target.value)} aria-label="Website">
+                <option value="">All websites</option>
+                {data.siteOptions.map(option => <option key={option.id} value={option.id}>{option.label}</option>)}
+              </select>
+            </label>
+          )}
+          <Link className="button button-primary" to="/generator"><Play /> New run</Link>
+        </>}
+      />
+
+      <section className="ov-stats">
+        <article className="panel ov-stat">
+          <div className="ov-stat-top"><span className="dash-stat-icon blue"><Link2 /></span><small>Links sent</small></div>
+          <strong><CountUp value={stats.linksTotal} /></strong>
+          <div className="ov-stat-foot">
+            <span className={delta > 0 ? "ov-delta up" : delta < 0 ? "ov-delta down" : "ov-delta"}>{delta > 0 ? "↗ +" : delta < 0 ? "↘ " : ""}{delta ? delta.toLocaleString("en-IN") : "No change"}<em> vs last week</em></span>
+            <Sparkline values={data.spark} />
+          </div>
+        </article>
+        <article className="panel ov-stat">
+          <div className="ov-stat-top"><span className="dash-stat-icon gold"><Zap /></span><small>Runs</small></div>
+          <strong><CountUp value={stats.runs} /></strong>
+          <div className="ov-stat-foot"><span className="ov-note">{stats.unfinished ? <Link to="/history">{stats.unfinished} unfinished · resume</Link> : "All runs complete"}</span></div>
+        </article>
+        <article className="panel ov-stat">
+          <div className="ov-stat-top"><span className="dash-stat-icon green"><Globe /></span><small>Websites</small></div>
+          <strong><CountUp value={stats.sites} /></strong>
+          <div className="ov-stat-foot"><span className="ov-note">{stats.audited} with an SEO score</span></div>
+        </article>
+        <article className="panel ov-stat ov-plan">
+          <div className="ov-stat-top"><span className="dash-stat-icon red"><Crown /></span><small>Plan</small></div>
+          <strong>{planName(profile)}</strong>
+          <div className="ov-stat-foot">
+            <span className="ov-note">{daysLeft !== null ? `${daysLeft} ${daysLeft === 1 ? "day" : "days"} left` : "1 free run"}</span>
+            <button type="button" className="button button-secondary ov-mini" onClick={openUpgrade}>{paid ? "Extend" : "Get Pro"}</button>
+          </div>
+        </article>
       </section>
 
-      {guideOpen && (
-        <section className="panel dash-guide" aria-labelledby="dash-guide-title">
-          <div className="dash-card-head">
-            <div><h2 id="dash-guide-title">How Backlink Generator helps your site</h2><p>What a run does, in three steps</p></div>
-            <button type="button" className="button button-ghost" onClick={() => toggleGuide(false)}><Check /> Got it</button>
+      <div className="ov-grid">
+        <section className="panel ov-card">
+          <div className="ws-card-head">
+            <div><h2>Links over time</h2><p>Running total of links sent{data.site ? ` to ${data.site.name || data.site.host}` : ""}.</p></div>
+            <div className="ws-tabs" role="group" aria-label="Date range">{[7, 30, 90].map(range => <button type="button" key={range} className={days === range ? "active" : ""} onClick={() => setDays(range)}>{range} days</button>)}</div>
           </div>
-          <ol className="dash-steps">
-            <li><span className="dash-stat-icon blue"><Link2 /></span><strong>1. You paste your URL</strong><p>We send it to up to {LIBRARY_LABEL} public lookup and search pages, like site-info, whois and SEO checker pages.</p></li>
-            <li><span className="dash-stat-icon green"><Globe2 /></span><strong>2. They create a page about your site</strong><p>Each of those sites makes a public page that mentions or links to your URL. You can see every one in the live log.</p></li>
-            <li><span className="dash-stat-icon gold"><Search /></span><strong>3. Search engines find you</strong><p>Google and Bing crawl those pages, follow the path to your site and discover it sooner.</p></li>
-          </ol>
-          <div className="dash-benefits">
-            <div><Zap /><strong>Faster discovery</strong><small>New sites and pages get found and crawled sooner.</small></div>
-            <div><Shuffle /><strong>More crawl paths</strong><small>Search engines get more roads leading to your site.</small></div>
-            <div><Clock3 /><strong>No manual work</strong><small>One click instead of submitting to hundreds of sites by hand.</small></div>
-            <div><FileDown /><strong>Nothing hidden</strong><small>See every link live and export the full list as CSV.</small></div>
+          <div className="ov-chart"><AreaChart data={data.series} label="Links sent" format={value => value.toLocaleString("en-IN")} /></div>
+        </section>
+        <section className="panel ov-card">
+          <div className="ws-card-head"><div><h2>Activity</h2><p>What happened recently.</p></div></div>
+          {data.activity.length ? (
+            <ol className="ov-activity">
+              {data.activity.map((event, i) => {
+                const [Icon, tone] = ACTIVITY_ICONS[event.kind];
+                const body = <><span className={`ov-dot ${tone}`}><Icon /></span><div><strong>{event.title}</strong><small>{event.detail} · {timeAgo(event.at)}</small></div></>;
+                return <li key={`${event.at}-${i}`}>{event.href ? <Link to={event.href}>{body}</Link> : <div>{body}</div>}</li>;
+              })}
+            </ol>
+          ) : <p className="ws-empty">Nothing yet. Your runs, websites and audits will show up here.</p>}
+        </section>
+      </div>
+
+      {!data.site && (
+        <section className="panel ov-card">
+          <div className="ws-card-head"><div><h2>Your websites</h2><p>Links, SEO score and recent runs for each website.</p></div><Link className="text-link" to="/sites">All websites <ArrowRight /></Link></div>
+          <div className="ov-sites">
+            {data.sites.map(s => (
+              <Link className="ov-site" key={s.id} to={`/sites/${s.id}`}>
+                <div className="ov-site-head"><SiteLogo url={s.url} /><div><strong>{s.name || s.host}</strong><small>{s.name ? s.host : s.type === "youtube" ? "YouTube video" : "Website"}</small></div></div>
+                <div className="ov-site-metrics"><div><b>{s.links_total.toLocaleString("en-IN")}</b><small>links</small></div><div><b>{s.audit_score ?? "–"}</b><small>SEO score</small></div><div><b>{s.runs}</b><small>runs</small></div></div>
+                <Sparkline values={s.spark} />
+                <small className="ov-site-foot">{s.last_run_at ? `Last run ${timeAgo(s.last_run_at)}` : "Not run yet"}</small>
+              </Link>
+            ))}
+            <Link className="ov-site ov-site-add" to="/sites?add=1"><span><Plus /></span><strong>Add website</strong><small>Track another site or video</small></Link>
           </div>
-          <p className="dash-expect"><CircleHelp /> <span><strong>What to expect:</strong> these are discovery links. They help search engines find and crawl your pages, but they don't guarantee rankings by themselves. For the best results, pair them with good content and fix the issues in your <Link to="/website-audit">website audit</Link>.</span></p>
         </section>
       )}
 
-      <section className="dash-stats">
-        {stats.map(({ label, value, note, Icon, tone }) => (
-          <article className="panel dash-stat" key={label}>
-            <span className={`dash-stat-icon ${tone}`}><Icon /></span>
-            <span className="dash-hint" tabIndex={0} aria-label={hints[label]} data-hint={hints[label]}><CircleHelp /></span>
-            <strong>{value}</strong>
-            <small>{label}</small>
-            <em>{note}</em>
-          </article>
-        ))}
-      </section>
+      <div className="ov-grid even">
+        <section className="panel ov-card">
+          <div className="ws-card-head"><div><h2>Recent reports</h2><p>Link lists from your latest runs.</p></div><Link className="text-link" to="/history">All runs <ArrowRight /></Link></div>
+          {data.reports.length ? (
+            <ul className="ov-reports">
+              {data.reports.map(report => (
+                <li key={report.id}>
+                  <span className="ov-dot blue">{report.type === "youtube" ? <Youtube /> : <FileDown />}</span>
+                  <div><strong>{report.host}</strong><small>{shortDate(report.created_at)} · {report.links.toLocaleString("en-IN")} links</small></div>
+                  <Link className="button button-ghost ov-mini" to={`/history/${report.id}`}>View</Link>
+                  <button type="button" className="button button-secondary ov-mini" onClick={() => exportRun(report.id)} disabled={exporting === report.id}>{exporting === report.id ? <LoaderCircle className="spin" /> : <Download />} CSV</button>
+                </li>
+              ))}
+            </ul>
+          ) : <p className="ws-empty">Reports appear after your first run sends links.</p>}
+        </section>
+        <section className="panel ov-card ov-next">
+          <span className="ov-next-icon"><Sparkles /></span>
+          <small>Next step</small>
+          <h2>{next.title}</h2>
+          <p>{next.copy}</p>
+          <button type="button" className="button button-primary" onClick={next.action}>{next.cta} <ArrowRight /></button>
+        </section>
+      </div>
+    </div>
+  );
+}
 
-      <div className="dash-grid">
-        <section className="panel dash-card">
-          <div className="dash-card-head"><div><h2>Recent runs</h2><p>Your latest generator runs</p></div><Link className="text-link" to="/history">View all <ArrowRight /></Link></div>
-          {runs === null && <div className="empty-state"><LoaderCircle className="spin" /> Loading runs…</div>}
-          {runs?.length === 0 && <div className="empty-state"><HistoryIcon /><h3>No runs yet</h3><p>Paste your URL in the generator to add your first links.</p><Link className="button button-primary" to="/generator">Start a run</Link></div>}
-          <div className="dash-list">
-            {runs?.slice(0, 5).map(run => (
-              <div className="dash-list-row" key={run.id}>
-                <span className="dash-list-icon">{run.type === "youtube" ? <Youtube /> : <Globe2 />}</span>
-                <div><strong>{run.target_url.replace(/^https?:\/\/(www\.)?/, "")}</strong><small>{new Date(run.created_at).toLocaleString()}</small></div>
-                <div className="dash-list-end"><strong>{run.links_success.toLocaleString("en-IN")}</strong><em className={`run-status ${run.status}`}>{RUN_STATUS[run.status]}</em></div>
-              </div>
-            ))}
+function DashboardHome() {
+  const { profile } = useAuth();
+  const navigate = useNavigate();
+  const [runs, setRuns] = useState<RunSummary[] | null>(null);
+  useEffect(() => { api<{ runs: RunSummary[] }>("/runs").then(data => setRuns(data.runs)).catch(() => setRuns([])); }, []);
+  const paid = profile?.plan === "pro";
+
+  const tools = [
+    { label: "Backlink generator", copy: "Start a new run", to: "/generator", Icon: Zap },
+    { label: "Website audit", copy: "SEO score with 90+ checks", to: "/tools/audit", Icon: ShieldCheck },
+    { label: "DA PA checker", copy: "Moz authority for 10 sites", to: "/tools/authority", Icon: BarChart3 },
+    { label: "Link checker", copy: "Broken and nofollow links", to: "/tools/links", Icon: Link2 },
+  ];
+
+  // First visit: the URL box is the whole dashboard. The run starts on the generator page by itself.
+  const [firstUrl, setFirstUrl] = useState("");
+  const [firstError, setFirstError] = useState("");
+  const startFirstRun = (event: FormEvent) => {
+    event.preventDefault();
+    let value = firstUrl.trim();
+    if (value && !/^https?:\/\//i.test(value)) value = `https://${value}`;
+    try {
+      if (!new URL(value).hostname.includes(".")) throw new Error();
+    } catch { return setFirstError("Enter your site address, like example.com"); }
+    try { localStorage.setItem("linkpulse-hero-intent", JSON.stringify({ url: value, autoStart: true })); } catch { /* Storage can be blocked. */ }
+    navigate("/generator");
+  };
+
+  if (runs === null) return <OverviewSkeleton />;
+
+  if (!runs.length) {
+    const runLinks = paid ? (PLANS[toTier(planKey(profile))].links ? PLANS[toTier(planKey(profile))].linksLabel : LIBRARY_LABEL) : String(FREE_LINKS);
+    return (
+      <div className="dashboard-stack">
+        <section className="panel dash-first dash-banner-look">
+          <span className="dash-first-tag">{paid ? `${planName(profile)} plan` : "Free run · no card needed"}</span>
+          <h1>Help Google and Bing find your site</h1>
+          <p>Paste your URL. We send it to up to {runLinks} public lookup pages that mention or link to it, and you watch every link appear live. It takes about a minute.</p>
+          <form className="dash-first-form" onSubmit={startFirstRun} noValidate>
+            <label className="hero-input">
+              <Globe2 />
+              <input type="text" inputMode="url" autoComplete="url" placeholder="yourwebsite.com" aria-label="Your website URL" value={firstUrl} onChange={event => { setFirstUrl(event.target.value); setFirstError(""); }} autoFocus />
+            </label>
+            <button type="submit" className="button button-primary button-large"><Play /> {paid ? "Start a run" : "Start my free run"}</button>
+          </form>
+          {firstError && <p className="dash-first-error" role="alert">{firstError}</p>}
+          <div className="dash-first-meta">
+            <span><Link2 /> {runLinks} links</span>
+            <span><Clock3 /> About 1 minute</span>
+            <span><FileDown /> See and export every link</span>
           </div>
         </section>
 
-        <div className="dash-side">
-          <section className="dash-plan-hero">
-            <h3>{planName(profile)} plan</h3>
-            <div><span>Links per run</span><strong>{planKey(profile) === "free" ? FREE_LINKS : PLANS[toTier(planKey(profile))].linksLabel}</strong></div>
-            <div><span>Runs</span><strong>{paid ? "Unlimited" : "1 free run"}</strong></div>
-            <div><span>YouTube mode</span><strong>{paid ? "Included" : "Paid plans"}</strong></div>
-            <div><span>Weekly runs</span><strong>{paid ? "On" : "Paid plans"}</strong></div>
-            {paid && profile?.pro_until && <small>Active until {new Date(profile.pro_until).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}</small>}
-            <button type="button" className="button button-gold full" onClick={openUpgrade}><Crown /> {paid ? "Extend or upgrade" : "Upgrade plan"}</button>
-          </section>
+        <section className="panel dash-guide" aria-labelledby="dash-guide-title">
+          <div className="dash-card-head"><div><h2 id="dash-guide-title">What happens when you click start</h2><p>Nothing is hidden: you see every page we use</p></div></div>
+          <ol className="dash-steps">
+            <li><span className="dash-stat-icon blue"><Link2 /></span><strong>1. We send your URL</strong><p>It goes to public lookup and SEO pages, like site-info, whois and SEO checker pages.</p></li>
+            <li><span className="dash-stat-icon green"><Globe2 /></span><strong>2. They make a page about your site</strong><p>Each one mentions or links to your URL. We check which pages are live and show you the list.</p></li>
+            <li><span className="dash-stat-icon gold"><Search /></span><strong>3. Search engines can find you</strong><p>Google and Bing crawl those pages and follow the path to your site, usually within days to a few weeks.</p></li>
+          </ol>
+          <p className="dash-expect"><CircleHelp /> <span><strong>Honest note:</strong> these are discovery links. They help search engines find and crawl your pages. They don't guarantee indexing or rankings, and not every link is dofollow.</span></p>
+        </section>
 
-          <section className="panel dash-card">
-            <div className="dash-card-head"><div><h2>Free SEO tools</h2><p>Check your site between runs</p></div></div>
-            <div className="dash-tools">
-              {tools.map(({ label, copy, to, Icon }) => <Link key={to} to={to}><span><Icon /></span><div><strong>{label}</strong><small>{copy}</small></div><ArrowRight /></Link>)}
-            </div>
-          </section>
-        </div>
+        <section className="panel dash-card">
+          <div className="dash-card-head"><div><h2>Free SEO tools</h2><p>Use them any time, no plan needed</p></div></div>
+          <div className="dash-tools">
+            {tools.slice(1).map(({ label, copy, to, Icon }) => <Link key={to} to={to}><span><Icon /></span><div><strong>{label}</strong><small>{copy}</small></div><ArrowRight /></Link>)}
+          </div>
+        </section>
       </div>
+    );
+  }
 
-      <section className="panel dash-card">
-        <div className="dash-card-head"><div><h2>My sites</h2><p>Links and SEO score for each saved site</p></div><Link className="text-link" to="/sites">Manage sites <ArrowRight /></Link></div>
-        {sites === null && <div className="empty-state"><LoaderCircle className="spin" /> Loading sites…</div>}
-        {sites?.sites.length === 0 && <p className="dash-empty">Sites you run in the generator are saved here automatically.</p>}
-        <div className="dash-sites">
-          {sites?.sites.slice(0, 6).map(site => (
-            <div className="dash-site" key={site.id}>
-              <span className="dash-list-icon">{site.type === "youtube" ? <Youtube /> : <Globe2 />}</span>
-              <div><strong>{site.host}</strong><small>{site.runs} {site.runs === 1 ? "run" : "runs"} · {site.last_run_at ? `last ${new Date(site.last_run_at).toLocaleDateString()}` : "not run yet"}</small></div>
-              <div className="dash-list-end"><strong>{site.links_total.toLocaleString("en-IN")}</strong><small>SEO {site.audit_score ?? "–"}</small></div>
-            </div>
-          ))}
-        </div>
-      </section>
-    </div>
-  );
+  return <OverviewDashboard />;
 }
 
 function NotFound() {
@@ -2975,7 +4336,15 @@ export default function SiteApp() {
     case "/sites": page = <RequireAuth><SitesPage /></RequireAuth>; layout = "app"; break;
     case "/analytics": page = <RequireAuth><AnalyticsPage /></RequireAuth>; layout = "app"; break;
     case "/account": page = <RequireAuth><Account /></RequireAuth>; layout = "app"; break;
-    default: page = <NotFound />; layout = "standalone";
+    case "/support": page = <RequireAuth><SupportPage /></RequireAuth>; layout = "app"; break;
+    default: {
+      // Detail pages: /sites/<id> and /history/<id> (served by src/app/sites/[id] and src/app/history/[id]).
+      const detail = pathname.match(/^\/(sites|history|support)\/([0-9a-f-]{36})$/i);
+      if (detail?.[1] === "sites") { page = <RequireAuth><SiteDetailPage key={detail[2]} id={detail[2]} /></RequireAuth>; layout = "app"; }
+      else if (detail?.[1] === "history") { page = <RequireAuth><RunDetailPage key={detail[2]} id={detail[2]} /></RequireAuth>; layout = "app"; }
+      else if (detail?.[1] === "support") { page = <RequireAuth><TicketPage key={detail[2]} id={detail[2]} /></RequireAuth>; layout = "app"; }
+      else { page = <NotFound />; layout = "standalone"; }
+    }
   }
 
   return (

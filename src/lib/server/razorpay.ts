@@ -2,11 +2,11 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { db } from "./supabase-admin";
 import { mailConfigured, sendMail } from "./mail";
 import { receiptEmail } from "./email-templates";
-import { isTier, PLAN_DAYS as MONTH_DAYS, PLANS, toTier } from "../site";
-import type { Tier } from "../site";
+import { isTier, PLAN_DAYS as MONTH_DAYS, PLANS, periodPrice, toTier } from "../site";
+import type { BillingPeriod, Tier } from "../site";
 
-// New purchases are always "monthly" (a 30-day pass). Older payment rows can also be
-// "yearly" or "trial" (a 7-day pass), which still need their length and label.
+// New purchases are "monthly" (a 30-day pass) or "yearly" (a 365-day pass). Older payment
+// rows can also be "trial" (a 7-day pass), which still needs its length and label.
 export type Period = "monthly" | "yearly" | "trial";
 export type { Tier };
 export { isTier };
@@ -14,10 +14,10 @@ export { isTier };
 export const PLAN_DAYS: Record<Period, number> = { monthly: MONTH_DAYS, yearly: 365, trial: 7 };
 
 // Amounts are in the smallest currency unit (paise for INR).
-export function planPrice(tier: Tier) {
+export function planPrice(tier: Tier, period: BillingPeriod = "monthly") {
   const currency = (process.env.RZP_CURRENCY || "INR").toUpperCase();
-  const override = process.env[`RZP_PRICE_${tier.toUpperCase()}_MONTHLY`];
-  const amount = Number(override || PLANS[tier].monthly * 100);
+  const override = process.env[`RZP_PRICE_${tier.toUpperCase()}_${period.toUpperCase()}`];
+  const amount = Number(override || periodPrice(tier, period) * 100);
   return { amount, currency };
 }
 

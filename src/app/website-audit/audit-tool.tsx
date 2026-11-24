@@ -2,6 +2,8 @@
 
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { TOOL_PATHS } from "../../lib/tool-intent";
 import {
   Accessibility, Bot, Check, CircleAlert, CircleCheck, CircleX, Crown, Download, ExternalLink, FileDown, FileText, Gauge, Globe, Info, Link2,
   ListTree, LoaderCircle, Lock, RotateCcw, ScanSearch, Share2, Shield, Sparkles, Zap,
@@ -189,7 +191,9 @@ function HeroPreview() {
   );
 }
 
-export default function AuditTool() {
+// mode "form": the public page; submitting opens the dashboard audit, which runs it.
+export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" }) {
+  const router = useRouter();
   const { session, profile } = useAuth();
   const [url, setUrl] = useState("");
   const [withSpeed, setWithSpeed] = useState(true);
@@ -232,7 +236,7 @@ export default function AuditTool() {
     setSignIn(true);
   };
   useEffect(() => {
-    if (!session || resumed.current) return;
+    if (mode === "form" || !session || resumed.current) return;
     let target = "";
     try { target = localStorage.getItem("linkpulse-audit-intent") || ""; localStorage.removeItem("linkpulse-audit-intent"); } catch { /* Storage can be blocked. */ }
     if (!target) return;
@@ -243,6 +247,12 @@ export default function AuditTool() {
 
   function submit(event: FormEvent) {
     event.preventDefault();
+    if (mode === "form") {
+      try { localStorage.setItem("linkpulse-audit-intent", url); } catch { /* Storage can be blocked. */ }
+      setLoading(true);
+      router.push(TOOL_PATHS.audit);
+      return;
+    }
     runAudit(url);
   }
 
@@ -344,7 +354,7 @@ export default function AuditTool() {
           <div className="audit-hero-copy">
             <span className="eyebrow"><ScanSearch /> FREE SEO TOOL</span>
             <h1>Website SEO Audit: <span>65+ checks</span> in one report.</h1>
-            <p>Get an SEO score with clear fixes for meta tags, content, links, speed, security, Core Web Vitals and AI search. First audit free, with no signup.</p>
+            <p>Get an SEO score with clear fixes for meta tags, content, links, speed, security, Core Web Vitals and AI search. First full audit free with a free account.</p>
             <form className="audit-form" onSubmit={submit}>
               <div className="audit-form-row">
                 <label className="audit-input">
@@ -362,7 +372,7 @@ export default function AuditTool() {
                   {pro ? <><Crown /> Pro · unlimited audits</>
                     : usage?.remaining === 0 && session ? <><Lock /> Free audit used · Pro is unlimited</>
                     : session ? <><Zap /> 1 free full audit</>
-                    : <><Zap /> Free preview · sign in for the full audit</>}
+                    : <><Zap /> 1 free full audit with a free account</>}
                 </span>
               </div>
               {loading && (

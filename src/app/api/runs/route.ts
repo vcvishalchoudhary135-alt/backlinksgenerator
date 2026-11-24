@@ -13,7 +13,7 @@ export async function GET(request: Request) {
     const unfinished = new URL(request.url).searchParams.get("unfinished") === "1";
     let query = db()
       .from("lp_runs")
-      .select("id, target_url, type, links_total, links_success, status, created_at, updated_at")
+      .select("id, target_url, type, links_total, links_success, status, site_id, created_at, updated_at")
       .eq("user_id", user.id)
       .order(unfinished ? "updated_at" : "created_at", { ascending: false })
       .limit(unfinished ? 5 : 200);

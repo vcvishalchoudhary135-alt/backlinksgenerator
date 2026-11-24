@@ -9,8 +9,8 @@ export async function POST(request: Request) {
   try {
     const user = await requireUser(request);
     const body = await request.json().catch(() => ({}));
-    // Every plan is a 30-day pass. Older clients may still send a period; it's ignored.
-    const period = "monthly";
+    // A 30-day pass ("monthly", also for older clients that send nothing) or a 365-day pass ("yearly").
+    const period = body.period === "yearly" ? "yearly" : "monthly";
     // Older clients send no tier; they were buying the all-links plan.
     const tier = body.tier === undefined ? "pro" : body.tier;
     if (!isTier(tier)) throw new HttpError(400, `Choose ${TIERS.map(t => PLANS[t].name).join(", ")}.`);
@@ -19,7 +19,7 @@ export async function POST(request: Request) {
     if (profile.plan === "pro" && TIERS.indexOf(tier) < TIERS.indexOf(profile.tier)) {
       throw new HttpError(400, `You're on ${PLANS[profile.tier].name}. Extend ${PLANS[profile.tier].name} instead.`);
     }
-    const { amount, currency } = planPrice(tier);
+    const { amount, currency } = planPrice(tier, period);
     const description = `Backlink Generator ${planLabel(tier, period)} (${PLAN_DAYS[period]} days)`;
 
     let order;

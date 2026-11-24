@@ -29,6 +29,9 @@ export const API_RULES: Array<{ method?: string; path: RegExp; name: string } & 
   // Verifying a run: 100 links go in 5 batches of 20, so this allows about 6 runs per 10 minutes.
   { name: "tool-verify-links", method: "POST", path: /^\/api\/tools\/verify-links$/, limit: 30, windowMs: 10 * MINUTE, maxBody: 64 * KB },
   { name: "account", path:/^\/api\/(profile|runs)$/, limit: 60, windowMs: MINUTE, maxBody: 8 * KB },
+  { name: "assistant", method: "POST", path: /^\/api\/chat$/, limit: 8, windowMs: MINUTE, maxBody: 8 * KB },
+  { name: "support-new", method: "POST", path: /^\/api\/support\/tickets$/, limit: 5, windowMs: 10 * MINUTE, maxBody: 16 * KB },
+  { name: "support-reply", method: "POST", path: /^\/api\/support\/tickets\/[^/]+\/messages$/, limit: 20, windowMs: 10 * MINUTE, maxBody: 16 * KB },
   { name: "default", path: /^\/api\//, limit: 60, windowMs: MINUTE, maxBody: 16 * KB },
 ];
 

@@ -25,12 +25,12 @@ export function newSeed() {
 // (optionally shuffled) unranked tail, deduplicated and cut to `limit`.
 // seed fixes the shuffle; cutoff leaves out templates added after it.
 export async function buildLinks(input: { type: "website" | "youtube"; target: URL; keyword: string; videoId: string; paid: boolean; limit: number; shuffle: boolean; seed: number; cutoff?: string }) {
-  type Row = { template: string; domain_rank: number | null };
+  type Row = { template: string; domain_rank: number | null; category?: string | null };
   // Read only what this run needs (plus room for duplicates), not the whole
   // library: a 100-link run reads ~200 rows. Only "all links" reads everything.
   const rowsNeeded = Number.isFinite(input.limit) ? Math.ceil(input.limit * 1.1) + 100 : MAX_LIBRARY_ROWS;
   const load = (withRank: boolean) => selectAll<Row>((from, to) => {
-    let query = db().from("lp_templates").select(withRank ? "template, domain_rank" : "template").eq("active", true).eq("type", input.type);
+    let query = db().from("lp_templates").select(withRank ? "template, domain_rank, category" : "template, category").eq("active", true).eq("type", input.type);
     if (!input.paid) query = query.eq("tier", "free");
     if (input.cutoff) query = query.lte("created_at", input.cutoff);
     if (withRank) query = query.order("domain_rank", { ascending: true, nullsFirst: false });
@@ -53,6 +53,8 @@ export async function buildLinks(input: { type: "website" | "youtube"; target: U
 
   const links: string[] = [];
   const ranks: (number | null)[] = [];
+  // Source type of each link (stats, whois, seo, archive), for the run detail page.
+  const sources: (string | null)[] = [];
   const seen = new Set<string>();
   for (const row of [...ranked, ...unranked]) {
     const link = fillTemplate(row.template, input.target, input.keyword, input.videoId);
@@ -60,7 +62,8 @@ export async function buildLinks(input: { type: "website" | "youtube"; target: U
     seen.add(link);
     links.push(link);
     ranks.push(row.domain_rank);
+    sources.push(row.category ?? null);
     if (links.length >= input.limit) break;
   }
-  return { links, ranks };
+  return { links, ranks, sources };
 }

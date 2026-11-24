@@ -4,6 +4,8 @@ import { Inter } from "next/font/google";
 import Script from "next/script";
 import { SITE_NAME, SITE_URL } from "../lib/site";
 import "../index.css";
+import ConsentBanner from "./consent-banner";
+import SupportWidget from "./support-widget";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 const gaId = process.env.NEXT_PUBLIC_GA_ID;
@@ -36,6 +38,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="en-IN" className={inter.variable} suppressHydrationWarning>
       <body>
         {children}
+        <ConsentBanner />
+        <SupportWidget />
         {gaId && (
           <>
             <Script src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`} strategy="afterInteractive" />

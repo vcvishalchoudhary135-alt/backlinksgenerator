@@ -22,6 +22,7 @@ const seo: Record<string, PageSeo> = {
   "/history": { title: `Backlink Run History | ${SITE_NAME}`, description: "Your runs, links added and links left, with resume for unfinished runs.", noIndex: true },
   "/account": { title: `Account and Subscription | ${SITE_NAME}`, description: "Manage your Backlink Generator account and plan.", noIndex: true },
   "/analytics": { title: `Analytics | ${SITE_NAME}`, description: "Your links, runs and site growth over time.", noIndex: true },
+  "/support": { title: `Support | ${SITE_NAME}`, description: "Your questions, bug reports and feature ideas, with our replies.", noIndex: true },
   "/sites": { title: `My Sites | ${SITE_NAME}`, description: "Your saved sites, with links added, growth, SEO score and weekly runs.", noIndex: true },
 };
 
@@ -95,6 +96,7 @@ function structuredData(path: string, page: PageSeo) {
           offers: [
             { "@type": "Offer", name: "Free", price: "0", priceCurrency: "INR" },
             ...TIERS.map(tier => ({ "@type": "Offer", name: `${PLANS[tier].name} (30 days)`, price: String(PLANS[tier].monthly), priceCurrency: "INR" })),
+            ...TIERS.map(tier => ({ "@type": "Offer", name: `${PLANS[tier].name} (1 year)`, price: String(PLANS[tier].yearly), priceCurrency: "INR" })),
           ],
         },
       ],

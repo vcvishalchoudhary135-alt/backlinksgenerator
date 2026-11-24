@@ -202,3 +202,54 @@
 .ad-danger { background: color-mix(in srgb, var(--danger) 10%, var(--surface)); color: var(--danger); border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent); }
 .ad-danger:hover { background: var(--danger); color: #fff; }
 @media (max-width: 480px) { .ad-dialog-grid { grid-template-columns: 1fr; } }
+
+/* Empty message in admin cards (Feedback tab). */
+.ad-empty { margin: 14px 0 0; color: var(--muted); font-size: 13px; }
+.ad-card .ad-segmented { margin-bottom: 14px; flex-wrap: wrap; }
+/* ═════ Admin Support inbox ═════ */
+.ad-support { display: grid; gap: 16px; }
+.ad-sp-counts { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.ad-sp-counts .ad-card { padding: 12px 14px; display: grid; gap: 2px; }
+.ad-sp-counts small { color: var(--muted); font-size: 12px; font-weight: 600; }
+.ad-sp-counts strong { font-size: 22px; }
+.ad-sp-grid { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 16px; align-items: start; }
+.ad-sp-inbox { padding: 12px; display: grid; gap: 10px; }
+.ad-sp-kind { height: 34px; padding: 0 8px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); color: var(--ink); }
+.ad-sp-inbox ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: 70vh; overflow-y: auto; }
+.ad-sp-inbox li button { width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px; border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.ad-sp-inbox li button:hover { background: var(--canvas); }
+.ad-sp-inbox li button.active { border-color: var(--line); background: var(--canvas); }
+.ad-sp-inbox li button div { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.ad-sp-inbox li button strong { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.ad-sp-inbox li button.unread strong { font-weight: 800; }
+.ad-sp-inbox li button small { color: var(--muted); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ad-sp-inbox li button em { flex: none; font-style: normal; font-size: 11px; color: var(--muted); }
+.ad-sp-pri { width: 9px; height: 9px; flex: none; border-radius: 50%; background: #94a3b8; }
+.ad-sp-pri.normal { background: #3b82f6; }
+.ad-sp-pri.high { background: #f59e0b; }
+.ad-sp-pri.urgent { background: #e11d48; box-shadow: 0 0 0 3px rgba(225, 29, 72, .18); }
+.ad-sp-view { display: grid; gap: 12px; min-height: 300px; }
+.ad-sp-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.ad-sp-head small { color: var(--muted); font-size: 12px; }
+.ad-sp-head h2 { margin: 4px 0 0; font-size: 18px; }
+.ad-sp-controls { display: flex; gap: 8px; }
+.ad-sp-controls label { display: grid; gap: 3px; font-size: 11px; font-weight: 700; color: var(--muted); }
+.ad-sp-controls select { height: 32px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); }
+.ad-sp-who { display: grid; gap: 4px; padding: 10px 12px; border-radius: 10px; font-size: 12.5px; background: var(--canvas); color: var(--muted); }
+.ad-sp-who strong { color: var(--ink); }
+.ad-sp-who a { color: var(--blue); font-weight: 700; }
+.ad-sp-reward { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border-radius: 10px; font-size: 13px; background: #fff7e0; color: #6b4a00; }
+.ad-sp-thread { display: grid; gap: 10px; max-height: 50vh; overflow-y: auto; padding: 4px; }
+.ad-sp-msg { max-width: 82%; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); }
+.ad-sp-msg.admin { justify-self: end; background: color-mix(in srgb, var(--blue-soft) 70%, var(--surface)); }
+.ad-sp-msg.note { background: #fff7d6; border-color: #f1d77a; color: #4a3800; }
+.ad-sp-msg small { color: var(--muted); font-size: 11px; font-weight: 700; }
+.ad-sp-msg.note small { color: #8a6d00; }
+.ad-sp-msg p { margin: 4px 0 0; font-size: 13.5px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ad-sp-note-error { margin: 0; color: #dc3545; font-size: 13px; }
+.ad-sp-reply { display: grid; gap: 8px; }
+.ad-sp-reply textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; font-size: 14px; resize: vertical; background: var(--surface); color: var(--ink); }
+.ad-sp-reply > div { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.ad-sp-internal { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: #8a6d00; }
+@media (max-width: 1100px) { .ad-sp-grid { grid-template-columns: 1fr; } .ad-sp-counts { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+

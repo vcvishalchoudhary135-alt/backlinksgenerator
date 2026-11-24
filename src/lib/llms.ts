@@ -34,7 +34,7 @@ const intro = `# ${SITE_NAME}
 Key facts:
 
 - Free account (Google or email, no credit card): one run of 100 backlinks, ever, plus CSV and TXT export. After that, a paid plan is required.
-- Website audit: free preview (score, area scores, top 3 issues) with no signup; one full report with a free account. Paid plans add unlimited audits and PDF reports.
+- Website audit: one full report free with a free account; tools open in the user dashboard. Paid plans add unlimited audits and PDF reports.
 - ${PLANS.lite.name}: up to ${PLANS.lite.linksLabel} links per run. ₹${PLANS.lite.monthly} for 30 days.
 - ${PLANS.mid.name}: up to ${PLANS.mid.linksLabel} links per run. ₹${PLANS.mid.monthly} for 30 days.
 - ${PLANS.pro.name}: every link in the ${LIBRARY_LABEL} library on every run. ₹${PLANS.pro.monthly} for 30 days.

@@ -1,7 +1,9 @@
 "use client";
 
-import { FormEvent, useState } from "react";
-import { AlertTriangle, Check, Copy, Download, ExternalLink, Link2, LoaderCircle, Search, X } from "lucide-react";
+import { FormEvent, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { saveToolIntent, takeToolIntent, TOOL_PATHS } from "../../lib/tool-intent";
+import { AlertTriangle, Check, CheckCircle2, Copy, Download, ExternalLink, Link2, LoaderCircle, Search, ShieldCheck, Unlink, X } from "lucide-react";
 
 type Link = { href: string; text: string; type: "internal" | "external"; rel: string[]; follow: boolean; status?: number | null };
 type Report = {
@@ -58,7 +60,41 @@ function download(report: Report) {
   URL.revokeObjectURL(anchor.href);
 }
 
-export default function LinkCheckerTool() {
+// mode "form": the public page; submitting opens the dashboard tool, which runs the check.
+// Sample result for the banner (clearly labelled), in the Website audit's card style.
+function LinksPreview() {
+  const rows = [["Internal links", 82, "strong"], ["External links", 42, "strong"], ["Nofollow", 18, "fair"], ["Broken", 3, "weak"]] as const;
+  const r = 52, c = 2 * Math.PI * r;
+  return (
+    <div className="audit-hero-visual" aria-hidden="true">
+      <div className="audit-hero-visual-top"><span><Link2 /> example.com/blog</span><em>Sample report</em></div>
+      <div className="audit-hero-visual-score">
+        <svg className="audit-ring strong" width={116} height={116} viewBox="0 0 120 120">
+          <circle cx="60" cy="60" r={r} className="track" />
+          <circle cx="60" cy="60" r={r} className="fill" strokeDasharray={c} strokeDashoffset={c * (1 - 121 / 124)} />
+          <text x="60" y="62" textAnchor="middle" className="num">124</text>
+          <text x="60" y="80" textAnchor="middle" className="of">links</text>
+        </svg>
+        <div><strong>3 broken links</strong><small>121 working · 18 nofollow</small><div className="audit-stack"><i className="pass" style={{ width: "83%" }} /><i className="warn" style={{ width: "15%" }} /><i className="fail" style={{ width: "2%" }} /></div></div>
+      </div>
+      <div className="audit-bars static">
+        {rows.map(([name, value, tone]) => (
+          <div className={`audit-bar-row ${tone}`} key={name}>
+            <span className="audit-bar-name">{name}</span>
+            <span className="audit-bar-track"><i style={{ width: `${Math.max(4, (value / 124) * 100)}%` }} /></span>
+            <span className="audit-bar-value">{value}</span>
+          </div>
+        ))}
+      </div>
+      <div className="audit-hero-visual-pdf"><Download /> Every link with anchor text, exported to CSV <span>CSV</span></div>
+    </div>
+  );
+}
+
+// hero: inside the dashboard, the form sits in a purple banner like the Website audit's,
+// with a sample result card beside it.
+export default function LinkCheckerTool({ mode = "full", hero = false }: { mode?: "form" | "full"; hero?: boolean }) {
+  const router = useRouter();
   const [url, setUrl] = useState("");
   const [checkStatus, setCheckStatus] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -67,12 +103,31 @@ export default function LinkCheckerTool() {
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
 
+  const started = useRef(false);
+  // Dashboard: run what was entered on the public page.
+  useEffect(() => {
+    if (mode !== "full" || started.current) return;
+    started.current = true;
+    const intent = takeToolIntent<{ url: string; checkStatus: boolean }>("links");
+    if (intent?.url) { setUrl(intent.url); setCheckStatus(!!intent.checkStatus); run(intent.url, !!intent.checkStatus); }
+  }, [mode]);
+
   async function submit(event: FormEvent) {
     event.preventDefault();
+    if (mode === "form") {
+      saveToolIntent("links", { url, checkStatus });
+      setLoading(true);
+      router.push(TOOL_PATHS.links);
+      return;
+    }
+    run(url, checkStatus);
+  }
+
+  async function run(target: string, withStatus: boolean) {
     setLoading(true);
     setError("");
     try {
-      const res = await fetch("/api/tools/link-check", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url, checkStatus }) });
+      const res = await fetch("/api/tools/link-check", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: target, checkStatus: withStatus }) });
       const data = await res.json().catch(() => ({ error: "The server sent an unexpected response." }));
       if (!res.ok) throw new Error(data.error || `Request failed (${res.status}).`);
       setReport(data);
@@ -89,9 +144,8 @@ export default function LinkCheckerTool() {
   const shown = report?.links.filter(link => matches[filter](link) && (!q || link.href.toLowerCase().includes(q) || link.text.toLowerCase().includes(q))) ?? [];
   const s = report?.summary;
 
-  return (
-    <div className="tool-app">
-      <form className="tool-form" onSubmit={submit}>
+  const form = (
+      <form className={hero ? "audit-form tool-hero-form links-hero-form" : "tool-form"} onSubmit={submit}>
         <label className="tool-input">
           <Link2 />
           <input value={url} onChange={e => setUrl(e.target.value)} required inputMode="url" placeholder="https://example.com/page" aria-label="Page URL" />
@@ -102,8 +156,9 @@ export default function LinkCheckerTool() {
           Also find broken links (slower, checks up to 150 links)
         </label>
       </form>
-      {error && <div className="form-message">{error}</div>}
-
+  );
+  const results = (
+    <>
       {report && s && (
         <section className="tool-results">
           <div className="tool-page-info">
@@ -166,6 +221,42 @@ export default function LinkCheckerTool() {
           </div>
         </section>
       )}
+    </>
+  );
+
+  if (hero) {
+    return (
+      <>
+        <section className="audit-hero tool-hero">
+          <div className="audit-hero-glow" />
+          <div className="container audit-hero-grid">
+            <div className="audit-hero-copy">
+              <span className="eyebrow"><Unlink /> FREE SEO TOOL</span>
+              <h1>Broken Link Checker: <span>every link</span> on a page.</h1>
+              <p>See every internal and external link on a page, which are dofollow or nofollow, their anchor text, and which ones are broken or redirected. Paste any page URL and get the full list in seconds, ready to fix or export as CSV.</p>
+              {form}
+              {error && <div className="form-message">{error}</div>}
+              <ul className="audit-hero-proof">
+                <li><CheckCircle2 /> Up to 1,000 links per page</li>
+                <li><Unlink /> Broken and redirected links</li>
+                <li><ShieldCheck /> Dofollow vs nofollow</li>
+                <li><Download /> CSV export</li>
+              </ul>
+            </div>
+            <LinksPreview />
+          </div>
+        </section>
+        {report && s && <div className="panel ws-tool-panel"><div className="tool-app">{results}</div></div>}
+      </>
+    );
+  }
+
+  return (
+    <div className="tool-app">
+      {form}
+      {error && <div className="form-message">{error}</div>}
+
+      {results}
     </div>
   );
 }

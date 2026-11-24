@@ -287,7 +287,7 @@ For a deeper comparison of these tools, read our [roundup of the best free backl
 
 Sometimes you do not need a full report. You just want to confirm that one page really links to you: a guest post that went live, a directory listing, a partner page, or a link you were promised.
 
-Use our free [Link Checker](/link-checker). It needs no signup.
+Use our free [Link Checker](/link-checker). It needs only a free account.
 
 1. Enter the URL of the page that **should** link to you (not your own page).
 2. Run the check and filter the results to **External** links.
@@ -318,7 +318,7 @@ Our checklist on [what makes a high-quality backlink](/blog/high-quality-backlin
 | Ahrefs free Backlink Checker | Any website | Limited preview of top links | A quick look at a competitor |
 | Moz Link Explorer | Any website | Limited queries with a free account | Top linking domains and DA |
 | Semrush free account | Any website | Limited daily requests | Occasional competitor checks |
-| Our [Link Checker](/link-checker) | One page you enter | Free, no signup | Confirming a single backlink and its follow type |
+| Our [Link Checker](/link-checker) | One page you enter | Free with a free account | Confirming a single backlink and its follow type |
 
 Free limits change, so check each tool's current terms.
 
@@ -359,7 +359,7 @@ Do not expect every one of those links to appear in Search Console. Lookup pages
 5. Run one or two competitors through a free checker and add new ideas to your outreach list.
 6. Investigate further only if you see a sudden, unexplained spike of spammy links.
 
-For a wider look at your site's health, the free [Website SEO Audit](/website-audit) shows a preview without signup, and you can browse all our [free SEO tools](/free-seo-tools).
+For a wider look at your site's health, the free [Website SEO Audit](/website-audit) gives one full report with a free account, and you can browse all our [free SEO tools](/free-seo-tools).
 
 ## FAQ
 
@@ -376,7 +376,7 @@ Search Console shows a sample of the links Google knows about, not a complete li
 Once a month is enough for most small sites. Check sooner after a launch, a PR campaign or a guest post going live, or if your rankings drop suddenly and you want to rule out a link problem.
 
 ### Can I check backlinks without signing up?
-Partly. Google Search Console and Bing Webmaster Tools need you to sign in and verify your site. Some third-party checkers, such as the Ahrefs free Backlink Checker, show a limited preview without an account. To confirm one specific link, our [Link Checker](/link-checker) works without signup.
+Partly. Google Search Console and Bing Webmaster Tools need you to sign in and verify your site. Some third-party checkers, such as the Ahrefs free Backlink Checker, show a limited preview without an account. To confirm one specific link, our [Link Checker](/link-checker) works with a free account.
 
 ### What is the best way to check backlinks?
 Use Google Search Console for your own site, add one third-party checker for a second opinion and for competitors, and use a link checker to confirm individual links. No single tool is complete.

@@ -1,4 +1,4 @@
-import { fail, HttpError, requireUser } from "../../../../lib/server/supabase-admin";
+import { db, fail, HttpError, requireUser } from "../../../../lib/server/supabase-admin";
 import { readText, safeFetch } from "../../../../lib/server/web";
 
 // Checks that the lookup pages from a run really mention the user's site: each page is
@@ -26,7 +26,7 @@ async function check(url: string, needle: string): Promise<Check> {
 
 export async function POST(request: Request) {
   try {
-    await requireUser(request);
+    const user = await requireUser(request);
     const body = await request.json().catch(() => ({}));
     let target: URL;
     try { target = new URL(String(body.target ?? "")); } catch { throw new HttpError(400, "Missing the site to look for."); }
@@ -40,6 +40,17 @@ export async function POST(request: Request) {
     const results: Check[] = [];
     for (let i = 0; i < urls.length; i += CONCURRENCY) {
       results.push(...await Promise.all(urls.slice(i, i + CONCURRENCY).map((u: string) => check(u, needle))));
+    }
+    // From a run detail page: keep the results with that run (owner only). Saving is best-effort:
+    // before migration 20261124000000 the table doesn't exist and the check still returns.
+    const runId = typeof body.runId === "string" && /^[0-9a-f-]{36}$/i.test(body.runId) ? body.runId : null;
+    if (runId) {
+      const { data: run } = await db().from("lp_runs").select("user_id").eq("id", runId).maybeSingle();
+      if (run?.user_id === user.id) {
+        const now = new Date().toISOString();
+        const { error } = await db().from("lp_link_checks").upsert(results.map(r => ({ run_id: runId, user_id: user.id, url: r.url, status: r.status, checked_at: now })), { onConflict: "run_id,url" });
+        if (error) console.warn("Link checks not saved:", error.message);
+      }
     }
     return Response.json({ results });
   } catch (cause) {

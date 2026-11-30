@@ -570,6 +570,7 @@ async function recheck() {
   if (!tab) return;
   selectTab("overview");
   $("ov").hidden = true; $("page-loading").hidden = false; $("page-error").hidden = true;
+  scanSteps("Reloading and rechecking…"); $("scan-step").textContent = "Reloading the page";
   $("details").dataset.ready = ""; highlighted = false;
   const loaded = new Promise(resolve => {
     const done = () => { chrome.tabs.onUpdated.removeListener(onUpd); clearTimeout(timer); resolve(); };
@@ -585,3 +586,39 @@ async function recheck() {
   await pageView(new URL(tab.url));
   if (!$("page-error").hidden) $("page-error").textContent = "The page reloaded. Click the extension icon again to see the fresh results.";
 }
+
+// Assistant bubble: a new tip every 5 seconds; click opens the full audit tool on the website.
+const AI_TIPS = [
+  "Want me to check all pages of this site?",
+  "Get the full audit: 69 checks with step-by-step fixes.",
+  "See how ChatGPT and Google AI read this site.",
+  "Find broken links, slow pages and missing tags in one report.",
+  "Download a PDF report you can share with your team.",
+];
+async function startAiBubble() {
+  if (chrome.storage.session && (await chrome.storage.session.get("aiHidden").catch(() => ({}))).aiHidden) return;
+  const box = $("ai-bubble"), msg = $("ai-msg");
+  let i = 0;
+  const show = () => { msg.classList.remove("in"); void msg.offsetWidth; msg.textContent = AI_TIPS[i++ % AI_TIPS.length]; msg.classList.add("in"); };
+  setTimeout(() => { box.hidden = false; show(); setInterval(show, 5000); }, 1500);
+  const go = () => openTab(`${SITE}/website-audit?url=${encodeURIComponent(tab?.url || "")}&ref=extension-assistant`);
+  box.addEventListener("click", e => { if (!e.target.closest("#ai-close")) go(); });
+  box.addEventListener("keydown", e => { if (e.key === "Enter") go(); });
+  $("ai-close").addEventListener("click", e => { e.stopPropagation(); box.hidden = true; chrome.storage.session?.set({ aiHidden: true }); });
+}
+if ($("ai-bubble")) startAiBubble();
+
+// Loading animation: step messages while the check runs (first open and Recheck).
+const SCAN_STEPS = ["Reading title and meta tags", "Checking canonical and robots", "Looking at headings and images", "Counting internal and external links", "Checking AI crawlers and llms.txt", "Detecting the technology", "Scoring everything"];
+let scanTimer = 0;
+function scanSteps(title) {
+  $("scan-title").textContent = title;
+  let i = 0; $("scan-step").textContent = SCAN_STEPS[0];
+  clearInterval(scanTimer);
+  scanTimer = setInterval(() => {
+    if ($("page-loading").hidden) return clearInterval(scanTimer);
+    const el = $("scan-step"); el.classList.remove("in"); void el.offsetWidth;
+    el.textContent = SCAN_STEPS[++i % SCAN_STEPS.length]; el.classList.add("in");
+  }, 900);
+}
+scanSteps("Checking this page…");

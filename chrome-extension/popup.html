@@ -37,7 +37,16 @@
     </nav>
 
     <div class="tab plain" data-panel="overview">
-      <div id="page-loading" class="loading"><div class="shimmer ring-shimmer wide"></div><div class="shimmer line"></div><div class="shimmer line"></div><div class="shimmer line"></div></div>
+      <div id="page-loading" class="card scan">
+        <div class="scan-art" aria-hidden="true">
+          <div class="mock"><span class="m-bar"></span><span class="m-h"></span><span class="m-l"></span><span class="m-l short"></span><span class="m-img"></span><span class="m-l"></span><span class="m-l short"></span><span class="beam"></span></div>
+          <span class="lens"><i data-icon="search"></i></span>
+          <span class="pop p1">✓</span><span class="pop p2">✓</span><span class="pop p3">!</span>
+        </div>
+        <h4 id="scan-title">Checking this page…</h4>
+        <p id="scan-step">Reading title and meta tags</p>
+        <div class="scan-dots"><span></span><span></span><span></span></div>
+      </div>
       <div id="page-error" class="status" hidden></div>
       <div id="ov" hidden></div>
     </div>
@@ -155,6 +164,11 @@
       <div class="fab-menu" id="fab-menu" hidden role="menu">
         <button id="open-report" class="fab-item" role="menuitem"><b class="tile t-green"><i data-icon="map"></i></b><span><strong>Check all pages</strong><small>Every page in the sitemap: indexable, SEO and AI score</small></span></button>
         <button id="generate" class="fab-item" role="menuitem"><b class="tile t-amber"><i data-icon="bolt"></i></b><span><strong>Generate free backlinks</strong><small>Get this site discovered faster · 3 free a day</small></span></button>
+      </div>
+      <div class="ai-bubble" id="ai-bubble" role="button" tabindex="0" hidden>
+        <span class="ai-avatar"><i data-icon="sparkle"></i></span>
+        <span class="ai-text"><small>SEO assistant</small><span id="ai-msg">Want me to check all pages?</span></span>
+        <button class="ai-close" id="ai-close" aria-label="Hide tips"><i data-icon="x"></i></button>
       </div>
       <button class="fab" id="fab" aria-label="More actions" aria-expanded="false" title="More actions"><i data-icon="bolt"></i></button>
     </div>

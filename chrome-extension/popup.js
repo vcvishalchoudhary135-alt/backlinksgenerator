@@ -17,7 +17,8 @@ const openReport = target => openTab(chrome.runtime.getURL(`report.html${target 
 
 // ── Signed-in user (copied from backlinkgenerator.in by account.js; name and email only) ──
 function showAccount(acct) {
-  if (!acct) return;
+  if (!acct) return; // not signed in: keep the bar hidden
+  $("user-bar").hidden = false;
   const first = acct.name.split(/\s+/)[0];
   $("user-name").textContent = `Hi, ${first.charAt(0).toUpperCase()}${first.slice(1)}`;
   $("user-sub").textContent = acct.email;

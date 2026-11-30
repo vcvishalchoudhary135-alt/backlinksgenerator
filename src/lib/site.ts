@@ -11,6 +11,10 @@ export const SUPPORT_PHONE_HREF = "tel:+919805559015";
 // expect; while empty, the badge shows without a link.
 export const GOOGLE_PARTNER_URL = "";
 
+// Chrome Web Store link for the extension. Paste it here after publishing; while empty, the
+// /chrome-extension page says "Coming soon" instead of "Add to Chrome".
+export const CHROME_EXTENSION_URL = "";
+
 // Owned, verifiable profiles for the Organization `sameAs` entity links in structured data.
 // AI search engines use these to tell this brand apart from the similarly-named
 // backlinksgenerator.in and backlinkgenerator.io. Add a URL only once the profile exists
@@ -71,6 +75,7 @@ export const INDEXABLE_PATHS = [
   "/platform",
   "/youtube-backlink-generator",
   "/website-indexing-tool",
+  "/chrome-extension",
   "/submit-website-to-search-engines",
   "/backlinks-for-new-website",
   "/free-seo-tools",

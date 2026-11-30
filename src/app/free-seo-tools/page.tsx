@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, BookOpen, Check, Download, Gauge, Link2, ScanSearch, ShieldCheck, Sparkles, UserX, Video } from "lucide-react";
+import { ArrowRight, BookOpen, Check, Download, Gauge, Link2, Puzzle, ScanSearch, ShieldCheck, Sparkles, UserX, Video } from "lucide-react";
 import { MarketingShell } from "../routes";
 import { SITE_NAME, SITE_URL } from "../../lib/site";
 
@@ -40,6 +40,12 @@ const tools = [
     copy: "List every link on a page and confirm that a backlink really exists.",
     features: ["Internal vs external links", "Dofollow, nofollow, sponsored, UGC", "Broken link detection"],
     guide: ["How to check internal and external links", "/blog/check-internal-external-links"],
+  },
+  {
+    name: "SEO Chrome Extension", href: "/chrome-extension", icon: Puzzle, badge: "Free",
+    copy: "Check any page you're on in one click: SEO score, fixes, AI readiness, tech, speed and DA/PA.",
+    features: ["Works on Google results and Maps", "120+ technologies detected", "No login needed"],
+    guide: ["Free website SEO audit", "/website-audit"],
   },
   {
     name: "YouTube Backlink Generator", href: "/youtube-backlink-generator", icon: Video, badge: "Pro",

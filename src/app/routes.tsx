@@ -392,6 +392,7 @@ function Footer() {
           <Link to="/link-checker">Link checker</Link>
           <Link to="/domain-authority-checker">DA PA checker</Link>
           <Link to="/website-indexing-tool">Website indexing tool</Link>
+          <Link to="/chrome-extension">Chrome extension</Link>
           <Link to="/submit-website-to-search-engines">Submit website to search engines</Link>
           <Link to="/backlinks-for-new-website">Backlinks for a new website</Link>
           <Link to="/faq">FAQ</Link>

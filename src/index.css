@@ -4736,3 +4736,4 @@ footer .logo-badge { color: #c3cddb; }
 /* "Fix these first": number badge centred with its item */
 .audit-priorities li { align-items: center; }
 .audit-priorities .audit-num { align-self: center; flex: none; }
+.ext-chrome { width: 22px; height: 22px; padding: 2px; border-radius: 50%; background: #fff; }

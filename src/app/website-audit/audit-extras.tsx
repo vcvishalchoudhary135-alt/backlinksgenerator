@@ -209,7 +209,10 @@ export function ExtensionBanner() {
         <span className="gen-badge light"><Sparkles /> Free Chrome extension</span>
         <h3>Check any page&apos;s SEO in one click, right from your browser.</h3>
         <p>SEO score, fixes, AI readiness, tech stack, page speed and DA/PA for whatever page you&apos;re on. Works on pages behind logins and bot firewalls too.</p>
-        <a className="ext-btn" href="/chrome-extension"><Sparkles /> Get the extension</a>
+        <a className="ext-btn" href="/chrome-extension">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/chrome/chrome-original.svg" alt="" width={22} height={22} className="ext-chrome" /> Get the extension
+        </a>
       </div>
     </div>
   );

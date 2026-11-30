@@ -10,14 +10,14 @@
   <!-- Not a web page (new tab, settings, store) -->
   <section id="view-none" class="view" hidden>
     <div class="empty">
-      <div class="fun-icon" aria-hidden="true"><span class="planet">🚀</span><i class="orb o1">🔍</i><i class="orb o2">📈</i><i class="orb o3">📍</i><i class="orb o4">⚡</i></div>
+      <div class="fun-icon" aria-hidden="true"><span class="planet"><i data-icon="rocket"></i></span><span class="orb o1 t-blue"><i data-icon="search"></i></span><span class="orb o2 t-green"><i data-icon="trend"></i></span><span class="orb o3 t-pink"><i data-icon="pin"></i></span><span class="orb o4 t-amber"><i data-icon="bolt"></i></span></div>
       <strong>Let's check some SEO!</strong>
       <p>Open any website and click this icon. It also works on Google search results and Google Maps listings.</p>
       <div class="go-grid">
-        <button class="go" data-go="https://www.backlinkgenerator.in/?ref=extension"><b>🌐</b><span>Try on a website</span></button>
-        <button class="go" data-go="https://www.google.com/search?q=best+seo+tools"><b>🔎</b><span>Google search</span></button>
-        <button class="go" data-go="https://www.google.com/maps/search/restaurants+near+me"><b>📍</b><span>Google Maps</span></button>
-        <button class="go" id="open-report-empty"><b>🗺️</b><span>Check a sitemap</span></button>
+        <button class="go" data-go="https://www.backlinkgenerator.in/?ref=extension"><b class="tile t-purple"><i data-icon="globe"></i></b><span>Try on a website</span></button>
+        <button class="go" data-go="https://www.google.com/search?q=best+seo+tools"><b class="tile t-blue"><i data-icon="search"></i></b><span>Google search</span></button>
+        <button class="go" data-go="https://www.google.com/maps/search/restaurants+near+me"><b class="tile t-pink"><i data-icon="pin"></i></b><span>Google Maps</span></button>
+        <button class="go" id="open-report-empty"><b class="tile t-green"><i data-icon="map"></i></b><span>Check a sitemap</span></button>
       </div>
       <p class="hint">Tip: after the page opens, click the extension icon again.</p>
     </div>
@@ -103,8 +103,8 @@
     </div>
 
     <div class="actions">
-      <button id="open-report" class="btn secondary">📄 Check all pages (sitemap)</button>
-      <button id="generate" class="btn gold">⚡ Generate free backlinks</button>
+      <button id="open-report" class="btn secondary"><i data-icon="file"></i> Check all pages (sitemap)</button>
+      <button id="generate" class="btn gold"><i data-icon="bolt"></i> Generate free backlinks</button>
     </div>
   </section>
 
@@ -119,7 +119,7 @@
 
   <!-- Google Maps business listing -->
   <section id="view-maps" class="view" hidden>
-    <div id="maps-empty" class="empty" hidden><div class="empty-icon">📍</div><strong>Open a business listing</strong><p>Click a business on Google Maps, then open this again to check its local SEO.</p></div>
+    <div id="maps-empty" class="empty" hidden><div class="empty-icon tile t-pink"><i data-icon="pin"></i></div><strong>Open a business listing</strong><p>Click a business on Google Maps, then open this again to check its local SEO.</p></div>
     <div id="maps-result" hidden>
       <div class="site"><div class="site-text"><small id="maps-category">Business</small><strong id="maps-name">…</strong></div></div>
       <div class="score-row"><div class="gauge-ring big" id="maps-ring"><span id="maps-score">–</span><em>/100</em></div>
@@ -140,9 +140,10 @@
       <a href="https://www.backlinkgenerator.in/dashboard?ref=extension" target="_blank" rel="noopener">Dashboard</a>
       <a href="https://www.backlinkgenerator.in/website-audit?ref=extension" target="_blank" rel="noopener">Full audit</a>
       <a href="https://www.backlinkgenerator.in/support?ref=extension" target="_blank" rel="noopener">Help</a>
-      <span class="private">🔒 Nothing collected</span>
+      <span class="private"><i data-icon="lock"></i> Nothing collected</span>
     </nav>
   </footer>
+  <script src="icons.js"></script>
   <script src="collect.js"></script>
   <script src="popup.js"></script>
 </body>

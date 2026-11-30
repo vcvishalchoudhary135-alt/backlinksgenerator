@@ -1,4 +1,5 @@
 /* Popup design: the website's purple banner + lime accents, soft lavender canvas, white cards. */
+@font-face { font-family: "Plus Jakarta Sans"; font-style: normal; font-weight: 400 800; font-display: swap; src: url("fonts/plus-jakarta-sans.woff2") format("woff2"); }
 * { box-sizing: border-box; }
 :root {
   --ink: #17152b; --muted: #6b6785; --line: #e9e6f5; --soft: #f5f3fd; --canvas: #f4f2fb;
@@ -7,7 +8,7 @@
   --shadow: 0 1px 2px rgba(23, 21, 43, .04), 0 6px 18px rgba(23, 21, 43, .06);
 }
 html { scrollbar-width: thin; scrollbar-color: #d6d1ef transparent; }
-body { width: 680px; margin: 0; font: 13.5px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--canvas); }
+body { width: 680px; margin: 0; font: 13.5px/1.45 "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; color: var(--ink); background: var(--canvas); }
 [hidden] { display: none !important; }
 button { font: inherit; }
 
@@ -239,3 +240,20 @@ pre.json { max-height: 180px; overflow: auto; margin: 6px 0; padding: 9px; borde
 .go:hover { transform: translateY(-2px); border-color: #cfc9f3; box-shadow: 0 8px 18px rgba(106, 89, 240, .15); }
 .go:hover b { transform: scale(1.2) rotate(-8deg); }
 @media (prefers-reduced-motion: reduce) { .fun-icon .planet, .fun-icon .orb { animation: none; } }
+
+/* ── Icons and colour tiles ── */
+.ic { width: 1.15em; height: 1.15em; flex: none; vertical-align: -.2em; }
+.btn .ic { margin-right: 4px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 2px; }
+.tile { display: grid; place-items: center; color: #fff; }
+.t-purple { background: linear-gradient(135deg, #8b7bff, #5b47e6); box-shadow: 0 6px 14px rgba(91, 71, 230, .3); }
+.t-blue { background: linear-gradient(135deg, #5fb0ff, #2f6fe0); box-shadow: 0 6px 14px rgba(47, 111, 224, .3); }
+.t-green { background: linear-gradient(135deg, #4ade80, #16a34a); box-shadow: 0 6px 14px rgba(22, 163, 74, .3); }
+.t-pink { background: linear-gradient(135deg, #fb7aa6, #e11d74); box-shadow: 0 6px 14px rgba(225, 29, 116, .3); }
+.t-amber { background: linear-gradient(135deg, #fcd34d, #f59e0b); box-shadow: 0 6px 14px rgba(245, 158, 11, .3); }
+.fun-icon .planet { width: 52px; height: 52px; display: grid; place-items: center; border-radius: 18px; color: #fff; font-size: 26px;
+  background: linear-gradient(135deg, #8b7bff, #4a8ef0); box-shadow: 0 10px 22px rgba(91, 71, 230, .35); }
+.fun-icon .orb { width: 26px; height: 26px; margin: -13px 0 0 -13px; display: grid; place-items: center; border-radius: 9px; color: #fff; font-size: 14px; }
+.go b.tile { width: 38px; height: 38px; border-radius: 12px; font-size: 19px; }
+.empty-icon.tile { font-size: 26px; border: 0; }
+.private { display: inline-flex; align-items: center; gap: 4px; }

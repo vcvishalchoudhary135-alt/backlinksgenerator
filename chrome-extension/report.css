@@ -1,7 +1,8 @@
 /* Report page: same purple banner + lime accents as the popup and the website. */
+@font-face { font-family: "Plus Jakarta Sans"; font-style: normal; font-weight: 400 800; font-display: swap; src: url("fonts/plus-jakarta-sans.woff2") format("woff2"); }
 * { box-sizing: border-box; }
 :root { --ink: #17152b; --muted: #6b6785; --line: #ebe8f6; --soft: #f7f6fd; --purple: #6a59f0; --blue: #4a8ef0; --lime: #c8ff62; }
-body { margin: 0; font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: #f6f5fb; }
+body { margin: 0; font: 14px/1.5 "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; color: var(--ink); background: #f6f5fb; }
 .wrap { width: min(1240px, 100% - 32px); margin-inline: auto; }
 [hidden] { display: none !important; }
 
@@ -94,3 +95,6 @@ td.empty { padding: 24px; text-align: center; color: var(--muted); }
 
 .foot { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0 28px; font-size: 13px; color: var(--muted); }
 .foot a { color: var(--purple); font-weight: 800; text-decoration: none; }
+
+.ic { width: 1.1em; height: 1.1em; vertical-align: -.18em; }
+.mode .ic, .btn .ic { margin-right: 3px; }

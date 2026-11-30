@@ -12,15 +12,15 @@
     <div class="wrap hero-in">
       <img src="icons/icon48.png" alt="" width="40" height="40" class="logo" />
       <div><strong>Site SEO check</strong><small>Every page in a sitemap, or your own list of URLs: indexable or not, and what to fix.</small></div>
-      <a class="open" href="https://www.backlinkgenerator.in/dashboard?ref=extension-report" target="_blank" rel="noopener">Dashboard ↗</a>
+      <a class="open" href="https://www.backlinkgenerator.in/dashboard?ref=extension-report" target="_blank" rel="noopener">Dashboard <i data-icon="external"></i></a>
     </div>
   </header>
 
   <main class="wrap">
     <section class="card setup">
       <div class="modes" role="tablist">
-        <button class="mode active" data-mode="sitemap">🗺️ Sitemap</button>
-        <button class="mode" data-mode="list">📋 URL list</button>
+        <button class="mode active" data-mode="sitemap"><i data-icon="map"></i> Sitemap</button>
+        <button class="mode" data-mode="list"><i data-icon="list"></i> URL list</button>
       </div>
       <div data-for="sitemap">
         <label>Website or sitemap URL<input id="site" placeholder="example.com or https://example.com/sitemap.xml" /></label>
@@ -56,7 +56,7 @@
           <button data-f="dupes">Duplicate titles</button>
         </div>
         <input id="search" placeholder="Filter URLs…" />
-        <button id="csv" class="btn small ghost">⬇ CSV</button>
+        <button id="csv" class="btn small ghost"><i data-icon="download"></i> CSV</button>
       </div>
       <div class="table-wrap">
         <table>
@@ -70,8 +70,9 @@
 
   <footer class="wrap foot">
     <span>Runs in your browser. Nothing is collected.</span>
-    <a href="https://www.backlinkgenerator.in/generator?ref=extension-report" target="_blank" rel="noopener">⚡ Generate free backlinks</a>
+    <a href="https://www.backlinkgenerator.in/generator?ref=extension-report" target="_blank" rel="noopener"><i data-icon="bolt"></i> Generate free backlinks</a>
   </footer>
+  <script src="icons.js"></script>
   <script src="collect.js"></script>
   <script src="report.js"></script>
 </body>

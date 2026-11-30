@@ -127,7 +127,7 @@ function renderDetails() {
       ${p.hreflang.length ? row("hreflang", p.hreflang.map(h => h.lang).join(", ")) : ""}</details>
     <details><summary>Headings (${p.headings.length})</summary><ul class="heads">${heads || "<li><em>No headings</em></li>"}</ul></details>
     <details><summary>Links (${p.links.total})</summary>
-      <div class="row-btns"><button class="btn secondary small" id="hl-btn">🖍 Highlight links on page</button><button class="btn secondary small" id="links-csv">⬇ CSV</button></div>
+      <div class="row-btns"><button class="btn secondary small" id="hl-btn">${icon("pen")} Highlight links on page</button><button class="btn secondary small" id="links-csv">${icon("download")} CSV</button></div>
       <div class="stats small"><div><small>Internal</small><b>${p.links.internal}</b></div><div><small>External</small><b>${p.links.external}</b></div><div><small>Nofollow</small><b>${p.links.nofollow}</b></div><div><small>Sponsored/UGC</small><b>${p.links.sponsored + p.links.ugc}</b></div></div>
       <button class="btn secondary small" id="broken-btn">Check for broken links</button><div id="broken-result"></div></details>
     <details><summary>Images (${p.images.total})</summary>
@@ -186,7 +186,7 @@ async function highlightLinks() {
     lg.innerHTML = '<span style="color:#4ade80">■ internal</span> · <span style="color:#60a5fa">■ external</span> · <span style="color:#fb7185">▭ nofollow</span> · <span style="color:#fbbf24">▭ sponsored/ugc</span>';
     document.body.append(lg);
   } });
-  $("hl-btn").textContent = highlighted ? "✕ Remove highlights" : "🖍 Highlight links on page";
+  $("hl-btn").innerHTML = highlighted ? `${icon("x")} Remove highlights` : `${icon("pen")} Highlight links on page`;
 }
 
 // ── Keywords tab ──
@@ -404,7 +404,7 @@ async function mapsView() {
     ["Address", !!biz.address, biz.address || "Missing", "Add a full address (or a service area).", 3],
     ["Opening hours", biz.hours, biz.hours ? "Listed" : "Missing", "Add opening hours, including holidays.", 3],
     ["Photos", biz.photos, biz.photos ? "Has photos" : "No photos found", "Upload real photos of your place, team and work.", 2],
-    ["Rating", (biz.rating || 0) >= 4, biz.rating ? `${biz.rating} ★` : "No rating yet", "Ask happy customers for reviews and reply to every review.", 3],
+    ["Rating", (biz.rating || 0) >= 4, biz.rating ? `${biz.rating}/5` : "No rating yet", "Ask happy customers for reviews and reply to every review.", 3],
     ["Reviews", biz.reviews >= 25, `${biz.reviews} reviews`, "Aim for 25+ reviews; ask after every happy job.", 3],
     ["Profile claimed", biz.claimed, biz.claimed ? "Claimed" : "Not claimed", "Claim the profile at business.google.com.", 4],
   ];
@@ -413,7 +413,7 @@ async function mapsView() {
   $("maps-result").hidden = false;
   $("maps-name").textContent = biz.name; $("maps-category").textContent = biz.category || "Business";
   $("maps-score").textContent = score; ring($("maps-ring"), score);
-  $("maps-rating").textContent = biz.rating ? `${biz.rating} ★ · ${biz.reviews} reviews` : "No reviews yet";
+  $("maps-rating").textContent = biz.rating ? `Rated ${biz.rating}/5 · ${biz.reviews} reviews` : "No reviews yet";
   $("maps-checks").innerHTML = [...checks].sort((a, b) => a[1] - b[1]).map(([t, ok, d, fix]) => `<li class="check ${ok ? "pass" : "fail"}"><i></i><div><strong>${esc(t)}</strong><small>${esc(d)}</small>${ok ? "" : `<p>${esc(fix)}</p>`}</div></li>`).join("");
   if (biz.website) { $("maps-website").hidden = false; $("maps-website").addEventListener("click", () => openReport(biz.website)); }
 }

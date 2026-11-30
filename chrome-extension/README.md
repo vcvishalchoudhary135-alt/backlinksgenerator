@@ -54,7 +54,7 @@ Files: `collect.js` (shared engine: page facts, tech detection, scoring, robots.
 **Name:** Backlink Generator: SEO Checker, DA PA & Sitemap Indexing
 
 **Short description (≤132 chars):**
-One-click SEO check for any page, sitemap indexability, tech detection, page speed, DA/PA, Google results and Maps listings.
+One-click SEO check for any page: fixes, AI search readiness, tech detection, page speed and DA/PA.
 
 **Description:**
 A complete free SEO toolkit in your browser. No login, nothing collected.
@@ -75,13 +75,12 @@ WHOLE SITE
 • Duplicate titles, missing descriptions and H1s, thin pages
 • One-click Google check for each page, filters and CSV export
 
-GOOGLE SEARCH AND MAPS
+GOOGLE SEARCH
 • Authority of every result on a Google search page
-• Local SEO checklist for any Google Maps business listing
 
 Plus one click to create free discovery backlinks for your site at backlinkgenerator.in (3 free every day).
 
 **Category:** Tools · **Language:** English
 
 **Screenshots (1280×800):** popup Overview on a known site; Tech tab; the sitemap report with a
-not-indexable filter; a Google results page with authority; a Google Maps listing check.
+not-indexable filter; a Google results page with authority.

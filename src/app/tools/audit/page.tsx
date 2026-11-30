@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Website audit", robots: { index: fal
 // and sends what was entered here, where the audit runs.
 export default function Page() {
   return (
-    <DashboardToolPage tool="audit" banner={false} title="Website audit" copy="Over 90 SEO checks with a score out of 100, Core Web Vitals and a list of fixes.">
+    <DashboardToolPage tool="audit" banner={false} guests title="Website audit" copy="Over 90 SEO checks with a score out of 100, Core Web Vitals and a list of fixes.">
       <AuditTool />
     </DashboardToolPage>
   );

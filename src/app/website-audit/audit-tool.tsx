@@ -194,7 +194,7 @@ function HeroPreview() {
 // mode "form": the public page; submitting opens the dashboard audit, which runs it.
 export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" }) {
   const router = useRouter();
-  const { session, profile } = useAuth();
+  const { session, profile, loading: authLoading } = useAuth();
   const [url, setUrl] = useState("");
   const [withSpeed, setWithSpeed] = useState(true);
   const [loading, setLoading] = useState(false);
@@ -248,27 +248,28 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
 
   // Links like /tools/audit?url=example.com (from the Chrome extension) fill in the site and run it in the
   // dashboard. On the public page the link only fills in the box: the audit itself runs in the dashboard.
+  // Signed-out visitors in the dashboard see the site filled in and the sign-in popup; after signing in they
+  // come back to this same link and the audit runs.
   const fromLink = useRef(false);
   useEffect(() => {
-    if (fromLink.current) return;
+    if (fromLink.current || authLoading) return;
     fromLink.current = true;
     const target = new URLSearchParams(window.location.search).get("url")?.trim() || "";
     if (!target || target.length > 2048) return;
     setUrl(target);
     if (mode === "form") return;
+    if (!session) { setSignInNext(`${TOOL_PATHS.audit}?url=${encodeURIComponent(target)}`); setSignIn(true); return; }
     resumed.current = true;
     runAudit(target);
-  }, []);
+  }, [authLoading, session]);
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    // Public page: the audit runs in the dashboard. Guests sign in first (popup), then land there with the URL.
-    if (mode === "form") {
-      const next = `${TOOL_PATHS.audit}?url=${encodeURIComponent(url.trim())}`;
-      if (session) { setLoading(true); router.push(next); }
-      else { setSignInNext(next); setSignIn(true); }
-      return;
-    }
+    // Public page: the audit runs in the dashboard, which opens with the URL filled in
+    // (and asks guests to sign in there, in a popup).
+    const next = `${TOOL_PATHS.audit}?url=${encodeURIComponent(url.trim())}`;
+    if (mode === "form") { setLoading(true); router.push(next); return; }
+    if (!session) { setSignInNext(next); setSignIn(true); return; }
     runAudit(url);
   }
 
@@ -625,7 +626,7 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
       )}
 
       {upsell && <UpgradeModal title={upsell.title} copy={upsell.copy} onClose={() => setUpsell(null)} />}
-      {signIn && <SignInGate title={mode === "form" ? "Sign in to run your audit" : "Unlock your full SEO report"} copy={mode === "form" ? "Create your free account or sign in. Your audit opens in your dashboard with this website filled in." : "Sign in free to see every check with its fix. Your audit re-runs automatically when you're back."} next={signInNext} onClose={() => setSignIn(false)} />}
+      {signIn && <SignInGate title={!session ? "Sign in to run your audit" : "Unlock your full SEO report"} copy={!session ? "Create your free account or sign in. Your audit starts right here with this website filled in." : "Sign in free to see every check with its fix. Your audit re-runs automatically when you're back."} next={signInNext} onClose={() => setSignIn(false)} />}
     </>
   );
 }

@@ -499,16 +499,18 @@ const TOOL_VISUALS: Record<keyof typeof TOOL_ICONS, ReactNode> = {
     </BannerCard>
   ),
 };
-export function DashboardToolPage({ title, copy, tool, banner = true, children }: { title: string; copy: string; tool: keyof typeof TOOL_ICONS; banner?: boolean; children: ReactNode }) {
+export function DashboardToolPage({ title, copy, tool, banner = true, guests = false, children }: { title: string; copy: string; tool: keyof typeof TOOL_ICONS; banner?: boolean; guests?: boolean; children: ReactNode }) {
+  const body = (
+    <div className="dashboard-stack ws-tool">
+      {banner && <PageHeader minimal icon={TOOL_ICONS[tool]} eyebrow="SEO tool" title={title} copy={copy} visual={TOOL_VISUALS[tool]} />}
+      {children}
+    </div>
+  );
+  // guests: the page opens for signed-out visitors too (the tool shows its own sign-in popup).
   return (
     <Root>
       <AppShell>
-        <RequireAuth>
-          <div className="dashboard-stack ws-tool">
-            {banner && <PageHeader minimal icon={TOOL_ICONS[tool]} eyebrow="SEO tool" title={title} copy={copy} visual={TOOL_VISUALS[tool]} />}
-            {children}
-          </div>
-        </RequireAuth>
+        {guests ? body : <RequireAuth>{body}</RequireAuth>}
       </AppShell>
     </Root>
   );

@@ -4190,3 +4190,7 @@ a.dash-list-row:hover, a.dash-site:hover { background: color-mix(in srgb, var(--
 
 /* Sidebar logo: "Google Partner" starts under the name (an older .dash-brand small rule indented it 44px). */
 .dash-brand .logo-badge { margin-left: 0; justify-self: start; }
+
+/* Footer is always dark (#0c1420): the logo name and badge need light text there. */
+footer .logo, footer .logo-name, footer .logo-name > span, footer .logo > span:last-child > span { color: #ffffff; }
+footer .logo-badge { color: #c3cddb; }

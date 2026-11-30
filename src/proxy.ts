@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { clientIp, hit, ruleFor } from "./lib/server/rate-limit";
+import { readPass } from "./lib/server/batch-pass";
+
+// Pages per 10 minutes for one account's multi-page audits (three full 25-page runs).
+const BATCH_RATE_LIMIT = 75;
 
 const DEVICE_COOKIE = "lp_did";
 const TWO_YEARS = 2 * 365 * 24 * 60 * 60;
@@ -25,15 +29,22 @@ function withDevice(request: NextRequest) {
 // Applies a request-rate limit and a body-size limit to every API route.
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const rule = ruleFor(request.method, pathname);
+  let rule = ruleFor(request.method, pathname);
   if (!rule || request.method === "OPTIONS") return withDevice(request);
+  let key = `${rule.name}:${clientIp(request.headers)}`;
+  // A Pro multi-page audit checks up to 25 pages in a row. Requests carrying a genuine batch
+  // pass get their own, larger allowance per account instead of the per-IP single-audit limit.
+  if (rule.name === "tool-site-audit") {
+    const pass = readPass(request.headers.get("x-audit-batch"));
+    if (pass) { rule = { ...rule, name: "tool-site-audit-batch", limit: BATCH_RATE_LIMIT }; key = `${rule.name}:${pass.u}`; }
+  }
 
   const length = Number(request.headers.get("content-length") || 0);
   if (length > rule.maxBody) {
     return NextResponse.json({ error: "Request is too large." }, { status: 413 });
   }
 
-  const result = hit(`${rule.name}:${clientIp(request.headers)}`, rule.limit, rule.windowMs);
+  const result = hit(key, rule.limit, rule.windowMs);
   if (!result.allowed) {
     const wait = result.retryAfter >= 120 ? `${Math.ceil(result.retryAfter / 60)} minutes` : `${result.retryAfter} seconds`;
     return NextResponse.json(

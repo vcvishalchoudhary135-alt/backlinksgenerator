@@ -28,11 +28,11 @@ const FIREWALL_SKIP = "Blocked by the site's bot firewall. Try again in a few mi
 const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 const path = (u: string) => { try { const x = new URL(u); return (x.pathname + x.search) || "/"; } catch { return u; } };
 
-async function api<T>(url: string, body: unknown): Promise<T> {
+async function api<T>(url: string, body: { batch?: string } & Record<string, unknown>): Promise<T> {
   const token = (await supabase.auth.getSession()).data.session?.access_token;
-  const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify(body) });
+  const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(body.batch ? { "x-audit-batch": body.batch } : {}) }, body: JSON.stringify(body) });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw Object.assign(new Error(data.error || `Request failed (${res.status}).`), { status: res.status });
+  if (!res.ok) throw Object.assign(new Error(data.error || `Request failed (${res.status}).`), { status: res.status, retryAfter: Number(res.headers.get("Retry-After")) || 0 });
   return data as T;
 }
 
@@ -79,6 +79,15 @@ export default function AuditModes({ mode, active = true, onRan, onNew, onUpgrad
           try { queue[i] = { ...queue[i], state: "done", report: await api<PageReport>("/api/tools/site-audit", { url: queue[i].url, batch: token }) }; break; }
           catch (cause) {
             const message = (cause as Error).message;
+            const { status, retryAfter = 0 } = cause as { status?: number; retryAfter?: number };
+            // Our own rate limit: wait as long as it says (if that's reasonable), then carry on.
+            if (status === 429 && retryAfter > 0 && retryAfter <= 300 && waits < 5) {
+              waits++;
+              setWaitNote(`Pausing ${retryAfter} seconds to stay within the checking limit, then carrying on…`);
+              await wait(retryAfter * 1_000 + 500);
+              setWaitNote("");
+              continue;
+            }
             const firewall = FIREWALL.test(message);
             if (firewall && waits < 3) {
               waits++;

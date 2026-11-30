@@ -2,7 +2,7 @@
 // The batch
 // hands the browser a signed pass that lets /api/tools/site-audit check each listed URL
 // without counting again. The pass names the user and the exact URLs, and expires.
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { readPass, signPass } from "./batch-pass";
 import { parseUserUrl, readText, safeFetch } from "./web";
 
 export type BatchMode = "pages" | "list" | "compare";
@@ -13,27 +13,16 @@ export const BATCH_LIMITS: Record<"free" | "pro", Record<BatchMode, number>> = {
 };
 const TTL_MS = 2 * 60 * 60 * 1000;
 
-const secret = () => process.env.AUDIT_BATCH_SECRET || process.env.SUPABASE_SECRET_KEY || process.env.TOOL_QUOTA_SALT || "lp-audit-batch";
-const b64 = (s: string) => Buffer.from(s).toString("base64url");
-const sign = (body: string) => createHmac("sha256", secret()).update(body).digest("base64url");
 export const normalize = (u: string) => { try { const url = new URL(u); url.hash = ""; return url.href; } catch { return u; } };
 
 export function createBatchToken(userId: string, urls: string[]) {
-  const body = b64(JSON.stringify({ u: userId, urls: urls.map(normalize), exp: Date.now() + TTL_MS }));
-  return `${body}.${sign(body)}`;
+  return signPass({ u: userId, urls: urls.map(normalize), exp: Date.now() + TTL_MS });
 }
 
 // True when the pass is genuine, unexpired, belongs to this user and lists this URL.
 export function batchAllows(token: unknown, userId: string, url: string) {
-  if (typeof token !== "string" || token.length > 20_000) return false;
-  const [body, sig] = token.split(".");
-  if (!body || !sig) return false;
-  const expected = Buffer.from(sign(body)), given = Buffer.from(sig);
-  if (expected.length !== given.length || !timingSafeEqual(expected, given)) return false;
-  try {
-    const data = JSON.parse(Buffer.from(body, "base64url").toString()) as { u: string; urls: string[]; exp: number };
-    return data.u === userId && data.exp > Date.now() && data.urls.includes(normalize(url));
-  } catch { return false; }
+  const data = readPass(token);
+  return !!data && data.u === userId && data.urls.includes(normalize(url));
 }
 
 async function getText(url: string) {

@@ -4,7 +4,7 @@
 // 2–5 websites side by side. The batch counts as one audit; each page then runs the normal audit.
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { CircleAlert, CircleCheck, CircleX, Crown, Download, ExternalLink, Globe, ListTree, LoaderCircle, Plus, ScanSearch, Trash2, Trophy } from "lucide-react";
+import { CircleAlert, CircleCheck, CircleX, Crown, Download, ExternalLink, Globe, ListTree, LoaderCircle, Plus, RotateCw, ScanSearch, Trash2, Trophy } from "lucide-react";
 import { supabase } from "../../lib/supabase";
 import { CommonIssues, CompareAreas, ScoreSpread } from "./audit-charts";
 
@@ -23,6 +23,9 @@ type Row = { url: string; state: "queued" | "running" | "done" | "error"; report
 const LIMITS = { free: { pages: 5, list: 5, compare: 3 }, pro: { pages: 25, list: 25, compare: 5 } };
 const tone = (n: number) => (n >= 80 ? "good" : n >= 50 ? "warn" : "bad");
 const host = (u: string) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return u; } };
+const FIREWALL = /bot firewall/i;
+const FIREWALL_SKIP = "Blocked by the site's bot firewall. Try again in a few minutes.";
+const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 const path = (u: string) => { try { const x = new URL(u); return (x.pathname + x.search) || "/"; } catch { return u; } };
 
 async function api<T>(url: string, body: unknown): Promise<T> {
@@ -56,6 +59,57 @@ export default function AuditModes({ mode, active = true, onRan, onNew, onUpgrad
   const [target, setTarget] = useState<HTMLElement | null>(null);
   useEffect(() => { setTarget(active ? document.getElementById("am-results") : null); }, [active]);
 
+  const [pass, setPass] = useState("");
+  const [waitNote, setWaitNote] = useState("");
+  useEffect(() => { try { setPass(sessionStorage.getItem(`${key}-pass`) || ""); } catch { /* ignore */ } }, []);
+
+  // Checks the queued pages. Pages of one site go one at a time with a short gap, so the site's
+  // firewall doesn't take us for an attack; compare mode (different sites) runs 3 at once.
+  // If a firewall challenges us, wait and retry (a few times per run), then skip the rest.
+  async function checkAll(queue: Row[], token: string, only?: number[]) {
+    const sameSite = mode !== "compare";
+    const todo = only ?? queue.map((_, i) => i);
+    let next = 0, waits = 0, stopped = false;
+    const worker = async () => {
+      while (next < todo.length) {
+        const i = todo[next++];
+        if (stopped) { queue[i] = { url: queue[i].url, state: "error", error: FIREWALL_SKIP }; setRows([...queue]); continue; }
+        queue[i] = { url: queue[i].url, state: "running" }; setRows([...queue]);
+        for (;;) {
+          try { queue[i] = { ...queue[i], state: "done", report: await api<PageReport>("/api/tools/site-audit", { url: queue[i].url, batch: token }) }; break; }
+          catch (cause) {
+            const message = (cause as Error).message;
+            const firewall = FIREWALL.test(message);
+            if (firewall && waits < 3) {
+              waits++;
+              setWaitNote(`${host(queue[i].url)}'s firewall asked us to slow down. Waiting 35 seconds, then carrying on…`);
+              await wait(35_000);
+              setWaitNote("");
+              continue;
+            }
+            if (firewall) stopped = true;
+            queue[i] = { ...queue[i], state: "error", error: firewall ? FIREWALL_SKIP : message };
+            break;
+          }
+        }
+        setRows([...queue]);
+        if (sameSite && next < todo.length && !stopped) await wait(1_200);
+      }
+    };
+    await Promise.all(Array.from({ length: sameSite ? 1 : 3 }, worker));
+    try { sessionStorage.setItem(key, JSON.stringify(queue)); } catch { /* too big or blocked */ }
+  }
+
+  async function retryFailed() {
+    const queue = [...rows];
+    const failed = queue.map((r, i) => (r.state === "error" ? i : -1)).filter(i => i >= 0);
+    if (!failed.length || !pass) return;
+    setBusy(true); setError("");
+    for (const i of failed) queue[i] = { url: queue[i].url, state: "queued" };
+    setRows([...queue]);
+    try { await checkAll(queue, pass, failed); } finally { setBusy(false); }
+  }
+
   async function run(event?: React.FormEvent) {
     event?.preventDefault();
     if (!signedIn) return onNeedSignIn();
@@ -67,19 +121,10 @@ export default function AuditModes({ mode, active = true, onRan, onNew, onUpgrad
       else if (start.truncated) setNote(`Found ${start.found} ${mode === "compare" ? "sites" : "pages"}; checking the first ${start.urls.length}${pro ? "" : " on the free plan (Pro checks up to 25)"}.`);
       const queue: Row[] = start.urls.map(url => ({ url, state: "queued" }));
       setRows(queue);
+      setPass(start.token);
+      try { sessionStorage.setItem(`${key}-pass`, start.token); } catch { /* ignore */ }
       onRan?.();
-      let next = 0;
-      const worker = async () => {
-        while (next < queue.length) {
-          const i = next++;
-          queue[i] = { ...queue[i], state: "running" }; setRows([...queue]);
-          try { queue[i] = { ...queue[i], state: "done", report: await api<PageReport>("/api/tools/site-audit", { url: queue[i].url, batch: start.token }) }; }
-          catch (cause) { queue[i] = { ...queue[i], state: "error", error: (cause as Error).message }; }
-          setRows([...queue]);
-        }
-      };
-      await Promise.all(Array.from({ length: 3 }, worker));
-      try { sessionStorage.setItem(key, JSON.stringify(queue)); } catch { /* too big or blocked */ }
+      await checkAll(queue, start.token);
     } catch (cause) {
       const status = (cause as { status?: number }).status;
       if (status === 402) onPaywall((cause as Error).message);
@@ -146,7 +191,7 @@ export default function AuditModes({ mode, active = true, onRan, onNew, onUpgrad
 
       {(() => { const out = <div className="am am-out">
       {rows.length > 0 && (
-        <div className="am-progress"><i style={{ width: `${progress}%` }} /><span>{progress < 100 ? `Checking ${rows.filter(r => r.state === "done" || r.state === "error").length + 1} of ${rows.length}…` : `Done: ${rows.length} ${mode === "compare" ? "sites" : "pages"} checked`}</span></div>
+        <div className="am-progress"><i style={{ width: `${progress}%` }} /><span>{waitNote || (progress < 100 ? `Checking ${rows.filter(r => r.state === "done" || r.state === "error").length + 1} of ${rows.length}…` : `Done: ${rows.length} ${mode === "compare" ? "sites" : "pages"} checked`)}</span></div>
       )}
 
       {mode !== "compare" && rows.length > 0 && (
@@ -165,7 +210,7 @@ export default function AuditModes({ mode, active = true, onRan, onNew, onUpgrad
             </div>
           )}
           <div className="am-card">
-            <div className="am-card-head"><h3><ListTree /> Pages</h3><span className="am-head-btns"><button type="button" className="button button-secondary" onClick={csv} disabled={!done.length}><Download /> CSV</button>{onNew && <button type="button" className="button button-secondary" onClick={onNew}>New audit</button>}</span></div>
+            <div className="am-card-head"><h3><ListTree /> Pages</h3><span className="am-head-btns">{pass && !busy && rows.some(r => r.state === "error") && <button type="button" className="button button-secondary" onClick={retryFailed}><RotateCw /> Retry failed pages</button>}<button type="button" className="button button-secondary" onClick={csv} disabled={!done.length}><Download /> CSV</button>{onNew && <button type="button" className="button button-secondary" onClick={onNew}>New audit</button>}</span></div>
             <div className="tool-table-wrap">
               <table className="tool-table am-table">
                 <thead><tr><th>Page</th><th>Status</th><th>SEO</th><th>Issues</th><th>Title</th><th>Description</th><th>Words</th><th>Speed</th><th /></tr></thead>
@@ -174,7 +219,7 @@ export default function AuditModes({ mode, active = true, onRan, onNew, onUpgrad
                     const p = r.report;
                     return (
                       <tr key={r.url}>
-                        <td className="am-url"><a href={r.url} target="_blank" rel="noreferrer nofollow">{path(r.url)} <ExternalLink /></a>{p?.page.title && <small>{p.page.title}</small>}</td>
+                        <td className="am-url"><a href={r.url} target="_blank" rel="noreferrer nofollow">{path(r.url)} <ExternalLink /></a>{p?.page.title && <small>{p.page.title}</small>}{r.state === "error" && <small className="am-err">{r.error}</small>}</td>
                         <td>{p ? <span className={`am-badge ${p.httpStatus < 300 ? "good" : p.httpStatus < 400 ? "warn" : "bad"}`}>{p.httpStatus}</span> : r.state === "error" ? <span className="am-badge bad" title={r.error}>Error</span> : <LoaderCircle className={r.state === "running" ? "spin am-wait" : "am-wait"} />}</td>
                         <td>{p && <span className={`am-score ${tone(p.score)}`}>{p.score}</span>}</td>
                         <td>{p && <span className="am-issues">{p.counts.fail > 0 && <b className="bad"><CircleX /> {p.counts.fail}</b>}{p.counts.warn > 0 && <b className="warn"><CircleAlert /> {p.counts.warn}</b>}{!p.counts.fail && !p.counts.warn && <b className="good"><CircleCheck /> 0</b>}</span>}</td>

@@ -4,6 +4,7 @@ import { logToolUse } from "../../../../lib/server/tool-log";
 import { attr, decode, metaContent, pageTitle, plain, visibleText } from "../../../../lib/server/html";
 import { consumeTeaser, consumeTool, toolUsage } from "../../../../lib/server/tool-quota";
 import { batchAllows } from "../../../../lib/server/audit-batch";
+import { detectTech } from "../../../../lib/tech-detect";
 import { assertPublic, linkStatus, parseUserUrl, readText, registrableDomain, safeFetch } from "../../../../lib/server/web";
 
 // Free Website Audit: one page plus the site-level files around it (robots.txt, sitemap,
@@ -667,6 +668,8 @@ export async function POST(request: Request) {
         links: { total: links.length, internal: internalLinks.length, external: links.length - internalLinks.length, nofollow: links.filter(l => !l.follow).length },
         images: { total: images.length, missingAlt: noAlt.length },
         schemaTypes: [...schemaTypes],
+        // What the site is built with (same signatures as the Chrome extension).
+        tech: detectTech(html, Object.fromEntries(res.headers.entries()), (res.headers.getSetCookie?.() ?? []).map(c => c.split("=")[0].trim())),
       },
     });
   } catch (cause) {

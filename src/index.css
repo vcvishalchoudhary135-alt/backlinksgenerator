@@ -4381,3 +4381,85 @@ footer .logo-badge { color: #c3cddb; }
 /* Dashboard audit: results use the same full width as the banner card */
 .ws-tool .audit-results-section { padding: 0 0 24px; background: none; }
 .ws-tool .audit-results-section > .container { width: 100%; max-width: none; margin: 0; padding-left: 0; padding-right: 0; }
+
+/* ═══ Audit charts ═══ */
+.ch-row { display: grid; gap: 16px; }
+.ch-row.three { grid-template-columns: 1fr 1.3fr 1fr; }
+.ch-row.two { grid-template-columns: 1fr 1fr; }
+@media (max-width: 1000px) { .ch-row.three, .ch-row.two { grid-template-columns: 1fr; } }
+.ch-card { position: relative; display: grid; gap: 14px; align-content: start; }
+.ch-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 14px; }
+.ch-head h3 { margin: 0; font-size: 17px; letter-spacing: -.2px; }
+.ch-head small { display: block; margin-top: 2px; font-size: 12.5px; color: var(--muted); }
+.ch-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.ch-legend-col { display: grid; gap: 10px; align-content: center; }
+.ch-key { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 650; color: var(--ink); }
+.ch-key i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.ch-key b { margin-left: 2px; font-weight: 800; }
+.ch-ico { width: 15px; height: 15px; flex: none; }
+.ch-ico.pass { color: #0aac23; } .ch-ico.warn { color: #c98600; } .ch-ico.fail { color: #dc3c3d; }
+.ch-tip { position: absolute; z-index: 20; transform: translate(-50%, calc(-100% - 12px)); max-width: 260px; padding: 8px 11px; border-radius: 10px; font-size: 12.5px; line-height: 1.4; color: #fff; background: #1b1838; box-shadow: 0 10px 24px rgba(23, 21, 43, .28); pointer-events: none; white-space: nowrap; }
+.ch-tip .ch-key { color: #fff; }
+
+/* Donut */
+.ch-donut-wrap { position: relative; display: grid; grid-template-columns: 150px 1fr; align-items: center; gap: 18px; }
+.ch-donut { width: 150px; height: 150px; }
+.ch-arc { cursor: pointer; transition: stroke-width .15s; outline: none; }
+.ch-arc:hover, .ch-arc:focus { stroke-width: 22; }
+.ch-donut-num { font-size: 26px; font-weight: 850; fill: var(--ink); }
+.ch-donut-sub { font-size: 11px; font-weight: 700; fill: var(--muted); }
+
+/* Horizontal bars */
+.ch-hbars { position: relative; display: grid; gap: 10px; }
+.ch-hrow { display: grid; grid-template-columns: minmax(110px, 38%) 1fr 44px; align-items: center; gap: 10px; }
+.ch-label { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ch-track { display: flex; gap: 2px; height: 14px; border-radius: 4px; background: #f1f0f7; overflow: hidden; }
+.ch-track.thin { height: 9px; }
+.ch-seg { display: block; height: 100%; border-radius: 0 4px 4px 0; cursor: pointer; outline: none; transition: filter .15s; }
+.ch-seg:first-child:not(:last-child) { border-radius: 0; }
+.ch-seg:hover, .ch-seg:focus { filter: brightness(1.08) saturate(1.1); }
+.ch-val { font-size: 13.5px; font-weight: 800; text-align: right; color: var(--ink); }
+.ch-zero { display: inline-flex; align-items: center; gap: 3px; color: #0aac23; }
+.ch-zero svg { width: 14px; height: 14px; }
+.ch-empty { display: flex; align-items: center; gap: 6px; margin: 0; color: #0aac23; font-weight: 700; }
+.ch-empty svg { width: 16px; height: 16px; }
+
+/* Columns (impact) */
+.ch-cols { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; align-items: end; height: 170px; padding-top: 6px; }
+.ch-col { display: grid; grid-template-rows: auto 1fr auto; height: 100%; text-align: center; gap: 6px; }
+.ch-col-val { font-size: 18px; font-weight: 850; color: var(--ink); }
+.ch-col-track { position: relative; display: flex; align-items: flex-end; justify-content: center; border-bottom: 2px solid #e4e1f2; }
+.ch-col-track i { display: block; width: 46%; min-width: 26px; border-radius: 4px 4px 0 0; cursor: pointer; outline: none; }
+.ch-col-label { font-size: 13px; font-weight: 700; color: var(--muted); }
+
+/* 100% bars (makeup) */
+.ch-makeup-wrap { position: relative; display: grid; gap: 18px; }
+.ch-makeup { display: grid; gap: 8px; }
+.ch-makeup-head { display: flex; align-items: baseline; justify-content: space-between; }
+.ch-makeup-head strong { font-size: 14.5px; }
+.ch-makeup-head small { font-size: 12.5px; color: var(--muted); }
+.ch-100 { display: flex; gap: 2px; height: 18px; border-radius: 4px; overflow: hidden; background: #f1f0f7; }
+.ch-100 i { display: block; height: 100%; cursor: pointer; outline: none; }
+.ch-100 em { padding: 0 8px; font-style: normal; font-size: 12px; line-height: 18px; color: var(--muted); }
+
+/* Compare: grouped bars */
+.ch-groups { position: relative; display: grid; gap: 14px; }
+.ch-group { display: grid; grid-template-columns: minmax(130px, 26%) 1fr; gap: 12px; align-items: center; }
+.ch-group-bars { display: grid; gap: 4px; }
+.ch-gbar { display: grid; grid-template-columns: 1fr 34px; gap: 8px; align-items: center; }
+
+/* Built with */
+.bw-grid { display: grid; gap: 14px; }
+.bw-group small { display: block; margin-bottom: 7px; font-size: 11.5px; font-weight: 800; letter-spacing: .5px; text-transform: uppercase; color: var(--muted); }
+.bw-group > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.bw-chip { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px 6px 7px; border-radius: 12px; font-size: 14px; font-weight: 700; color: var(--ink); background: #fff; border: 1px solid #ebe8f6; box-shadow: 0 1px 3px rgba(23, 21, 43, .06); }
+.bw-chip img { width: 22px; height: 22px; object-fit: contain; border-radius: 5px; }
+
+/* Speed metric descriptions */
+.audit-lab-desc { display: block; margin-top: 3px; font-size: 12px; line-height: 1.35; color: var(--muted); font-weight: 500; }
+
+:root[data-theme="dark"] .ch-track, :root[data-theme="dark"] .ch-100 { background: #2a2740; }
+:root[data-theme="dark"] .bw-chip { background: var(--surface); border-color: var(--line); }
+.ch-groups { gap: 10px; }
+.ch-group-bars { gap: 3px; }
+.ch-gbar .ch-val { font-size: 12.5px; }

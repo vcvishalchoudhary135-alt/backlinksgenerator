@@ -13,6 +13,7 @@ import { LIBRARY_LABEL, PRICE_MONTHLY, PRICE_MONTHLY_REGULAR } from "../../lib/s
 import { SignInGate, UpgradeModal, useAuth } from "../routes";
 import { Bot as BotIcon, Gauge as GaugeIcon, Wrench as WrenchIcon, Columns3, Files, ListPlus, FileSearch, Image as ImageIcon, X as XIcon } from "lucide-react";
 import AuditModes, { type BatchMode, type PageReport } from "./audit-modes";
+import { BuiltWith, ChecksDonut, IssuesByArea, IssuesByImpact, PageMakeup } from "./audit-charts";
 
 type Status = "pass" | "warn" | "fail" | "info";
 type Check = { id: string; category: string; title: string; status: Status; value: string; advice: string; impact: "high" | "medium" | "low" };
@@ -38,6 +39,7 @@ type Report = {
     links: { total: number; internal: number; external: number; nofollow: number };
     images: { total: number; missingAlt: number };
     schemaTypes: string[];
+    tech?: { name: string; category: string; logo: string; site: string }[];
   };
 };
 type Vital = { value: number | null; display: string };
@@ -578,6 +580,16 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
 
             <FactsCard report={report} />
 
+            <div className="ch-row three">
+              <ChecksDonut counts={report.counts} />
+              <IssuesByArea categories={report.categories} checks={report.checks} />
+              <IssuesByImpact checks={report.checks} />
+            </div>
+            <div className="ch-row two">
+              <PageMakeup links={p.links} images={p.images} />
+              {p.tech && p.tech.length > 0 && <BuiltWith tech={p.tech} />}
+            </div>
+
             {priorities.length > 0 && (
               <div className="audit-card">
                 <div className="audit-card-head"><h3>{report.teaser ? "Top issues found" : "Fix these first"}</h3><small>{report.teaser ? `${priorities.length} of ${report.counts.warn + report.counts.fail} issues shown` : "Failed and high-impact checks"}</small></div>
@@ -621,8 +633,8 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
                         ? <><p className="audit-speed-label">Real visitors, last 28 days</p><VitalBar metric={speed.field.lcp} kind="lcp" /><VitalBar metric={speed.field.inp} kind="inp" /><VitalBar metric={speed.field.cls} kind="cls" /></>
                         : <p className="audit-speed-label">Chrome doesn&apos;t have enough real-visitor data for this page yet. Lab results:</p>}
                       <div className="audit-lab">
-                        {([["First paint", "fcp"], ["Largest paint", "lcp"], ["Blocking time", "tbt"], ["Layout shift", "cls"], ["Speed index", "si"]] as const).map(([label, key]) => (
-                          <div key={key}><span>{label}</span><strong>{speed.lab[key].display}</strong></div>
+                        {([["First paint", "fcp", "When the first text or image appears"], ["Largest paint", "lcp", "When the main content has loaded (aim under 2.5 s)"], ["Blocking time", "tbt", "How long the page can't respond to taps (aim under 200 ms)"], ["Layout shift", "cls", "How much things jump around while loading (aim under 0.1)"], ["Speed index", "si", "How quickly the page fills the screen"]] as const).map(([label, key, desc]) => (
+                          <div key={key}><span>{label}</span><strong>{speed.lab[key].display}</strong><small className="audit-lab-desc">{desc}</small></div>
                         ))}
                       </div>
                       {speed.screenshots && (speed.screenshots.final || speed.screenshots.filmstrip.length > 0) && (

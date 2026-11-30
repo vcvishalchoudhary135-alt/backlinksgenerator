@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { CircleAlert, CircleCheck, CircleX, Crown, Download, ExternalLink, Globe, ListTree, LoaderCircle, Plus, ScanSearch, Trash2, Trophy } from "lucide-react";
 import { supabase } from "../../lib/supabase";
+import { CommonIssues, CompareAreas, ScoreSpread } from "./audit-charts";
 
 export type BatchMode = "pages" | "list" | "compare";
 type Status = "pass" | "warn" | "fail" | "info";
@@ -142,6 +143,12 @@ export default function AuditModes({ mode, active = true, onRan, onNew, pro, sig
             <div className={`am-stat ${done.some(r => !r.report!.page.description) ? "warn" : "good"}`}><small>Missing description</small><b>{done.filter(r => !r.report!.page.description).length}</b></div>
             <div className={`am-stat ${done.some(r => r.report!.counts.fail) ? "bad" : "good"}`}><small>Failed checks</small><b>{done.reduce((s, r) => s + r.report!.counts.fail, 0)}</b></div>
           </div>
+          {done.length > 0 && (
+            <div className="ch-row two">
+              <ScoreSpread scores={done.map(r => r.report!.score)} />
+              <CommonIssues reports={done.map(r => r.report!)} />
+            </div>
+          )}
           <div className="am-card">
             <div className="am-card-head"><h3><ListTree /> Pages</h3><span className="am-head-btns"><button type="button" className="button button-secondary" onClick={csv} disabled={!done.length}><Download /> CSV</button>{onNew && <button type="button" className="button button-secondary" onClick={onNew}>New audit</button>}</span></div>
             <div className="tool-table-wrap">
@@ -188,7 +195,10 @@ function Compare({ rows, onOpen, onNew }: { rows: Row[]; onOpen: (r: PageReport)
     );
   };
   const cats = reps.find(Boolean)?.categories ?? [];
+  const ready = rows.map((r, i) => ({ name: host(r.url), report: reps[i] })).filter(x => x.report);
   return (
+    <>
+    {ready.length >= 2 && <CompareAreas sites={ready.map(x => ({ name: x.name, score: x.report!.score, categories: x.report!.categories }))} />}
     <div className="am-card am-compare">
       {onNew && <div className="am-card-head"><h3>Comparison</h3><button type="button" className="button button-secondary" onClick={onNew}>New audit</button></div>}
       <div className="tool-table-wrap">
@@ -219,5 +229,6 @@ function Compare({ rows, onOpen, onNew }: { rows: Row[]; onOpen: (r: PageReport)
         </table>
       </div>
     </div>
+    </>
   );
 }

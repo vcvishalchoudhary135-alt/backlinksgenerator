@@ -66,12 +66,23 @@ async function pageView(url) {
         const r = await fetch(location.href, { cache: "no-store", credentials: "include" });
         r.headers.forEach((v, k) => { all[k.toLowerCase()] = v; });
         d.headers = { status: r.status, finalUrl: r.url, redirected: r.redirected, xRobots: all["x-robots-tag"] || "", hsts: !!all["strict-transport-security"], server: all.server || "", poweredBy: all["x-powered-by"] || "" };
+        if (r.ok && /html/i.test(all["content-type"] || "")) {
+          const raw = new DOMParser().parseFromString(await r.text(), "text/html");
+          d.rawWords = globalThis.bgCollect(raw, location.href).wordCount;
+        }
       } catch { /* blocked by the site: skip header checks */ }
       try {
         const r = await fetch(`${location.origin}/robots.txt`, { cache: "no-store" });
         const body = r.ok ? await r.text() : "";
         const isText = r.ok && !/<html/i.test(body.slice(0, 200));
         d.robotsTxt = { exists: isText, blocked: isText && globalThis.bgRobotsBlocks(body, location.pathname) };
+        d.aiBots = globalThis.bgAiBots(isText ? body : "", location.pathname);
+        try {
+          const l = await fetch(`${location.origin}/llms.txt`, { cache: "no-store" });
+          const lt = l.ok ? await l.text() : "";
+          const ok = l.ok && lt.trim().length > 20 && !/<html|<!doctype/i.test(lt.slice(0, 300));
+          d.llms = { exists: ok, lines: ok ? lt.split(/\n/).length : 0 };
+        } catch { d.llms = { exists: false, lines: 0 }; }
         const fromRobots = isText ? (body.match(/^\s*sitemap:\s*(\S+)/im) || [])[1] : "";
         const sm = fromRobots || `${location.origin}/sitemap.xml`;
         const s = await fetch(sm, { cache: "no-store" });
@@ -108,6 +119,7 @@ function renderPage() {
   $("pass-list").innerHTML = by("pass").map(item).join("");
   if (!$("details").dataset.ready) { renderDetails(); renderKeywords("one"); restoreKeyword(); }
   renderTech();
+  renderAeo();
 }
 
 function renderDetails() {
@@ -125,6 +137,10 @@ function renderDetails() {
       ${row("robots.txt", p.robotsTxt ? (p.robotsTxt.blocked ? "blocks this page" : p.robotsTxt.exists ? "found, allowed" : "not found") : "")}
       ${row("Sitemap", p.sitemap?.exists ? `${p.sitemap.url} (${p.sitemap.count} URLs)` : "")}
       ${p.hreflang.length ? row("hreflang", p.hreflang.map(h => h.lang).join(", ")) : ""}</details>
+    <details open><summary>Standard pages</summary><div class="std-pages">
+      ${[["about", "About"], ["contact", "Contact"], ["privacy", "Privacy policy"], ["terms", "Terms"], ["refund", "Refund / returns"], ["shipping", "Shipping"], ["disclaimer", "Disclaimer"], ["cookies", "Cookie policy"], ["faq", "FAQ"], ["blog", "Blog"]]
+        .map(([k, label]) => p.standardPages[k] ? `<a class="sp ok" href="${esc(p.standardPages[k])}" target="_blank" rel="noopener">${icon("check")}${label}</a>` : `<span class="sp miss">${icon("x")}${label}</span>`).join("")}
+      </div>${row("Cookie banner", p.consent || "")}</details>
     <details><summary>Headings (${p.headings.length})</summary><ul class="heads">${heads || "<li><em>No headings</em></li>"}</ul></details>
     <details><summary>Links (${p.links.total})</summary>
       <div class="row-btns"><button class="btn secondary small" id="hl-btn">${icon("pen")} Highlight links on page</button><button class="btn secondary small" id="links-csv">${icon("download")} CSV</button></div>
@@ -350,22 +366,26 @@ $("serp-check").addEventListener("click", async () => {
     const rows = await authority(domains);
     const map = {}; rows.forEach((r, i) => { map[domains[i]] = r; });
     renderSerp(map);
-    // Show the numbers under each result on Google too.
-    await chrome.scripting.executeScript({ target: { tabId: tab.id }, args: [map], func: m => {
-      document.querySelectorAll(".bg-serp-badge").forEach(e => e.remove());
-      let pos = 0; const seen = new Set();
-      for (const a of document.querySelectorAll("#search a, #rso a")) {
-        const h3 = a.querySelector("h3"); if (!h3) continue;
-        let d; try { d = new URL(a.href).hostname.replace(/^www\./, ""); } catch { continue; }
-        if (/google\./.test(d) || seen.has(a.href)) continue; seen.add(a.href); pos++;
-        const r = m[d]; if (!r || pos > 10) continue;
-        const b = document.createElement("div"); b.className = "bg-serp-badge";
-        b.style.cssText = "display:inline-flex;gap:6px;margin:4px 0;padding:3px 9px;border-radius:999px;font:700 12px system-ui;color:#fff;background:linear-gradient(135deg,#6a59f0,#4a8ef0)";
-        const val = r.moz_da !== null ? `DA ${Math.round(r.moz_da)}${r.moz_pa !== null ? ` · PA ${Math.round(r.moz_pa)}` : ""}` : r.score !== null ? `Authority ~${r.score}` : "No data";
-        b.textContent = `#${pos} · ${val}${r.spam_score !== null ? ` · Spam ${Math.round(r.spam_score)}%` : ""}`;
-        a.parentElement.insertBefore(b, a.nextSibling);
-      }
-    } }).catch(() => {});
+    // Show the numbers under each result on Google too: the results strip (serp.js) does it;
+    // on Google domains it doesn't run on, inject simple badges instead.
+    try { await chrome.tabs.sendMessage(tab.id, { type: "bg-serp-load" }); }
+    catch {
+      await chrome.scripting.executeScript({ target: { tabId: tab.id }, args: [map], func: m => {
+        document.querySelectorAll(".bg-serp-badge").forEach(e => e.remove());
+        let pos = 0; const seen = new Set();
+        for (const a of document.querySelectorAll("#search a, #rso a")) {
+          const h3 = a.querySelector("h3"); if (!h3) continue;
+          let d; try { d = new URL(a.href).hostname.replace(/^www\./, ""); } catch { continue; }
+          if (/google\./.test(d) || seen.has(a.href)) continue; seen.add(a.href); pos++;
+          const r = m[d]; if (!r || pos > 10) continue;
+          const b = document.createElement("div"); b.className = "bg-serp-badge";
+          b.style.cssText = "display:inline-flex;gap:6px;margin:4px 0;padding:3px 9px;border-radius:999px;font:700 12px system-ui;color:#fff;background:linear-gradient(135deg,#6a59f0,#4a8ef0)";
+          const val = r.moz_da !== null ? `DA ${Math.round(r.moz_da)}${r.moz_pa !== null ? ` · PA ${Math.round(r.moz_pa)}` : ""}` : r.score !== null ? `Authority ~${r.score}` : "No data";
+          b.textContent = `#${pos} · ${val}${r.spam_score !== null ? ` · Spam ${Math.round(r.spam_score)}%` : ""}`;
+          a.parentElement.insertBefore(b, a.nextSibling);
+        }
+      } }).catch(() => {});
+    }
     $("serp-status").textContent = rows.some(r => r.moz_da === null) ? "~ means an estimated authority score (Moz DA unavailable)." : "Moz Domain Authority for each result.";
   } catch (error) { $("serp-status").className = "status"; $("serp-status").textContent = error.message; }
   finally { $("serp-check").disabled = false; }
@@ -418,3 +438,32 @@ async function mapsView() {
   $("maps-checks").innerHTML = [...checks].sort((a, b) => a[1] - b[1]).map(([t, ok, d, fix]) => `<li class="check ${ok ? "pass" : "fail"}"><i></i><div><strong>${esc(t)}</strong><small>${esc(d)}</small>${ok ? "" : `<p>${esc(fix)}</p>`}</div></li>`).join("");
   if (biz.website) { $("maps-website").hidden = false; $("maps-website").addEventListener("click", () => openReport(biz.website)); }
 }
+
+// ── AI / AEO tab ──
+function renderAeo() {
+  const { score, checks } = bgAeo(page);
+  $("aeo-score").textContent = score; ring($("aeo-ring"), score);
+  $("aeo-label").textContent = score >= 80 ? "Ready for AI answers" : score >= 50 ? "Partly ready" : "Hard for AI to use";
+  const order = { fail: 0, warn: 1, pass: 2 };
+  $("aeo-checks").innerHTML = [...checks].sort((a, b) => order[a.status] - order[b.status]).map(c => `<li class="check ${c.status}"><i></i><div><strong>${esc(c.title)}</strong><small>${esc(c.detail)}</small>${c.fix ? `<p>${esc(c.fix)}</p>` : ""}</div></li>`).join("");
+  $("aeo-bots").innerHTML = (page.aiBots || []).map(b => `<span class="bot ${b.blocked ? "blocked" : "allowed"}" title="${esc(b.agent)}">${icon(b.blocked ? "x" : "check")}${esc(b.label)}</span>`).join("") || `<p class="hint">robots.txt couldn't be read.</p>`;
+  $("aeo-llms").innerHTML = page.llms?.exists ? `<a href="${esc(new URL("/llms.txt", page.url).href)}" target="_blank" rel="noopener">View llms.txt ${icon("external")}</a>` : "";
+}
+
+// Floating action button: opens a small menu with the two big actions.
+function toggleFab(open) {
+  const isOpen = open ?? $("fab-menu").hidden;
+  $("fab-menu").hidden = !isOpen;
+  $("fab").classList.toggle("open", isOpen);
+  $("fab").setAttribute("aria-expanded", String(isOpen));
+}
+$("fab").addEventListener("click", e => { e.stopPropagation(); toggleFab(); });
+document.addEventListener("click", e => { if (!e.target.closest(".fab-wrap")) toggleFab(false); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") toggleFab(false); });
+
+// Google results strip: load DA automatically (off by default: it sends result domains to our API).
+chrome.storage.local.get("serpAuto").then(({ serpAuto }) => { $("serp-auto").checked = !!serpAuto; });
+$("serp-auto").addEventListener("change", e => {
+  chrome.storage.local.set({ serpAuto: e.target.checked });
+  if (e.target.checked && tab) chrome.tabs.sendMessage(tab.id, { type: "bg-serp-load" }).catch(() => {});
+});

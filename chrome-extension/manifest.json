@@ -2,17 +2,76 @@
   "manifest_version": 3,
   "name": "Backlink Generator: SEO Checker, DA PA & Sitemap Indexing",
   "short_name": "Backlink Generator",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "One-click SEO check for any page, sitemap indexability, tech detection, page speed, DA/PA, Google results and Maps listings.",
   "homepage_url": "https://www.backlinkgenerator.in/?ref=extension",
   "action": {
     "default_title": "Backlink Generator: check this page",
     "default_popup": "popup.html",
-    "default_icon": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" }
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
   },
-  "icons": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
-  "permissions": ["activeTab", "scripting", "storage"],
-  "host_permissions": ["https://www.backlinkgenerator.in/*"],
-  "optional_host_permissions": ["<all_urls>"],
-  "content_scripts": [{ "matches": ["https://www.backlinkgenerator.in/*"], "js": ["account.js"], "run_at": "document_idle" }]
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://www.backlinkgenerator.in/*"
+  ],
+  "optional_host_permissions": [
+    "<all_urls>"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.backlinkgenerator.in/*"
+      ],
+      "js": [
+        "account.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://www.google.com/search*",
+        "https://www.google.co.in/search*",
+        "https://www.google.co.uk/search*",
+        "https://www.google.ca/search*",
+        "https://www.google.com.au/search*",
+        "https://www.google.de/search*",
+        "https://www.google.fr/search*",
+        "https://www.google.ae/search*",
+        "https://www.google.com.sg/search*",
+        "https://www.google.co.nz/search*",
+        "https://www.google.ie/search*",
+        "https://www.google.nl/search*",
+        "https://www.google.es/search*",
+        "https://www.google.it/search*",
+        "https://www.google.com.br/search*",
+        "https://www.google.co.za/search*",
+        "https://www.google.com.pk/search*",
+        "https://www.google.com.bd/search*",
+        "https://www.google.lk/search*",
+        "https://www.google.com.np/search*"
+      ],
+      "js": [
+        "serp.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "background": {
+    "service_worker": "background.js"
+  }
 }

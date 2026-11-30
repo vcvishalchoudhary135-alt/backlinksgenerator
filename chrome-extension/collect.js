@@ -44,7 +44,35 @@
     const insecure = https ? [...doc.querySelectorAll("img[src],script[src],iframe[src],link[rel~=stylesheet][href],video[src],audio[src],source[src]")]
       .map(e => e.getAttribute("src") || e.getAttribute("href")).filter(s => /^http:\/\//i.test(s || "")) : [];
     const jsonLd = [...doc.querySelectorAll('script[type="application/ld+json"]')].slice(0, 10).map(s => s.textContent.trim().slice(0, 30000));
+    // Standard pages linked from this page (footer/header links).
+    const PAGES = { about: /about|who-we-are|our-story/, contact: /contact|get-in-touch/, privacy: /privacy/, terms: /terms|conditions|\btos\b/,
+      refund: /refund|return|cancell?ation/, shipping: /shipping|delivery/, disclaimer: /disclaimer/, cookies: /cookie/, faq: /\bfaqs?\b|frequently/, blog: /\/blog|\/news|\/articles|\bblog\b/ };
+    const standardPages = {};
+    for (const [k, re] of Object.entries(PAGES)) {
+      const hit = links.find(l => l.internal && (re.test(l.href.toLowerCase().replace(/^https?:\/\/[^/]+/, "")) || re.test(l.text.toLowerCase())));
+      standardPages[k] = hit ? hit.href : "";
+    }
+    // Cookie / privacy consent banner.
+    const CMP = [["OneTrust", "#onetrust-banner-sdk,#onetrust-consent-sdk,[class*=optanon]"], ["Cookiebot", "#CybotCookiebotDialog,[id^=Cybot]"], ["CookieYes", ".cky-consent-container,#cookie-law-info-bar,[class*=cky-]"],
+      ["Complianz", ".cmplz-cookiebanner,#cmplz-cookiebanner-container"], ["Osano", ".osano-cm-window"], ["Termly", "#termly-code-snippet-support,[class*=termly]"], ["Iubenda", "#iubenda-cs-banner,[class*=iubenda]"],
+      ["Google consent", ".fc-consent-root"], ["Usercentrics", "#usercentrics-root"], ["Cookie banner", "[id*=cookie i][id*=banner i],[class*=cookie i][class*=banner i],[id*=cookie-consent i],[class*=cookie-consent i],[class*=cookieconsent i],[id*=consent-banner i],[class*=consent-banner i],[class*=gdpr i]"]];
+    let consent = "";
+    for (const [name, sel] of CMP) { try { if (doc.querySelector(sel)) { consent = name; break; } } catch { /* ignore */ } }
+    if (!consent) { const lower = html.toLowerCase(); for (const [name, key] of [["OneTrust", "cdn.cookielaw.org"], ["Cookiebot", "consent.cookiebot.com"], ["CookieYes", "cdn-cookieyes.com"], ["Termly", "app.termly.io"], ["Iubenda", "iubenda.com"], ["Complianz", "complianz"], ["Usercentrics", "usercentrics"]]) if (lower.includes(key)) { consent = name; break; } }
+    if (!consent && /we use cookies|accept (all )?cookies|cookie (settings|preferences|policy)|this (website|site) uses cookies/i.test(bodyText.slice(-4000) + bodyText.slice(0, 2000))) consent = "Cookie notice";
+    // AEO signals.
+    const ld = jsonLd.join(" ");
+    const pick = re => (ld.match(re) || [])[1] || "";
+    const author = attr(doc, 'meta[name="author" i]', "content") || pick(/"author"\s*:\s*(?:\[\s*)?\{[^}]*?"name"\s*:\s*"([^"]+)"/) || pick(/"author"\s*:\s*"([^"]+)"/) || text(doc.querySelector('[rel="author"],[itemprop="author"],.author-name,.byline,.author')).slice(0, 60);
+    const dates = {
+      published: attr(doc, 'meta[property="article:published_time" i]', "content") || pick(/"datePublished"\s*:\s*"([^"]+)"/) || doc.querySelector("time[datetime]")?.getAttribute("datetime") || "",
+      modified: attr(doc, 'meta[property="article:modified_time" i]', "content") || attr(doc, 'meta[property="og:updated_time" i]', "content") || pick(/"dateModified"\s*:\s*"([^"]+)"/),
+    };
+    const questionHeadings = headings.filter(h => h.level >= 2 && (/\?$/.test(h.text) || /^(what|how|why|when|where|who|which|can|is|are|does|do|should|will)\b/i.test(h.text))).length;
+    const lists = [...doc.querySelectorAll("main ul, main ol, article ul, article ol, .content ul, .content ol")].filter(l => l.children.length >= 3).length || [...doc.querySelectorAll("ul, ol")].filter(l => l.children.length >= 3 && !l.closest("nav,header,footer")).length;
+    const tables = [...doc.querySelectorAll("table")].filter(t => t.rows.length >= 2 && !t.closest("nav,footer")).length;
     return {
+      standardPages, consent, author, dates, questionHeadings, lists, tables,
       keywords: bgKeywords(words),
       firstWords: words.slice(0, 100).join(" "),
       fullText: words.join(" ").slice(0, 400000),
@@ -318,21 +346,41 @@
     add("Technical", d.doctype ? "pass" : "warn", "Doctype", d.doctype ? "<!DOCTYPE html>" : "Missing", d.doctype ? "" : "Start the page with <!DOCTYPE html> so browsers don't use quirks mode.", 1);
     add("Technical", d.textRatio >= 10 ? "pass" : "warn", "Text-to-HTML ratio", `${d.textRatio}% text`, d.textRatio < 10 ? "Very little text compared with code: add content or trim heavy markup." : "", 1);
     add("Technical", d.htmlSize <= 600000 ? "pass" : "warn", "HTML size", `${Math.round(d.htmlSize / 1024)} KB`, d.htmlSize > 600000 ? "The HTML is very large: remove inline data and unused markup." : "", 1);
+    const sp = d.standardPages || {};
+    add("Trust", sp.privacy ? "pass" : "warn", "Privacy policy", sp.privacy ? "Linked" : "No privacy policy link found", sp.privacy ? "" : "Link a Privacy Policy in the footer (required by Google Ads, payment gateways and India's DPDP Act).", 2);
+    add("Trust", sp.contact ? "pass" : "warn", "Contact page", sp.contact ? "Linked" : "Not found", sp.contact ? "" : "Add a Contact page with email, phone and address.", 2);
+    add("Trust", sp.about ? "pass" : "warn", "About page", sp.about ? "Linked" : "Not found", sp.about ? "" : "Add an About page: who you are builds trust with users and Google.", 1);
+    add("Trust", sp.terms ? "pass" : "warn", "Terms & conditions", sp.terms ? "Linked" : "Not found", sp.terms ? "" : "Add Terms & Conditions (needed for payments and ads approval).", 1);
+    add("Trust", d.consent ? "pass" : "warn", "Cookie consent banner", d.consent || "None found", d.consent ? "" : "If you use analytics or ads, show a cookie/consent banner (required in EU/UK; DPDP Act in India).", 1);
     add("Security", d.favicon ? "pass" : "warn", "Favicon", d.favicon ? "Found" : "Missing", d.favicon ? "" : "Add a favicon; Google shows it in mobile results.", 1);
     const total = c.reduce((s, x) => s + x.weight, 0);
     const got = c.reduce((s, x) => s + (x.status === "pass" ? x.weight : x.status === "warn" ? x.weight / 2 : 0), 0);
     return { score: Math.round((got / total) * 100), checks: c };
   }
 
-  // Robots.txt rules for user-agent * (simple, longest-match allow/disallow).
-  function bgRobotsBlocks(robots, path) {
-    let active = false; const rules = [];
+  // robots.txt: groups of User-agent lines + rules. A bot uses its own group if one names it,
+  // otherwise the * group. Longest matching path wins; Allow wins a tie.
+  function robotsGroups(robots) {
+    const groups = []; let cur = null, lastWasAgent = false;
     for (const raw of robots.split(/\r?\n/)) {
       const line = raw.replace(/#.*/, "").trim(); if (!line) continue;
-      const [k, ...v] = line.split(":"); const key = k.trim().toLowerCase(); const val = v.join(":").trim();
-      if (key === "user-agent") active = val === "*";
-      else if (active && (key === "allow" || key === "disallow") && val) rules.push({ allow: key === "allow", path: val });
+      const i = line.indexOf(":"); if (i < 0) continue;
+      const key = line.slice(0, i).trim().toLowerCase(), val = line.slice(i + 1).trim();
+      if (key === "user-agent") {
+        if (!cur || !lastWasAgent) { cur = { agents: [], rules: [] }; groups.push(cur); }
+        cur.agents.push(val.toLowerCase()); lastWasAgent = true;
+      } else {
+        lastWasAgent = false;
+        if (cur && (key === "allow" || key === "disallow")) cur.rules.push({ allow: key === "allow", path: val });
+      }
     }
+    return groups;
+  }
+  function bgRobotsBlocks(robots, path, agent = "*") {
+    const groups = robotsGroups(robots), a = agent.toLowerCase();
+    let pick = groups.filter(g => g.agents.includes(a));
+    if (!pick.length) pick = groups.filter(g => g.agents.includes("*"));
+    const rules = pick.flatMap(g => g.rules).filter(r => r.path);
     let best = null;
     for (const r of rules) {
       const re = new RegExp("^" + r.path.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\\\$$/, "$"));
@@ -341,9 +389,57 @@
     return !!best && !best.allow;
   }
 
+  // AI crawlers: "search" bots fetch pages to cite in answers; "training" bots collect training data.
+  const AI_BOTS = [
+    ["OAI-SearchBot", "ChatGPT search", "search"], ["ChatGPT-User", "ChatGPT (user visits)", "search"], ["PerplexityBot", "Perplexity", "search"],
+    ["Claude-SearchBot", "Claude search", "search"], ["Claude-User", "Claude (user visits)", "search"], ["Googlebot", "Google (AI Overviews)", "search"], ["Bingbot", "Bing / Copilot", "search"],
+    ["GPTBot", "OpenAI training", "training"], ["ClaudeBot", "Anthropic training", "training"], ["Google-Extended", "Gemini training", "training"],
+    ["Applebot-Extended", "Apple AI training", "training"], ["CCBot", "Common Crawl", "training"], ["Bytespider", "ByteDance", "training"], ["meta-externalagent", "Meta AI", "training"],
+  ];
+  function bgAiBots(robots, path) {
+    return AI_BOTS.map(([agent, label, kind]) => ({ agent, label, kind, blocked: robots ? bgRobotsBlocks(robots, path, agent) : false }));
+  }
+
+  // AEO / AI readiness: can AI answer engines read, understand and quote this page?
+  function bgAeo(d) {
+    const c = [];
+    const add = (status, title, detail, fix, weight = 2) => c.push({ group: "AI", status, title, detail, fix, weight });
+    const bots = d.aiBots || [];
+    const blockedSearch = bots.filter(b => b.kind === "search" && b.blocked);
+    const blockedTraining = bots.filter(b => b.kind === "training" && b.blocked);
+    if (bots.length) {
+      add(blockedSearch.length ? "fail" : "pass", "AI search crawlers allowed", blockedSearch.length ? `Blocked: ${blockedSearch.map(b => b.label).join(", ")}` : "ChatGPT, Perplexity, Claude, Google and Bing can read this page",
+        blockedSearch.length ? "Allow these bots in robots.txt; they fetch pages to cite in AI answers." : "", 5);
+      add("pass", "AI training crawlers", blockedTraining.length ? `Blocked (your choice): ${blockedTraining.map(b => b.label).join(", ")}` : "All allowed", "", 1);
+    }
+    if (d.llms) add(d.llms.exists ? "pass" : "warn", "llms.txt file", d.llms.exists ? `Found (${d.llms.lines} lines)` : "Not found",
+      d.llms.exists ? "" : "Optional: add /llms.txt with a short summary of your site and links to key pages for AI tools.", 1);
+    if (typeof d.rawWords === "number" && d.wordCount > 50) {
+      const share = Math.round((d.rawWords / d.wordCount) * 100);
+      add(share >= 60 ? "pass" : "fail", "Content visible without JavaScript", `${Math.min(100, share)}% of the text is in the HTML`, share >= 60 ? "" : "Most AI crawlers don't run JavaScript: render the main content on the server.", 4);
+    }
+    const nosnippet = /nosnippet|max-snippet\s*:\s*0/i.test(`${d.robots} ${d.headers?.xRobots || ""}`);
+    add(nosnippet ? "fail" : "pass", "Snippets allowed", nosnippet ? "nosnippet / max-snippet:0 is set" : "Search and AI can quote this page", nosnippet ? "Remove nosnippet so Google AI Overviews and others can quote you." : "", 3);
+    const answerTypes = d.schema.filter(t => /^(FAQPage|HowTo|QAPage|Article|BlogPosting|NewsArticle|Product|Recipe|Course|Event|LocalBusiness|Service)$/i.test(t));
+    add(answerTypes.length ? "pass" : "warn", "Structured data for answers", answerTypes.length ? answerTypes.join(", ") : "No FAQ, Article, Product or similar schema", answerTypes.length ? "" : "Add JSON-LD (FAQPage, Article, Product, LocalBusiness…) so AI understands the page.", 3);
+    const entity = d.schema.some(t => /^(Organization|Corporation|LocalBusiness|Person|WebSite)$/i.test(t));
+    add(entity ? "pass" : "warn", "Brand / author entity", entity ? "Organization or Person schema found" : "No Organization or Person schema", entity ? "" : "Add Organization schema (name, logo, sameAs links to your social profiles).", 2);
+    add(d.questionHeadings ? "pass" : "warn", "Question-style headings", d.questionHeadings ? `${d.questionHeadings} heading${d.questionHeadings > 1 ? "s" : ""} phrased as questions` : "None", d.questionHeadings ? "" : "Use headings that match how people ask (\"How much does X cost?\") and answer right below.", 2);
+    add(d.lists + d.tables ? "pass" : "warn", "Lists and tables", `${d.lists} list${d.lists === 1 ? "" : "s"}, ${d.tables} table${d.tables === 1 ? "" : "s"}`, d.lists + d.tables ? "" : "Add bullet lists, steps or comparison tables; AI answers often quote them.", 1);
+    add(d.author ? "pass" : "warn", "Author shown", d.author || "No author found", d.author ? "" : "Show who wrote or reviewed the page (author name + bio) for trust.", 2);
+    add(d.dates.modified || d.dates.published ? "pass" : "warn", "Published / updated date", d.dates.modified ? `Updated ${d.dates.modified.slice(0, 10)}` : d.dates.published ? `Published ${d.dates.published.slice(0, 10)}` : "No date found",
+      d.dates.modified || d.dates.published ? "" : "Show a \"last updated\" date (and dateModified in schema); AI prefers fresh content.", 2);
+    add(d.wordCount >= 300 ? "pass" : "warn", "Enough content to quote", `${d.wordCount.toLocaleString()} words`, d.wordCount >= 300 ? "" : "Thin pages are rarely cited: add clear, factual answers.", 2);
+    const total = c.reduce((s, x) => s + x.weight, 0);
+    const got = c.reduce((s, x) => s + (x.status === "pass" ? x.weight : x.status === "warn" ? x.weight / 2 : 0), 0);
+    return { score: total ? Math.round((got / total) * 100) : 0, checks: c };
+  }
+
   globalThis.bgCollect = bgCollect;
   globalThis.bgTech = bgTech;
   globalThis.bgAnalyze = bgAnalyze;
   globalThis.bgRobotsBlocks = bgRobotsBlocks;
   globalThis.bgGrade = bgGrade;
+  globalThis.bgAeo = bgAeo;
+  globalThis.bgAiBots = bgAiBots;
 })();

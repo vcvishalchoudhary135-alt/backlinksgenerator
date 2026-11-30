@@ -28,6 +28,16 @@ Files: `collect.js` (shared engine: page facts, tech detection, scoring, robots.
 - Content script `account.js` on backlinkgenerator.in only: copies the signed-in user's display
   name and email (never the login token) to local storage so the popup footer can greet them.
 
+## Also in 2.1
+- **AI / AEO tab:** AI crawler access per bot (robots.txt groups), llms.txt, content visible without
+  JavaScript, nosnippet, answer schema, entity schema, question headings, lists/tables, author, dates.
+- **Trust checks:** standard pages (about, contact, privacy, terms, refund, shipping…) and cookie banner.
+- **Sitemap report:** AI score per page, "Low AI score" filter, site cards for AI bots, llms.txt, cookie banner.
+- **Google results strip** (`serp.js` content script on Google search pages + `background.js`): position,
+  DA/PA on click, SEO check under every organic result. Auto-loading DA is an opt-in toggle because it
+  sends the result domains to backlinkgenerator.in. Store justification for the Google host access:
+  "Shows SEO information under Google search results; result domains are only sent when the user asks."
+
 ## Try it locally
 1. Open `chrome://extensions`, turn on **Developer mode**.
 2. Click **Load unpacked** and choose this `chrome-extension` folder (or **Reload** it after changes).

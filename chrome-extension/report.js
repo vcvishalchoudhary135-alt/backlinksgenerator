@@ -113,14 +113,21 @@ async function findSitemapUrls(input, max) {
   return { urls: [...urls], sources, total, error };
 }
 
-const robotsCache = new Map();
+const robotsCache = new Map(), llmsCache = new Map();
+function llmsFor(origin) {
+  if (!llmsCache.has(origin)) llmsCache.set(origin, getText(`${origin}/llms.txt`).then(r => {
+    const ok = r.ok && r.text.trim().length > 20 && !/<html|<!doctype/i.test(r.text.slice(0, 300));
+    return { exists: ok, lines: ok ? r.text.split(/\n/).length : 0 };
+  }).catch(() => ({ exists: false, lines: 0 })));
+  return llmsCache.get(origin);
+}
 async function robotsFor(origin) {
   if (!robotsCache.has(origin)) robotsCache.set(origin, getText(`${origin}/robots.txt`).then(r => (r.ok && !/<html/i.test(r.text.slice(0, 200)) ? r.text : null)).catch(() => null));
   return robotsCache.get(origin);
 }
 
 async function checkPage(url) {
-  const row = { url, status: 0, finalUrl: url, indexable: false, reasons: [], score: null, checks: [], title: "", description: "", h1: [], words: 0, speed: null };
+  const row = { url, status: 0, finalUrl: url, indexable: false, reasons: [], score: null, aeo: null, aeoChecks: [], checks: [], title: "", description: "", h1: [], words: 0, speed: null };
   let r;
   try { r = await fetch(url, { cache: "no-store", redirect: "follow", credentials: "omit" }); }
   catch { row.status = "error"; row.reasons.push("No response (site down, blocked or timed out)"); return row; }
@@ -140,7 +147,12 @@ async function checkPage(url) {
     const d = bgCollect(doc, r.url);
     d.headers = { status: r.status, finalUrl: r.url, redirected: r.redirected, xRobots };
     d.robotsTxt = { exists: robots !== null, blocked };
+    d.aiBots = bgAiBots(robots || "", u.pathname);
+    d.llms = await llmsFor(u.origin);
     const a = bgAnalyze(d);
+    const ai = bgAeo(d);
+    row.aeo = ai.score; row.aeoChecks = ai.checks.filter(c => c.status !== "pass");
+    if (!rows.site) rows.site = { standardPages: d.standardPages, consent: d.consent, aiBots: d.aiBots, llms: d.llms };
     Object.assign(row, { score: a.score, checks: a.checks, title: d.title, description: d.description, h1: d.h1, words: d.wordCount, canonical: d.canonicalAbs });
     if (/noindex/i.test(d.robots)) row.reasons.push("noindex in meta robots tag");
     if (d.canonical && d.canonicalAbs.split("#")[0].replace(/\/$/, "") !== r.url.split("#")[0].replace(/\/$/, "")) row.reasons.push(`Canonical points to ${d.canonicalAbs}`);
@@ -194,7 +206,8 @@ function dupeTitles() {
 }
 function renderAll() {
   const has = rows.length > 0;
-  $("summary").hidden = !has; $("results").hidden = !has; $("tech").hidden = !(rows.tech && rows.tech.length);
+  $("summary").hidden = !has; $("results").hidden = !has; $("tech").hidden = !(rows.tech?.length || rows.site);
+  if (rows.site && !rows.tech?.length) $("tech").innerHTML = siteHtml();
   if (!has) { $("rows").innerHTML = ""; return; }
   const html = rows.filter(r => r.score !== null);
   const avg = html.length ? Math.round(html.reduce((s, r) => s + r.score, 0) / html.length) : 0;
@@ -208,12 +221,18 @@ function renderAll() {
     ["Missing description", html.filter(r => !r.description).length, html.some(r => !r.description) ? "warn" : "good"],
     ["Duplicate titles", rows.filter(r => r.title && dup[r.title] > 1).length, rows.some(r => r.title && dup[r.title] > 1) ? "warn" : "good"],
     ["Missing H1", html.filter(r => !r.h1.length).length, html.some(r => !r.h1.length) ? "warn" : "good"],
+    ["Average AI score", html.length ? Math.round(html.reduce((t, r) => t + (r.aeo || 0), 0) / html.length) : 0, ""],
   ];
+  if (rows.site) {
+    const blocked = rows.site.aiBots.filter(b => b.kind === "search" && b.blocked).length;
+    cards.push(["AI search bots blocked", blocked, blocked ? "bad" : "good"], ["llms.txt", rows.site.llms.exists ? "Yes" : "No", rows.site.llms.exists ? "good" : "warn"], ["Cookie banner", rows.site.consent ? "Yes" : "No", rows.site.consent ? "good" : "warn"]);
+  }
+  const aiAvg = cards.find(c => c[0] === "Average AI score"); aiAvg[2] = aiAvg[1] >= 80 ? "good" : aiAvg[1] >= 50 ? "warn" : "bad";
   $("summary").innerHTML = cards.map(([k, v, c]) => `<div class="stat ${c}"><small>${k}</small><b>${v}</b></div>`).join("");
   if (rows.tech?.length) {
     const groups = {};
     for (const t of rows.tech) (groups[t.category] ||= []).push(t);
-    $("tech").innerHTML = `<h2>Built with</h2><div class="tech-groups">${Object.entries(groups).map(([c, n]) => `<div><small>${esc(c)}</small>${n.map(t => `<span>${t.site ? `<img class="tech-logo" src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(t.site.split("/")[0])}&sz=64" alt="" loading="lazy" />` : ""}${esc(t.name)}</span>`).join("")}</div>`).join("")}</div>`;
+    $("tech").innerHTML = siteHtml() + `<h2>Built with</h2><div class="tech-groups">${Object.entries(groups).map(([c, n]) => `<div><small>${esc(c)}</small>${n.map(t => `<span>${t.site ? `<img class="tech-logo" src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(t.site.split("/")[0])}&sz=64" alt="" loading="lazy" />` : ""}${esc(t.name)}</span>`).join("")}</div>`).join("")}</div>`;
   }
   renderRows();
 }
@@ -227,6 +246,7 @@ function visible() {
     if (filter === "errors") return r.status === "error" || r.status >= 400;
     if (filter === "low") return r.score !== null && r.score < 50;
     if (filter === "dupes") return r.title && dup[r.title] > 1;
+    if (filter === "ai") return r.aeo !== null && r.aeo < 60;
     return true;
   });
 }
@@ -250,19 +270,21 @@ function renderRows() {
       <td><span class="tag ${st}">${esc(r.status)}</span></td>
       <td>${r.indexable ? `<span class="tag good">Yes</span>` : `<span class="tag bad" title="${esc(r.reasons.join("; "))}">No</span><small class="why">${esc(r.reasons[0] || "")}</small>`}</td>
       <td><span class="tag ${scCls}">${sc}</span></td>
+      <td><span class="tag ${r.aeo === null ? "" : r.aeo >= 80 ? "good" : r.aeo >= 50 ? "warn" : "bad"}">${r.aeo ?? "–"}</span></td>
       <td><span class="len ${len(r.title.length, 30, 60)}">${r.title.length}</span>${r.title && dup[r.title] > 1 ? ` <span class="tag warn" title="Same title on ${dup[r.title]} pages">dup</span>` : ""}</td>
       <td><span class="len ${len(r.description.length, 70, 160)}">${r.description.length}</span></td>
       <td><span class="len ${r.score === null ? "" : r.h1.length === 1 ? "good" : r.h1.length ? "warn" : "bad"}">${r.score === null ? "–" : r.h1.length}</span></td>
       <td>${r.score === null ? "–" : r.words.toLocaleString()}</td>
       <td><span class="tag ${spCls}">${sp}</span></td>
       <td><a class="gl" href="${google}" target="_blank" rel="noopener" title="Search Google for this exact page">Check</a></td></tr>`;
-    const detail = open.has(r.url) ? `<tr class="detail"><td colspan="10">
+    const detail = open.has(r.url) ? `<tr class="detail"><td colspan="11">
       ${r.title ? `<p><b>Title:</b> ${esc(r.title)}</p>` : ""}${r.description ? `<p><b>Description:</b> ${esc(r.description)}</p>` : ""}
       ${r.reasons.length ? `<p><b>Why not indexable:</b> ${r.reasons.map(esc).join(" · ")}</p>` : ""}
       ${issues.length ? `<ul class="issues">${issues.map(c => `<li class="${c.status}"><b>${esc(c.title)}</b> ${esc(c.detail)}${c.fix ? ` — <em>${esc(c.fix)}</em>` : ""}</li>`).join("")}</ul>` : r.score !== null ? `<p class="good-text">No on-page issues found.</p>` : ""}
+      ${r.aeoChecks.length ? `<p><b>AI / AEO:</b></p><ul class="issues">${r.aeoChecks.map(c => `<li class="${c.status}"><b>${esc(c.title)}</b> ${esc(c.detail)}${c.fix ? ` — <em>${esc(c.fix)}</em>` : ""}</li>`).join("")}</ul>` : ""}
     </td></tr>` : "";
     return main + detail;
-  }).join("") || `<tr><td colspan="10" class="empty">No pages match this filter.</td></tr>`;
+  }).join("") || `<tr><td colspan="11" class="empty">No pages match this filter.</td></tr>`;
 }
 
 $("rows").addEventListener("click", e => {
@@ -282,8 +304,8 @@ $("search").addEventListener("input", renderRows);
 
 $("csv").addEventListener("click", () => {
   const cell = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
-  const head = ["URL", "Final URL", "Status", "Indexable", "Reason", "SEO score", "Title", "Title length", "Description", "Description length", "H1", "Words", "Page speed", "Issues"];
-  const lines = rows.map(r => [r.url, r.finalUrl, r.status, r.indexable ? "yes" : "no", r.reasons.join("; "), r.score ?? "", r.title, r.title.length, r.description, r.description.length, r.h1.join(" | "), r.words, typeof r.speed === "number" ? r.speed : "", r.checks.filter(c => c.status !== "pass").map(c => c.title).join("; ")].map(cell).join(","));
+  const head = ["URL", "Final URL", "Status", "Indexable", "Reason", "SEO score", "AI score", "Title", "Title length", "Description", "Description length", "H1", "Words", "Page speed", "Issues"];
+  const lines = rows.map(r => [r.url, r.finalUrl, r.status, r.indexable ? "yes" : "no", r.reasons.join("; "), r.score ?? "", r.aeo ?? "", r.title, r.title.length, r.description, r.description.length, r.h1.join(" | "), r.words, typeof r.speed === "number" ? r.speed : "", r.checks.filter(c => c.status !== "pass").map(c => c.title).join("; ")].map(cell).join(","));
   const blob = new Blob(["﻿" + [head.map(cell).join(","), ...lines].join("\r\n")], { type: "text/csv" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
@@ -292,3 +314,12 @@ $("csv").addEventListener("click", () => {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 });
+
+function siteHtml() {
+  const st = rows.site; if (!st) return "";
+  const PAGES = [["about", "About"], ["contact", "Contact"], ["privacy", "Privacy policy"], ["terms", "Terms"], ["refund", "Refund / returns"], ["shipping", "Shipping"], ["disclaimer", "Disclaimer"], ["cookies", "Cookie policy"], ["faq", "FAQ"], ["blog", "Blog"]];
+  const pages = PAGES.map(([k, l]) => st.standardPages[k] ? `<a class="chip ok" href="${esc(st.standardPages[k])}" target="_blank" rel="noopener">${icon("check")}${l}</a>` : `<span class="chip bad">${icon("x")}${l}</span>`).join("");
+  const bots = st.aiBots.map(b => `<span class="chip ${b.blocked ? "bad" : "ok"}" title="${esc(b.agent)} · ${b.kind === "search" ? "AI search" : "AI training"}">${icon(b.blocked ? "x" : "check")}${esc(b.label)}</span>`).join("");
+  return `<div class="site-grid"><div><h2>Standard pages</h2><div class="chips">${pages}</div><p class="hint">Cookie banner: ${esc(st.consent || "not found")}</p></div>
+    <div><h2>AI crawlers (robots.txt)</h2><div class="chips">${bots}</div><p class="hint">llms.txt: ${st.llms.exists ? `found (${st.llms.lines} lines)` : "not found (optional)"}</p></div></div>`;
+}

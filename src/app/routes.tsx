@@ -379,7 +379,7 @@ function Footer() {
       <div className="container footer-grid">
         <div>
           <BrandLockup />
-          <p>Discovery links, made transparent.</p>
+          <p className="footer-tagline"><strong>Discovery links, made transparent.</strong> Backlink Generator sends your website or YouTube video to public lookup, WHOIS and SEO pages so Google and Bing find it sooner, and shows you every link live. Start with 3 free backlinks every day, plus a free SEO audit, DA/PA checker and broken link checker. No credit card needed.</p>
           <Link className="button button-primary" to="/generator">Start free <ArrowRight /></Link>
         </div>
         <div>

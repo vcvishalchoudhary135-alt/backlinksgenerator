@@ -4194,3 +4194,7 @@ a.dash-list-row:hover, a.dash-site:hover { background: color-mix(in srgb, var(--
 /* Footer is always dark (#0c1420): the logo name and badge need light text there. */
 footer .logo, footer .logo-name, footer .logo-name > span, footer .logo > span:last-child > span { color: #ffffff; }
 footer .logo-badge { color: #c3cddb; }
+
+/* Footer: brand description under the logo. */
+.footer-tagline { max-width: 340px; font-size: 13px; line-height: 1.65; }
+.footer-tagline strong { display: block; margin-bottom: 4px; color: #dfe6f1; font-size: 14px; }

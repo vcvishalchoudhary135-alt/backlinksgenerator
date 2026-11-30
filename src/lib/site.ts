@@ -6,6 +6,10 @@ export const SUPPORT_EMAIL = "vdvishalwebdev@gmail.com";
 export const BILLING_EMAIL = "vdvishalwebdev@gmail.com";
 export const SUPPORT_PHONE = "+91 98055 59015";
 export const SUPPORT_PHONE_HREF = "tel:+919805559015";
+// Google Partners badge in the logo. The owner confirmed Google Partners status (2026-11-30).
+// Paste the public Partner profile link here so the badge links to it, as Google's badge rules
+// expect; while empty, the badge shows without a link.
+export const GOOGLE_PARTNER_URL = "";
 
 // Owned, verifiable profiles for the Organization `sameAs` entity links in structured data.
 // AI search engines use these to tell this brand apart from the similarly-named

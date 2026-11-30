@@ -75,7 +75,7 @@ import {
 import type { Session } from "@supabase/supabase-js";
 import { isDisposableEmail } from "../lib/disposable-emails";
 import { api, supabase } from "../lib/supabase";
-import { BILLING_EMAIL, DEFAULT_PERIOD, FOUNDER, FREE_LINKS, LIBRARY_LABEL, perMonth, periodLength, periodPrice, PLAN_DAYS, PLANS, PRICE_MONTHLY, SITE_NAME, SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_PHONE_HREF, TIERS, toTier, YEARLY_SAVING } from "../lib/site";
+import { BILLING_EMAIL, DEFAULT_PERIOD, FOUNDER, GOOGLE_PARTNER_URL, FREE_LINKS, LIBRARY_LABEL, perMonth, periodLength, periodPrice, PLAN_DAYS, PLANS, PRICE_MONTHLY, SITE_NAME, SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_PHONE_HREF, TIERS, toTier, YEARLY_SAVING } from "../lib/site";
 import type { BillingPeriod, Tier } from "../lib/site";
 import { onboardingDone, QUESTIONS } from "../lib/onboarding";
 import { saveToolIntent } from "../lib/tool-intent";
@@ -213,8 +213,8 @@ export function useAuth() {
   return useContext(AuthContext);
 }
 
-// partner: the larger logo used in the dashboard sidebar and sign-in lockup. It carries no
-// "Google Partner" badge: show one only with verified Google Partners status and permission.
+// partner: the larger logo with the "Google Partner" line (owner has Google Partners status).
+// The badge links to the Partner profile when GOOGLE_PARTNER_URL is set in src/lib/site.ts.
 function Logo({ partner = false }: { partner?: boolean }) {
   return (
     <Link className={partner ? "logo logo-partner" : "logo"} to="/" aria-label="Backlink Generator home">
@@ -222,6 +222,7 @@ function Logo({ partner = false }: { partner?: boolean }) {
       {partner ? (
         <span className="logo-text">
           <span className="logo-name">Backlink <span>Generator</span></span>
+          <small className="logo-badge"><GoogleLogo size={13} /> Google Partner</small>
         </span>
       ) : <span>Backlink <span>Generator</span></span>}
     </Link>
@@ -251,6 +252,7 @@ function BrandLockup() {
   return (
     <div className="brand-lockup">
       <Logo partner />
+      {GOOGLE_PARTNER_URL && <a className="partner-profile-link" href={GOOGLE_PARTNER_URL} target="_blank" rel="noopener">View our Google Partner profile</a>}
     </div>
   );
 }

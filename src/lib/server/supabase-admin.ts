@@ -103,7 +103,7 @@ export async function getProfile(user: User): Promise<ProfileRow> {
   return { ...profile, tier: toTier(profile.tier) };
 }
 
-// Links per run for a profile: 100 free, then the paid plan's limit (null = every link).
+// Links per run for a profile: FREE_LINKS a day free, then the paid plan's limit (null = every link).
 export function linksPerRun(profile: Pick<ProfileRow, "plan" | "tier"> | null) {
   if (profile?.plan !== "pro") return FREE_LINKS_PER_RUN;
   return PLANS[profile.tier].links ?? Infinity;

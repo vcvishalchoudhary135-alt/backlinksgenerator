@@ -14,7 +14,7 @@ import { SUPPORT_PHONE } from "../lib/site";
 type Msg = { role: "user" | "assistant"; content: string };
 type Kind = "question" | "bug" | "idea";
 const GREETING: Msg = { role: "assistant", content: "Hi! I'm the Backlink Generator assistant. Ask me about plans, runs, reports or your account, or pick a question below." };
-const SUGGESTIONS = ["How does the free run work?", "How do I upgrade my plan?", "How can I check my backlinks?", "Do backlinks improve rankings?"];
+const SUGGESTIONS = ["How do the free daily links work?", "How do I upgrade my plan?", "How can I check my backlinks?", "Do backlinks improve rankings?"];
 const KINDS: [Kind, string, typeof Bug][] = [["question", "Question", MessageCircle], ["bug", "Bug report", Bug], ["idea", "Feature idea", Lightbulb]];
 const STORE = "lp-assistant-chat";
 

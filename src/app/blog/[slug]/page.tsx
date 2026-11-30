@@ -76,7 +76,7 @@ export default async function BlogPost({ params }: Props) {
           <aside className="blog-toc">
             <strong>On this page</strong>
             {toc.map(item => <a href={`#${item.id}`} key={item.id}>{item.text}</a>)}
-            <Link className="button button-primary full" href="/generator">Try 100 free links</Link>
+            <Link className="button button-primary full" href="/generator">Try it free</Link>
           </aside>
           <div className="blog-body"><Markdown source={post.body} /></div>
         </div>
@@ -96,7 +96,7 @@ export default async function BlogPost({ params }: Props) {
           </div>
         </div>
       </section>
-      <section className="marketing-cta"><div className="container"><div><span className="eyebrow">START FREE</span><h2>Create 100 free backlinks now.</h2><p>Free account, no credit card. See every link in a live log, then export your report.</p></div><Link className="button button-primary button-large" href="/generator">Open the generator</Link></div></section>
+      <section className="marketing-cta"><div className="container"><div><span className="eyebrow">START FREE</span><h2>Create free backlinks now.</h2><p>Free account, no credit card. See every link in a live log, then export your report.</p></div><Link className="button button-primary button-large" href="/generator">Open the generator</Link></div></section>
     </MarketingShell>
   );
 }

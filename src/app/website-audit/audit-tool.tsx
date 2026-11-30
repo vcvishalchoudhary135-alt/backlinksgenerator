@@ -247,7 +247,8 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (mode === "form") {
+    // Public page: guests get the free preview right here; signed-in users get the full audit in the dashboard.
+    if (mode === "form" && session) {
       try { localStorage.setItem("linkpulse-audit-intent", url); } catch { /* Storage can be blocked. */ }
       setLoading(true);
       router.push(TOOL_PATHS.audit);
@@ -354,7 +355,7 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
           <div className="audit-hero-copy">
             <span className="eyebrow"><ScanSearch /> FREE SEO TOOL</span>
             <h1>Website SEO Audit: <span>65+ checks</span> in one report.</h1>
-            <p>Get an SEO score with clear fixes for meta tags, content, links, speed, security, Core Web Vitals and AI search. First full audit free with a free account.</p>
+            <p>Get an SEO score with clear fixes for meta tags, content, links, speed, security, Core Web Vitals and AI search. Free preview with no signup; your first full audit is free with a free account.</p>
             <form className="audit-form" onSubmit={submit}>
               <div className="audit-form-row">
                 <label className="audit-input">
@@ -372,7 +373,7 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
                   {pro ? <><Crown /> Pro · unlimited audits</>
                     : usage?.remaining === 0 && session ? <><Lock /> Free audit used · Pro is unlimited</>
                     : session ? <><Zap /> 1 free full audit</>
-                    : <><Zap /> 1 free full audit with a free account</>}
+                    : <><Zap /> Free preview · full audit with a free account</>}
                 </span>
               </div>
               {loading && (

@@ -17,7 +17,7 @@ The list moves from quick wins to slower, higher-value work. Pick three or four 
 ## Quick wins (first week)
 
 ### 1. Run a discovery backlink tool
-A tool like [Backlink Generator](/) submits your URL to public lookup pages such as site statistics, WHOIS and SEO analysis pages. Each page mentions your domain, giving crawlers another path to it. Your first run of 100 backlinks is free with a free account; after that, Pro gives unlimited runs. These are mostly nofollow discovery mentions: useful for getting found, not a replacement for earned links, and no tool can guarantee rankings. Read [what discovery backlinks are](/blog/what-are-discovery-backlinks) before you start.
+A tool like [Backlink Generator](/) submits your URL to public lookup pages such as site statistics, WHOIS and SEO analysis pages. Each page mentions your domain, giving crawlers another path to it. You get 3 free backlinks every day with a free account; after that, Pro gives unlimited runs. These are mostly nofollow discovery mentions: useful for getting found, not a replacement for earned links, and no tool can guarantee rankings. Read [what discovery backlinks are](/blog/what-are-discovery-backlinks) before you start.
 
 ### 2. Claim your business and brand profiles
 Create profiles on Google Business Profile, LinkedIn, and the social networks your audience actually uses. Add your website link to each. These links are usually nofollow, but they confirm your brand exists and help people find you.
@@ -538,7 +538,7 @@ Our [new website SEO checklist](/blog/new-website-seo-checklist) covers this in 
 The goal in the first two weeks is to give crawlers clear paths to your site.
 
 1. **Submit your sitemap** in Google Search Console and Bing Webmaster Tools.
-2. **Run a discovery backlink scan.** [Backlink Generator](/) submits your URL to public lookup pages such as site statistics, WHOIS and SEO analysis pages, which then mention your domain. Your first run of 100 backlinks is free with a free account (Pro after that), and you can export a CSV or TXT report. These are mostly nofollow discovery mentions; they help crawlers find a new domain but do not guarantee rankings.
+2. **Run a discovery backlink scan.** [Backlink Generator](/) submits your URL to public lookup pages such as site statistics, WHOIS and SEO analysis pages, which then mention your domain. You get 3 free backlinks every day with a free account (Pro after that), and you can export a CSV or TXT report. These are mostly nofollow discovery mentions; they help crawlers find a new domain but do not guarantee rankings.
 3. **Claim brand profiles** on the social networks your audience uses, plus LinkedIn, and link each to your site.
 4. **Create your Google Business Profile** if you serve customers locally.
 
@@ -770,7 +770,7 @@ A low-pressure email for a blogger you already follow:
 
 ## Part 5: Let tools handle the busywork
 
-Some link tasks do not need your attention at all. When you launch a new blog or move to a new domain, a quick run with [Backlink Generator](/) submits your URL to public lookup pages so crawlers can discover it, with 100 free backlinks in one free run on a free account. These are mostly nofollow discovery mentions, not authority links, and they do not guarantee rankings. They are a five-minute first step, not a strategy. For video bloggers, Pro also includes a [YouTube backlink mode](/youtube-backlink-generator).
+Some link tasks do not need your attention at all. When you launch a new blog or move to a new domain, a quick run with [Backlink Generator](/) submits your URL to public lookup pages so crawlers can discover it, with 3 free backlinks every day on a free account. These are mostly nofollow discovery mentions, not authority links, and they do not guarantee rankings. They are a five-minute first step, not a strategy. For video bloggers, Pro also includes a [YouTube backlink mode](/youtube-backlink-generator).
 
 Use a free backlink checker once a month to see which posts earned new links. That tells you which content types to write more of.
 

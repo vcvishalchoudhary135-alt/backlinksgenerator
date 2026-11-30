@@ -6,6 +6,7 @@ import { SITE_NAME, SITE_URL } from "../lib/site";
 import "../index.css";
 import ConsentBanner from "./consent-banner";
 import SupportWidget from "./support-widget";
+import RefCapture from "./ref-capture";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 const gaId = process.env.NEXT_PUBLIC_GA_ID;
@@ -17,7 +18,7 @@ export const metadata: Metadata = {
     default: `Free Backlink Generator – Create 100 Backlinks Instantly | ${SITE_NAME}`,
     template: `%s | ${SITE_NAME}`,
   },
-  description: "Get 100 free backlinks with a free account, no credit card. See every link in a live log, then export a CSV report.",
+  description: "Get 3 free backlinks every day with a free account, no credit card. See every link in a live log, then export a CSV report.",
   openGraph: {
     type: "website",
     siteName: SITE_NAME,
@@ -40,6 +41,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         {children}
         <ConsentBanner />
         <SupportWidget />
+        <RefCapture />
         {gaId && (
           <>
             <Script src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`} strategy="afterInteractive" />

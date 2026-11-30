@@ -21,6 +21,7 @@ import {
   Pencil,
   RefreshCw,
   Search,
+  Send,
   Sun,
   Upload,
   UserPlus,
@@ -64,14 +65,15 @@ type AdminUser = {
 
 type Template = { id: string; name: string; template: string; category: string; type: string; tier: string; active: boolean; domain_rank?: number | null };
 
-const TABS = ["Overview", "Onboarding", "Support", "Pending runs", "Tools", "Users", "Payments", "Templates"] as const;
+const TABS = ["Overview", "Onboarding", "Support", "Follow-ups", "Pending runs", "Tools", "Users", "Payments", "Templates"] as const;
 type Tab = (typeof TABS)[number];
 
-const TAB_ICONS: Record<Tab, LucideIcon> = { Overview: LayoutDashboard, Onboarding: MessageSquare, Support: LifeBuoy, "Pending runs": Zap, Tools: Wrench, Users, Payments: CreditCard, Templates: FileText };
+const TAB_ICONS: Record<Tab, LucideIcon> = { Overview: LayoutDashboard, Onboarding: MessageSquare, Support: LifeBuoy, "Follow-ups": Send, "Pending runs": Zap, Tools: Wrench, Users, Payments: CreditCard, Templates: FileText };
 const TAB_NOTES: Record<Tab, string> = {
   Overview: "Live platform metrics",
   Onboarding: "What users told us when they signed up",
   Support: "Questions, bug reports and feature ideas",
+  "Follow-ups": "People worth a personal message",
   "Pending runs": "Weekly runs due for paid customers",
   Tools: "Who used which tool",
   Users: "Accounts, plans and usage",
@@ -179,6 +181,7 @@ export default function AdminDashboard() {
         {tab === "Pending runs" && <PendingTab onCount={setPendingCount} />}
         {tab === "Tools" && <ToolsTab days={days} />}
         {tab === "Support" && <SupportTab onUnread={setSupportUnread} />}
+        {tab === "Follow-ups" && <FollowUpsTab />}
       </main>
       </div>
     </div>
@@ -982,6 +985,62 @@ function SupportTab({ onUnread }: { onUnread: (count: number) => void }) {
           )}
         </section>
       </div>
+    </div>
+  );
+}
+
+type FollowUp = { id: string; email: string; plan: string; joined: string; last_seen: string | null; runs: number; detail: string; at: string | null };
+type FollowUpGroups = { checkout: FollowUp[]; neverRan: FollowUp[]; engaged: FollowUp[]; ending: FollowUp[] };
+// Each group: who it is, why to write, and a starting message (the admin edits and sends it).
+const FOLLOW_UP_GROUPS: { key: keyof FollowUpGroups; title: string; why: string; subject: string; body: string }[] = [
+  { key: "checkout", title: "Started checkout, didn't pay", why: "Opened the payment window but didn't finish. Often a payment hiccup or a question.", subject: "Need help finishing your Backlink Generator plan?",
+    body: "Hi,\n\nI saw you started upgrading on Backlink Generator but the payment didn't go through. Was there a problem with the payment, or a question I can answer?\n\nYou can pay by UPI, card or net banking, and there's a 7-day refund if it isn't right for you.\n\nThanks,\nBacklink Generator" },
+  { key: "neverRan", title: "Signed up, never ran", why: "Created an account but never sent a link. A short how-to usually helps.", subject: "Your free backlinks are waiting",
+    body: "Hi,\n\nThanks for signing up to Backlink Generator. You get 3 free backlinks every day: paste your website at https://www.backlinkgenerator.in/generator and click start; it takes under a minute.\n\nAny questions, just reply.\n\nThanks,\nBacklink Generator" },
+  { key: "engaged", title: "Keeps coming back (free)", why: "Free users who ran on 3+ different days: the most likely to upgrade.", subject: "More backlinks for your site",
+    body: "Hi,\n\nI noticed you've been using Backlink Generator regularly, thank you! Pro gives you up to 10,000 links per run, unlimited runs and weekly runs for ₹99 for 30 days (or ₹990 for a year).\n\nHappy to answer any questions.\n\nThanks,\nBacklink Generator" },
+  { key: "ending", title: "Plan ending or ended", why: "Paid plans ending within 5 days or ended in the last week.", subject: "Your Backlink Generator plan",
+    body: "Hi,\n\nYour Backlink Generator plan is ending soon (or has just ended). Passes don't renew on their own, so if you'd like to keep going you can extend it from your account.\n\nHow did it go? Any feedback helps.\n\nThanks,\nBacklink Generator" },
+];
+
+// People worth a personal message. Nothing is sent automatically: "Write email" opens your
+// email app with a starting message, and "Done" is remembered in this browser only.
+function FollowUpsTab() {
+  const [data, setData] = useState<FollowUpGroups | null>(null);
+  const [error, setError] = useState("");
+  const [done, setDone] = useState<Record<string, true>>({});
+  useEffect(() => {
+    adminApi<{ groups: FollowUpGroups }>("/admin/followups").then(result => setData(result.groups)).catch(cause => setError(cause instanceof Error ? cause.message : "Could not load follow-ups."));
+    try { setDone(JSON.parse(localStorage.getItem("lp-followups-done") || "{}")); } catch { /* ignore */ }
+  }, []);
+  const mark = (key: string) => setDone(current => { const next = { ...current, [key]: true as const }; try { localStorage.setItem("lp-followups-done", JSON.stringify(next)); } catch { /* ignore */ } return next; });
+  if (error) return <div className="ad-card"><p>{error}</p></div>;
+  if (!data) return <div className="ad-card"><LoaderCircle className="spin" /> Loading follow-ups…</div>;
+  return (
+    <div className="ad-followups">
+      <div className="ad-card"><div className="ad-card-head"><h2>Who to message</h2><p>Personal messages convert far better than automated ones. Nothing here is sent automatically.</p></div></div>
+      {FOLLOW_UP_GROUPS.map(group => {
+        const list = data[group.key].filter(p => !done[`${group.key}:${p.id}`]);
+        return (
+          <section className="ad-card" key={group.key}>
+            <div className="ad-card-head"><h2>{group.title} ({list.length})</h2><p>{group.why}</p></div>
+            {!list.length ? <p className="ad-empty">Nobody right now.</p> : (
+              <div className="ad-table-wrap"><table className="ad-table">
+                <thead><tr><th>Email</th><th>Why</th><th>Plan</th><th>Runs</th><th>Joined</th><th /></tr></thead>
+                <tbody>{list.map(p => (
+                  <tr key={p.id}>
+                    <td>{p.email}</td><td>{p.detail}</td><td>{p.plan}</td><td>{p.runs}</td><td>{shortDate(p.joined)}</td>
+                    <td style={{ whiteSpace: "nowrap" }}>
+                      <a className="button button-secondary" href={`mailto:${p.email}?subject=${encodeURIComponent(group.subject)}&body=${encodeURIComponent(group.body)}`} onClick={() => mark(`${group.key}:${p.id}`)}>Write email</a>{" "}
+                      <button className="button button-ghost" onClick={() => mark(`${group.key}:${p.id}`)}>Done</button>
+                    </td>
+                  </tr>
+                ))}</tbody>
+              </table></div>
+            )}
+          </section>
+        );
+      })}
     </div>
   );
 }

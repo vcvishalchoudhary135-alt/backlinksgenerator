@@ -35,7 +35,7 @@ We compared five popular free tools on the things that actually matter when you 
 
 | Tool | Free to use | Signup needed | Creates links automatically | See each link in a live log | Export results |
 |---|---|---|---|---|---|
-| Backlink Generator | Yes, 100 links with a free account | Yes, free account | Yes | Yes, live activity log | CSV and TXT |
+| Backlink Generator | Yes, 3 links a day with a free account | Yes, free account | Yes | Yes, live activity log | CSV and TXT |
 | SmallSEOTools Backlink Maker | Yes | Not stated | Yes | Status tick per link | Not stated |
 | W3era Backlink Maker | Yes | No | No, gives a list to submit manually | Not applicable | Not stated |
 | Sitechecker Backlinks Generator | Link generation is free | Yes, account required | Yes, from 17 sites | Listed with status codes | Tracking in account |
@@ -47,7 +47,7 @@ We compared five popular free tools on the things that actually matter when you 
 
 **Why we rank it first:**
 
-- **One free run of 100 backlinks with a free account.** Sign in, paste your URL and start. After that, Pro gives unlimited runs.
+- **3 free backlinks every day with a free account.** Sign in, paste your URL and start. Pro gives unlimited runs with far more links.
 - **Every link is logged.** Every destination is requested one at a time and listed in a live activity log, so you can see exactly which page is being created. Most generators only show a final list.
 - **Real controls.** Pause, resume or stop a run instantly, choose the speed, and shuffle the order.
 - **Quality signal on every link.** Each result shows the Tranco popularity rank of the linking domain, so you can see at a glance which links come from well-known sites.
@@ -263,7 +263,7 @@ Then move on to the work that compounds: content, internal links, Google Search 
 
 ## A safe way to try it
 
-[Backlink Generator](/) creates 100 free discovery backlinks (with a free account) and shows every page as it loads, so you know exactly what was created. You can export the full list as CSV for your records.
+[Backlink Generator](/) creates 3 free discovery backlinks every day (with a free account) and shows every page as it loads, so you know exactly what was created. You can export the full list as CSV for your records.
 
 ## What a discovery backlink looks like in practice
 
@@ -565,7 +565,7 @@ When a run finishes, each destination shows as **Sent** or **Failed** in the liv
 | Many destinations fail | Check your URL for typos and that the site loads. Try the other loading mode and run again later |
 | Nothing seems to load | Check your connection and that your browser is not blocking the page |
 | The run stopped early | You may have paused or stopped it. Start a new run, or resume if it is paused |
-| Free run used up | Each account gets one free run. See the [Pro plan](/pricing) for unlimited runs |
+| Free links used up | Each account gets 3 free links a day; they come back tomorrow. See the [Pro plan](/pricing) for unlimited runs |
 
 ## What to do next
 
@@ -574,7 +574,7 @@ A generator is the first step, not the last. Learn what these links are in [what
 ## FAQ
 
 ### Do I need an account?
-Yes, a free one. Sign in with Google or email to get one free run of 100 links, no credit card. A paid plan (from ₹99 for 30 days) unlocks unlimited runs, far more sources, YouTube mode and run history.
+Yes, a free one. Sign in with Google or email to get 3 free links every day, no credit card. A paid plan (from ₹99 for 30 days) unlocks unlimited runs, far more sources, YouTube mode and run history.
 
 ### Can I use it for client websites?
 Yes, as long as the client has authorised it. The CSV export makes a simple client report.

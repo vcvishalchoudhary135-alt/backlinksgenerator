@@ -253,3 +253,8 @@
 .ad-sp-internal { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: #8a6d00; }
 @media (max-width: 1100px) { .ad-sp-grid { grid-template-columns: 1fr; } .ad-sp-counts { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
+
+/* Follow-ups tab */
+.ad-followups { display: grid; gap: 16px; }
+.ad-followups .ad-table td { vertical-align: middle; }
+.ad-followups .button { min-height: 32px; padding: 0 12px; font-size: 12px; }

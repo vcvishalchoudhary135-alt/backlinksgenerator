@@ -7,7 +7,7 @@ import LinkCheckerTool from "./link-checker-tool";
 
 const path = "/link-checker";
 const title = "Free Link Checker – Internal, External & Nofollow Links";
-const description = "Check every link on a page for free. See internal and external links, dofollow and nofollow, anchor text and broken links, then export a CSV. Free with a free account.";
+const description = "Check every link on a page for free. See internal and external links, dofollow and nofollow, anchor text and broken links, then export a CSV. Free, no signup needed to list links.";
 
 export const metadata: Metadata = {
   title: { absolute: title },
@@ -22,7 +22,7 @@ const faqs = [
   ["What is the difference between internal and external links?", "Internal links point to other pages on the same website, including its subdomains. External links point to a different website. Internal links help visitors and search engines move around your site; external links send them elsewhere."],
   ["What do dofollow and nofollow mean?", "A dofollow link is a normal link. A link with rel=\"nofollow\", \"sponsored\" or \"ugc\" tells search engines not to treat it as an endorsement. If the page itself has a robots nofollow rule, every link on it counts as nofollow, and the checker tells you so."],
   ["Can I use it to verify a backlink?", "Yes. Enter the page that should link to you, choose the External filter and search for your domain. You will see whether the link exists, its anchor text and whether it is dofollow."],
-  ["Is it free?", "Yes. The link checker is free with a free account; results open in your dashboard. Each check reads one page and up to 1,000 links. To keep the tool fast for everyone, each visitor can run 15 checks every 10 minutes."],
+  ["Is it free?", "Yes. Listing a page's links is free with no signup; finding broken links needs a free account. Each check reads one page and up to 1,000 links. To keep the tool fast for everyone, each visitor can run 15 checks every 10 minutes."],
 ];
 
 const body = `
@@ -80,7 +80,7 @@ export default function LinkChecker() {
           <div className="container">
             <span className="eyebrow">FREE SEO TOOL</span>
             <h1>Link Checker: internal, external and nofollow links.</h1>
-            <p>Enter any page to list every link on it, see which are dofollow, and find broken links. Free, with a free account.</p>
+            <p>Enter any page to list every link on it, see which are dofollow, and find broken links. Free to start, no signup.</p>
           </div>
         </section>
         <section className="tool-section">

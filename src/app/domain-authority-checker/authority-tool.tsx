@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { saveToolIntent, takeToolIntent, TOOL_PATHS } from "../../lib/tool-intent";
 import { CheckCircle2, Clock3, Download, Gauge, Globe, Info, LoaderCircle, ShieldCheck } from "lucide-react";
 
@@ -119,7 +120,8 @@ export default function AuthorityTool({ mode = "full", hero = false }: { mode?: 
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (mode === "form") {
+    // Public page: one domain is checked right here, free; more open the dashboard checker.
+    if (mode === "form" && count > 1) {
       saveToolIntent("authority", { domains: input });
       setLoading(true);
       router.push(TOOL_PATHS.authority);
@@ -260,6 +262,7 @@ export default function AuthorityTool({ mode = "full", hero = false }: { mode?: 
       {error && <div className="form-message">{error}</div>}
 
       {results}
+      {mode === "form" && data && <div className="tool-upsell">Check up to 10 domains at once and keep every result in your free dashboard. <Link href={TOOL_PATHS.authority}>Open the full checker →</Link></div>}
     </div>
   );
 }

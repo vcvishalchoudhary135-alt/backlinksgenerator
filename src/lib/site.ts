@@ -48,7 +48,8 @@ export const perMonth = (tier: Tier) => Math.round(PLANS[tier].yearly / 12);
 export const isTier = (value: unknown): value is Tier => value === "lite" || value === "mid" || value === "pro";
 // Profiles and payments from before the tier column count as the top plan.
 export const toTier = (value: unknown): Tier => (isTier(value) ? value : "pro");
-export const FREE_LINKS = 100;
+// Free accounts: one run of this many links every day (see src/lib/server/tool-quota.ts).
+export const FREE_LINKS = 3;
 export const PLAN_DAYS = 30;
 // Who runs the site, shown on pricing and checkout. The block stays hidden until name is set.
 // Replace with a real name, role and photo when available; never a made-up person.
@@ -69,6 +70,9 @@ export const INDEXABLE_PATHS = [
   "/pricing",
   "/platform",
   "/youtube-backlink-generator",
+  "/website-indexing-tool",
+  "/submit-website-to-search-engines",
+  "/backlinks-for-new-website",
   "/free-seo-tools",
   "/website-audit",
   "/link-checker",

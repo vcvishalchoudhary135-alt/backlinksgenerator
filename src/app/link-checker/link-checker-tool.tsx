@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { saveToolIntent, takeToolIntent, TOOL_PATHS } from "../../lib/tool-intent";
 import { AlertTriangle, Check, CheckCircle2, Copy, Download, ExternalLink, Link2, LoaderCircle, Search, ShieldCheck, Unlink, X } from "lucide-react";
 
@@ -114,7 +115,8 @@ export default function LinkCheckerTool({ mode = "full", hero = false }: { mode?
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (mode === "form") {
+    // Public page: listing a page's links runs right here, free; broken-link checks open the dashboard.
+    if (mode === "form" && checkStatus) {
       saveToolIntent("links", { url, checkStatus });
       setLoading(true);
       router.push(TOOL_PATHS.links);
@@ -257,6 +259,7 @@ export default function LinkCheckerTool({ mode = "full", hero = false }: { mode?
       {error && <div className="form-message">{error}</div>}
 
       {results}
+      {mode === "form" && report && <div className="tool-upsell">Want to know which of these links are broken? <Link href={TOOL_PATHS.links}>Check broken links in your free dashboard →</Link></div>}
     </div>
   );
 }

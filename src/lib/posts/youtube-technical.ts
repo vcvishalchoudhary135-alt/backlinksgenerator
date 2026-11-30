@@ -731,7 +731,7 @@ Do not request indexing repeatedly without changing anything. It does not change
 
 ## Where backlinks fit
 
-For the two "currently not indexed" statuses, links from other websites can help Google find and prioritise pages. Discovery backlinks from a tool such as [Backlink Generator](/) create public mentions of a URL on lookup pages, giving crawlers more paths to it. They are mostly nofollow and do not guarantee indexing; they work best alongside the content and internal linking fixes above. A free account gets one free run of 100 backlinks, and our [step-by-step usage guide](/blog/how-to-use-a-backlink-generator) shows how to run one.
+For the two "currently not indexed" statuses, links from other websites can help Google find and prioritise pages. Discovery backlinks from a tool such as [Backlink Generator](/) create public mentions of a URL on lookup pages, giving crawlers more paths to it. They are mostly nofollow and do not guarantee indexing; they work best alongside the content and internal linking fixes above. A free account gets 3 free backlinks every day, and our [step-by-step usage guide](/blog/how-to-use-a-backlink-generator) shows how to run one.
 
 ## After fixing: validate
 
@@ -859,7 +859,7 @@ Add your website to your social profiles, YouTube channel and any marketplace li
 
 ### 23. Build early backlinks
 
-New sites have few external links, which slows discovery. Start with genuine opportunities: suppliers, partners, local associations, guest articles and resources pages. For quick discovery coverage, a free run with [Backlink Generator](/) submits your URL to public lookup pages such as site stats, WHOIS and SEO analysis pages, creating up to 100 mostly nofollow discovery mentions in one free run with a free account. These help crawlers find your site; they do not guarantee indexing or rankings.
+New sites have few external links, which slows discovery. Start with genuine opportunities: suppliers, partners, local associations, guest articles and resources pages. For quick discovery coverage, a free run with [Backlink Generator](/) submits your URL to public lookup pages such as site stats, WHOIS and SEO analysis pages, creating mostly nofollow discovery mentions (3 free every day with a free account). These help crawlers find your site; they do not guarantee indexing or rankings.
 
 ### 24. Publish regularly
 

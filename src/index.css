@@ -4178,3 +4178,12 @@ a.dash-list-row:hover, a.dash-site:hover { background: color-mix(in srgb, var(--
 /* Link to the Google Partner profile under the public logo (shown when GOOGLE_PARTNER_URL is set). */
 .partner-profile-link { display: block; margin-top: 4px; font-size: 11px; font-weight: 600; color: var(--muted); }
 .partner-profile-link:hover { color: var(--blue); }
+
+/* Refer & earn */
+.ref-link { display: flex; gap: 8px; flex-wrap: wrap; padding: 0 18px 18px; }
+.ref-link input { flex: 1 1 280px; height: 42px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; font-size: 14px; background: var(--canvas); color: var(--ink); }
+.ref-steps { padding: 0 18px 18px; }
+
+/* Under a free result on a public tool page: the way into the full tool. */
+.tool-upsell { margin-top: 14px; padding: 12px 16px; border-radius: 12px; font-size: 14px; color: var(--ink); background: var(--blue-soft); border: 1px solid color-mix(in srgb, var(--blue) 25%, var(--line)); }
+.tool-upsell a { color: var(--blue); font-weight: 800; }

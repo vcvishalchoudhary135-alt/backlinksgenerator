@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Backlink Generator</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <header>
+    <img src="icons/icon48.png" alt="" width="28" height="28" />
+    <div><strong>Backlink Generator</strong><small>DA PA checker</small></div>
+  </header>
+
+  <main>
+    <p class="domain" id="domain">Reading this tab…</p>
+
+    <section id="result" hidden>
+      <div class="grid">
+        <div><span>Domain Authority</span><b id="da">–</b></div>
+        <div><span>Page Authority</span><b id="pa">–</b></div>
+        <div><span>Spam score</span><b id="spam">–</b></div>
+        <div><span>OpenPageRank</span><b id="opr">–</b></div>
+      </div>
+      <p class="meta" id="meta"></p>
+    </section>
+
+    <p class="status" id="status"></p>
+
+    <button id="check" class="primary">Check DA / PA</button>
+    <button id="generate" class="secondary">Generate backlinks for this site</button>
+    <p class="note">3 free discovery backlinks every day with a free account.</p>
+  </main>
+
+  <footer><a id="open" href="https://www.backlinkgenerator.in/?ref=extension" target="_blank" rel="noopener">backlinkgenerator.in</a></footer>
+  <script src="popup.js"></script>
+</body>
+</html>

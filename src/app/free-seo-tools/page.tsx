@@ -20,7 +20,7 @@ const tools = [
   {
     name: "Backlink Generator", href: "/generator", icon: Sparkles, badge: "Free",
     copy: "Create discovery backlinks on public lookup pages and follow each one in a live log.",
-    features: ["100 backlinks per run", "Tranco rank of every linking site", "CSV and TXT export"],
+    features: ["3 free backlinks every day", "Tranco rank of every linking site", "CSV and TXT export"],
     guide: ["How to use a backlink generator", "/blog/how-to-use-a-backlink-generator"],
   },
   {
@@ -98,7 +98,7 @@ export default function FreeSeoTools() {
             <h1>Free SEO tools to audit, build and check links.</h1>
             <p>Audit any website, create discovery backlinks, check the links on any page and compare website authority. No credit card needed.</p>
             <div className="inner-hero-actions">
-              <Link className="button button-primary button-large" href="/generator">Start with 100 free backlinks</Link>
+              <Link className="button button-primary button-large" href="/generator">Start free backlinks</Link>
               <Link className="button button-secondary button-large" href="#tools">Browse the tools</Link>
             </div>
           </div>

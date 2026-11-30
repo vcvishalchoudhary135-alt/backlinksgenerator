@@ -13,7 +13,7 @@ import { logToolUse } from "../../../lib/server/tool-log";
 import { consumeTool, toolUsage, usageIds } from "../../../lib/server/tool-quota";
 import { youtubeId } from "../../../lib/server/templates";
 
-// Runs left for this visitor: one free run per account and device, ever (guests sign in first).
+// Runs left for this visitor: one free run of FREE_LINKS links per day, per account and device (guests sign in first).
 export async function GET(request: Request) {
   try {
     return Response.json(await toolUsage(request, "generator"));
@@ -94,6 +94,9 @@ export async function POST(request: Request) {
         if (siteId) await db().rpc("lp_record_site_run", { p_site: siteId, p_links: 0 });
         // Keep the exact list for the run detail page (never fails the run).
         await saveRunLinks(runId, user.id, { links, ranks, sources });
+        // A referred friend's run counts towards their referrer's reward (never fails the run).
+        const { error: referralError } = await db().rpc("lp_referral_qualify", { p_user: user.id });
+        if (referralError && !/does not exist|schema cache/i.test(referralError.message)) console.warn("Referral not updated:", referralError.message);
       }
     }
 

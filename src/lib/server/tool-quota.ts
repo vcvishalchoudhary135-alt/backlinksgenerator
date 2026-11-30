@@ -2,7 +2,8 @@
 //
 //   Guests:        must sign in first (401). The audit shows guests a teaser instead,
 //                  capped at TEASERS_DAILY per IP.
-//   Free accounts: FREE_RUNS free use, ever, per account AND per device, then Pro.
+//   Free accounts: generator: one free run of FREE_LINKS links per DAY, per account AND per
+//                  device (resets at midnight UTC); audit: FREE_RUNS free use, ever. Then Pro.
 //   Per IP:        at most IP_DAILY free uses a day, which stops incognito / cookie-clearing
 //                  loops while leaving room for a few people on one shared mobile IP (CGNAT).
 //   Pro:           unlimited, on any device or network.
@@ -28,7 +29,7 @@ export type Tool = "generator" | "site-audit";
 export type ToolUsage = {
   pro: boolean;
   signedIn: boolean;
-  /** "free": the one lifetime free use; "pro": unlimited. */
+  /** "free": the free allowance (generator: daily; audit: once); "pro": unlimited. */
   scope: "free" | "pro";
   limit: number;
   used: number;
@@ -59,12 +60,15 @@ async function identity(request: Request, user?: User | null) {
 
 // The keys that apply to this visitor, prefixed by tool so generator and audit allowances are separate.
 function keysFor(tool: Tool, id: Awaited<ReturnType<typeof identity>>): Key[] {
+  // The generator's free run comes back every day; the audit's free report is once only.
+  const daily = tool === "generator";
+  const day = daily ? today() : LIFETIME;
   const keys: Key[] = [
     // Without a cookie (blocked), the IP stands in for the device.
     id.device
-      ? { key: `device:${id.device}`, day: LIFETIME, limit: FREE_RUNS, daily: false }
-      : { key: `ip-once:${id.ip}`, day: LIFETIME, limit: FREE_RUNS, daily: false },
-    ...(id.user ? [{ key: `user:${id.user.id}`, day: LIFETIME, limit: FREE_RUNS, daily: false }] : []),
+      ? { key: `device:${id.device}`, day, limit: FREE_RUNS, daily }
+      : { key: `ip-once:${id.ip}`, day, limit: FREE_RUNS, daily },
+    ...(id.user ? [{ key: `user:${id.user.id}`, day, limit: FREE_RUNS, daily }] : []),
     { key: `ip:${id.ip}`, day: today(), limit: IP_DAILY, daily: true },
   ];
   return keys.map(k => ({ ...k, key: `${tool}:${k.key}` }));
@@ -72,7 +76,7 @@ function keysFor(tool: Tool, id: Awaited<ReturnType<typeof identity>>): Key[] {
 
 function blocked(tool: Tool) {
   return new HttpError(402, tool === "generator"
-    ? "You've used your free run. Upgrade to a paid plan for unlimited runs with far more links."
+    ? "You've used today's free links. They come back tomorrow, or upgrade for unlimited runs with far more links."
     : "You've used your free audit. Upgrade to a paid plan for unlimited audits and PDF reports.");
 }
 
@@ -101,7 +105,7 @@ export async function toolUsage(request: Request, tool: Tool): Promise<ToolUsage
 export async function consumeTool(request: Request, tool: Tool, user?: User | null): Promise<ToolUsage> {
   const id = await identity(request, user);
   if (id.pro) return { pro: true, signedIn: true, scope: "pro", limit: FREE_RUNS, used: 0, remaining: null };
-  if (!id.user) throw new HttpError(401, tool === "generator" ? "Sign in free to start your 100 free backlinks." : "Sign in free to see the full audit.");
+  if (!id.user) throw new HttpError(401, tool === "generator" ? "Sign in free to get your 3 free backlinks for today." : "Sign in free to see the full audit.");
   if (id.user && isDisposableEmail(id.user.email ?? "")) {
     throw new HttpError(403, "The free run needs a permanent email address. Sign in with your real email, or upgrade to Pro.");
   }

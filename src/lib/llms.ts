@@ -4,7 +4,10 @@ import { LIBRARY_LABEL, PLANS, SITE_NAME, SITE_URL, SUPPORT_EMAIL, SUPPORT_PHONE
 // llms.txt follows the llmstxt.org proposal: H1 name, blockquote summary, details, then H2 link lists.
 
 const pages: [string, string, string][] = [
-  ["Free Backlink Generator", "/", "Create 100 free discovery backlinks with a free account"],
+  ["Free Backlink Generator", "/", "Create 3 free discovery backlinks every day with a free account"],
+  ["Website indexing tool", "/website-indexing-tool", "Find what blocks indexing, submit your sitemap and create discovery links"],
+  ["Submit website to search engines", "/submit-website-to-search-engines", "Free step-by-step submission to Google, Bing, Yahoo, DuckDuckGo and Yandex"],
+  ["Backlinks for a new website", "/backlinks-for-new-website", "First backlinks and discovery for a new site, without risky shortcuts"],
   ["Generator tool", "/generator", "The backlink generator app: paste a URL, choose speed and order, follow each link in a live log, export CSV/TXT"],
   ["YouTube Backlink Generator", "/youtube-backlink-generator", "Paid-plan mode that creates discovery backlinks for YouTube videos"],
   ["Free SEO tools", "/free-seo-tools", "Hub of the free tools: backlink generator, website audit, link checker, domain authority checker"],
@@ -33,7 +36,7 @@ const intro = `# ${SITE_NAME}
 
 Key facts:
 
-- Free account (Google or email, no credit card): one run of 100 backlinks, ever, plus CSV and TXT export. After that, a paid plan is required.
+- Free account (Google or email, no credit card): 3 backlinks every day, plus CSV and TXT export. A paid plan unlocks unlimited runs with far more links.
 - Website audit: one full report free with a free account; tools open in the user dashboard. Paid plans add unlimited audits and PDF reports.
 - ${PLANS.lite.name}: up to ${PLANS.lite.linksLabel} links per run. ₹${PLANS.lite.monthly} for 30 days.
 - ${PLANS.mid.name}: up to ${PLANS.mid.linksLabel} links per run. ₹${PLANS.mid.monthly} for 30 days.

@@ -16,8 +16,13 @@ DIR = os.path.join(OUT, "backlink-generator-extension")
 LIVE = "https://www.backlinkgenerator.in"
 SKIP = {"README.md", "report.html", "report.js", "report.css"}
 
-shutil.rmtree(DIR, ignore_errors=True)
-shutil.copytree(SRC, DIR, ignore=lambda d, names: [n for n in names if n in SKIP or n.startswith(".")])
+# Empty the folder rather than deleting it: Windows refuses to delete a folder that's open
+# (e.g. loaded unpacked in Chrome or open in Explorer).
+os.makedirs(DIR, exist_ok=True)
+for name in os.listdir(DIR):
+    path = os.path.join(DIR, name)
+    shutil.rmtree(path) if os.path.isdir(path) else os.remove(path)
+shutil.copytree(SRC, DIR, dirs_exist_ok=True, ignore=lambda d, names: [n for n in names if n in SKIP or n.startswith(".")])
 
 # Live site address.
 cfg = os.path.join(DIR, "config.js")

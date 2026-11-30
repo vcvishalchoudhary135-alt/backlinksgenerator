@@ -4187,3 +4187,6 @@ a.dash-list-row:hover, a.dash-site:hover { background: color-mix(in srgb, var(--
 /* Under a free result on a public tool page: the way into the full tool. */
 .tool-upsell { margin-top: 14px; padding: 12px 16px; border-radius: 12px; font-size: 14px; color: var(--ink); background: var(--blue-soft); border: 1px solid color-mix(in srgb, var(--blue) 25%, var(--line)); }
 .tool-upsell a { color: var(--blue); font-weight: 800; }
+
+/* Sidebar logo: "Google Partner" starts under the name (an older .dash-brand small rule indented it 44px). */
+.dash-brand .logo-badge { margin-left: 0; justify-self: start; }

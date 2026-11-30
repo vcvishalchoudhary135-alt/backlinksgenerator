@@ -77,6 +77,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { createPortal } from "react-dom";
 import type { Session } from "@supabase/supabase-js";
 import { isDisposableEmail } from "../lib/disposable-emails";
 import { api, supabase } from "../lib/supabase";
@@ -1194,8 +1195,9 @@ export function SignInGate({ title, copy, next, onClose, site, perks }: { title:
   const target = encodeURIComponent(next);
   let host = "";
   try { host = site ? new URL(/^https?:\/\//i.test(site) ? site : `https://${site}`).hostname.replace(/^www\./, "") : ""; } catch { host = ""; }
-  return (
-    <div className="modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
+  // Rendered into <body> so it sits above the dashboard header and sidebar.
+  return createPortal(
+    <div className="modal-backdrop sg-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
       <section className="signin-gate v2" role="dialog" aria-modal="true" aria-labelledby="signin-gate-title">
         <div className="sg-hero">
           <Button variant="ghost" className="modal-close sg-close" onClick={onClose} aria-label="Close"><X /></Button>
@@ -1216,14 +1218,17 @@ export function SignInGate({ title, copy, next, onClose, site, perks }: { title:
               {perks.map(([icon, head, text]) => <li key={head}><span className="sg-ic">{icon}</span><span><strong>{head}</strong><small>{text}</small></span></li>)}
             </ul>
           )}
-          <button type="button" className="button button-large full signin-google" onClick={google} disabled={busy}>{busy ? <LoaderCircle className="spin" /> : <GoogleLogo />} Continue with Google</button>
-          <Link className="button button-secondary button-large full sg-email" to={`/login?mode=signup&next=${target}`}><MailIcon /> Sign up with email</Link>
+          <div className="sg-buttons">
+            <button type="button" className="button button-large full signin-google" onClick={google} disabled={busy}>{busy ? <LoaderCircle className="spin" /> : <GoogleLogo />} Continue with Google</button>
+            <Link className="button button-secondary button-large full sg-email" to={`/login?mode=signup&next=${target}`}><MailIcon /> Sign up with email</Link>
+          </div>
           {error && <div className="form-message">{error}</div>}
           <div className="sg-trust"><span><ClockIcon /> 10 seconds</span><span><ShieldCheck /> No credit card</span><span><Check /> Results saved</span></div>
           <small className="sg-signin">Already have an account? <Link to={`/login?next=${target}`}>Sign in</Link></small>
         </div>
       </section>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

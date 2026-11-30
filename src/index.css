@@ -4235,3 +4235,14 @@ footer .logo-badge { color: #c3cddb; }
 .sg-signin a { color: var(--blue); font-weight: 800; }
 @media (max-width: 520px) { .sg-hero { padding: 22px 20px 18px; } .sg-body { padding: 18px 20px; } .sg-hero h2 { font-size: 22px; } }
 @media (prefers-reduced-motion: reduce) { .signin-gate.v2 { animation: none; } }
+
+/* Sign-in popup above everything (header, sidebar, cookie banner) and wider */
+.sg-backdrop { z-index: 1000; overflow-y: auto; }
+.signin-gate.v2 { width: min(600px, 100%); margin: auto; }
+.sg-hero { padding: 30px 32px 24px; }
+.sg-hero h2 { font-size: 30px; }
+.sg-body { padding: 22px 32px 26px; }
+.sg-perks { grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.sg-perks li { flex-direction: column; gap: 8px; padding: 12px; border-radius: 14px; background: #f7f6fd; }
+.sg-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (max-width: 620px) { .sg-perks { grid-template-columns: 1fr; } .sg-perks li { flex-direction: row; background: none; padding: 0; } .sg-buttons { grid-template-columns: 1fr; } }

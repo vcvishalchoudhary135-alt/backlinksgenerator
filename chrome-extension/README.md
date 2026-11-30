@@ -23,8 +23,6 @@ Files: `collect.js` (shared engine: page facts, tech detection, scoring, robots.
 - `optional_host_permissions: <all_urls>`: asked for only when the user starts a sitemap/URL-list
   check or a broken-link check, because those fetch pages from the site being checked.
 - `host_permissions` backlinkgenerator.in: authority and PageSpeed APIs.
-- Content script `account.js` on backlinkgenerator.in only: copies the signed-in user's display
-  name and email (never the login token) to local storage so the popup footer can greet them.
 
 ## Also in 2.1
 - **AI / AEO tab:** AI crawler access per bot (robots.txt groups), llms.txt, content visible without
@@ -47,7 +45,6 @@ Files: `collect.js` (shared engine: page facts, tech detection, scoring, robots.
    user is viewing." Justifications:
    - `activeTab`/`scripting`: "Reads the open page's HTML only when the user clicks the icon, to run the SEO check."
    - `storage`: "Saves the user's page-speed toggle settings locally."
-   - Content script on backlinkgenerator.in: "Shows the user's own name from our website in the popup; stays on the device."
    - Optional `<all_urls>`: "Requested only when the user starts a sitemap or broken-link check, to fetch the pages of the site being checked."
 
 ## Store listing (copy/paste)

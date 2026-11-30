@@ -16,19 +16,6 @@ const openTab = url => chrome.tabs.create({ url });
 // Full audit on backlinkgenerator.in, with the target site filled in (it runs automatically).
 const openReport = target => openTab(`${SITE}/website-audit${target ? `?url=${encodeURIComponent(target)}&` : "?"}ref=extension`);
 
-// ── Signed-in user (copied from backlinkgenerator.in by account.js; name and email only) ──
-function showAccount(acct) {
-  if (!acct) return; // not signed in: keep the bar hidden
-  $("user-bar").hidden = false;
-  const first = acct.name.split(/\s+/)[0];
-  $("user-name").textContent = `Hi, ${first.charAt(0).toUpperCase()}${first.slice(1)}`;
-  $("user-sub").textContent = acct.email;
-  $("avatar").textContent = first.charAt(0).toUpperCase();
-  if (acct.avatar) { $("avatar").textContent = ""; $("avatar").style.backgroundImage = `url("${acct.avatar.replace(/"/g, "")}")`; }
-  $("user-action").textContent = "My links";
-  $("user-action").href = `${SITE}/dashboard?ref=extension`;
-}
-chrome.storage.local.get("account").then(({ account }) => showAccount(account));
 
 // ── Tabs ──
 function selectTab(name) {

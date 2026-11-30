@@ -31,16 +31,5 @@
   ],
   "optional_host_permissions": [
     "<all_urls>"
-  ],
-  "content_scripts": [
-    {
-      "matches": [
-        "https://www.backlinkgenerator.in/*"
-      ],
-      "js": [
-        "account.js"
-      ],
-      "run_at": "document_idle"
-    }
   ]
 }

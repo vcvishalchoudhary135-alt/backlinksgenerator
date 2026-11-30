@@ -557,3 +557,4 @@ details.passed > summary { margin: 0 4px 8px; }
 .art-bars.mini .art-star { width: 24px; height: 24px; right: 4px; top: -8px; font-size: 13px; }
 .auth-card .why { margin-top: 14px; }
 .auth-card .speed-head .btn { white-space: nowrap; }
+body { width: 740px; }

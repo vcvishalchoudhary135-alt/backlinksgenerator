@@ -312,6 +312,7 @@ $("check").addEventListener("click", async () => {
 $("generate").addEventListener("click", () => origin && openTab(`${SITE}/generator?url=${encodeURIComponent(origin + "/")}&ref=extension`));
 $("open-report").addEventListener("click", () => openReport(origin));
 $("open-report-empty").addEventListener("click", () => openReport(""));
+for (const b of document.querySelectorAll("[data-go]")) b.addEventListener("click", () => openTab(b.dataset.go));
 
 // ── Google search results ──
 let serp = [];

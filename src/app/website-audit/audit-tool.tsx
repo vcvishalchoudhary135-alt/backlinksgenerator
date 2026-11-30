@@ -15,7 +15,7 @@ import { Bot as BotIcon, Gauge as GaugeIcon, Wrench as WrenchIcon, Columns3, Fil
 import AuditModes, { type BatchMode, type PageReport } from "./audit-modes";
 import { BuiltWith, ChecksDonut, IssuesByArea, IssuesByImpact, PageMakeup } from "./audit-charts";
 import { ScoreWeb, StatTiles } from "./audit-tiles";
-import { AiSection, ToolPromos } from "./audit-extras";
+import { AiSection, ExtensionBanner, GenerateBanner, MoreDetails, ToolPromos } from "./audit-extras";
 
 type Status = "pass" | "warn" | "fail" | "info";
 type Check = { id: string; category: string; title: string; status: Status; value: string; advice: string; impact: "high" | "medium" | "low" };
@@ -43,6 +43,8 @@ type Report = {
     schemaTypes: string[];
     tech?: { name: string; category: string; logo: string; site: string }[];
     ai?: { llms: boolean; robotsFound: boolean; bots: { agent: string; kind: string; allowed: boolean }[] };
+    standardPages?: Record<string, string>;
+    hreflang?: string[];
   };
 };
 type Vital = { value: number | null; display: string };
@@ -104,6 +106,22 @@ function saveSession(value: unknown) { try { sessionStorage.setItem(SESSION_KEY,
 function loadSession<T>(): T | null { try { return JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null"); } catch { return null; } }
 const sameUrl = (a: string, b: string) => { const n = (u: string) => u.trim().replace(/^https?:\/\//i, "").replace(/^www\./i, "").replace(/\/+$/, "").toLowerCase(); return n(a) === n(b); };
 
+// Score history per site (this browser): lets a new audit show "+3 points since 28 Nov".
+type HistoryEntry = { at: string; score: number; areas: Record<string, number> };
+const historyKey = (u: string) => { try { return `lp-audit-history:${new URL(u).hostname.replace(/^www\./, "")}`; } catch { return "lp-audit-history:?"; } };
+function readHistory(u: string): HistoryEntry[] { try { return JSON.parse(localStorage.getItem(historyKey(u)) || "[]"); } catch { return []; } }
+function recordHistory(r: { finalUrl: string; checkedAt: string; score: number; categories: { key: string; score: number }[] }) {
+  try {
+    const list = readHistory(r.finalUrl).filter(h => h.at !== r.checkedAt);
+    list.push({ at: r.checkedAt, score: r.score, areas: Object.fromEntries(r.categories.map(c => [c.key, c.score])) });
+    localStorage.setItem(historyKey(r.finalUrl), JSON.stringify(list.slice(-20)));
+  } catch { /* storage full or blocked */ }
+}
+// The audit before this one, for the same site.
+function previousOf(r: { finalUrl: string; checkedAt: string }) {
+  return readHistory(r.finalUrl).filter(h => h.at < r.checkedAt).sort((a, b) => (a.at < b.at ? 1 : -1))[0] ?? null;
+}
+
 async function authHeaders(): Promise<Record<string, string>> {
   const token = (await supabase.auth.getSession()).data.session?.access_token;
   return token ? { "Content-Type": "application/json", Authorization: `Bearer ${token}` } : { "Content-Type": "application/json" };
@@ -150,7 +168,7 @@ function StatusStack({ counts }: { counts: Record<Status, number> }) {
   );
 }
 
-function CategoryBars({ categories, active, onPick }: { categories: Report["categories"]; active: string; onPick: (key: string) => void }) {
+function CategoryBars({ categories, active, onPick, prev }: { categories: Report["categories"]; active: string; onPick: (key: string) => void; prev?: Record<string, number> | null }) {
   return (
     <div className="audit-bars">
       {categories.map(cat => {
@@ -159,7 +177,7 @@ function CategoryBars({ categories, active, onPick }: { categories: Report["cate
         return (
           <button type="button" key={cat.key} className={`audit-bar-row ${b.tone} ${active === cat.key ? "active" : ""}`} onClick={() => onPick(active === cat.key ? "all" : cat.key)}
             title={`${cat.name}: ${cat.score}/100, ${cat.issues} issue${cat.issues === 1 ? "" : "s"}. Click to filter the checks.`}>
-            <span className="audit-bar-name"><Icon /> <span className="audit-bar-text">{cat.name}{CATEGORY_DESC[cat.key] && <small>{CATEGORY_DESC[cat.key]}</small>}</span></span>
+            <span className="audit-bar-name"><Icon /> <span className="audit-bar-text"><span>{cat.name}{prev && prev[cat.key] !== undefined && prev[cat.key] !== cat.score && <em className={`area-delta ${cat.score > prev[cat.key] ? "up" : "down"}`}>{cat.score > prev[cat.key] ? "▲" : "▼"} {Math.abs(cat.score - prev[cat.key])}</em>}</span>{CATEGORY_DESC[cat.key] && <small>{CATEGORY_DESC[cat.key]}</small>}</span></span>
             <span className="audit-bar-track"><i style={{ width: `${Math.max(cat.score, 2)}%` }} /></span>
             <span className="audit-bar-value"><b.Icon /> {cat.score}</span>
             <svg className={`audit-bar-ring ${b.tone}`} viewBox="0 0 48 48" aria-hidden="true">
@@ -387,7 +405,7 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
     try {
       const data = await post<Report>("/api/tools/site-audit", { url: target });
       setReport(data);
-      if (mode === "full") saveSession({ report: data, speed: null });
+      if (mode === "full") { saveSession({ report: data, speed: null }); recordHistory(data); }
       if (data.usage) setUsage(data.usage);
       setStatus("issues");
       setCategory("all");
@@ -463,6 +481,7 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
   const p = report?.page;
   const host = report ? new URL(report.finalUrl).hostname : "";
   const overall = report ? band(report.score) : null;
+  const prevRun = report && mode === "full" && typeof window !== "undefined" ? previousOf(report) : null;
 
   return (
     <>
@@ -582,6 +601,13 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
                   <h2>SEO score for {host.replace(/^www\./, "")}</h2>
                   <p>{report.checks.length + (report.hiddenChecks ?? 0)} checks · {new Date(report.checkedAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</p>
                   <StatusStack counts={report.counts} />
+                  {prevRun && (() => {
+                    const d = report.score - prevRun.score, pct = prevRun.score ? (d / prevRun.score) * 100 : 0;
+                    const when = new Date(prevRun.at).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+                    return <span className={`sc-delta ${d > 0 ? "up" : d < 0 ? "down" : "same"}`} title={`Previous audit: ${prevRun.score}/100 on ${new Date(prevRun.at).toLocaleString("en-IN")}`}>
+                      {d > 0 ? "▲" : d < 0 ? "▼" : "="} {d === 0 ? "No change" : `${d > 0 ? "+" : ""}${d} point${Math.abs(d) === 1 ? "" : "s"} (${pct > 0 ? "+" : ""}${pct.toFixed(1)}%)`} <small>since {when}</small>
+                    </span>;
+                  })()}
                 </div>
                 <div className="sc-stats"><StatTiles page={p} compact /></div>
               </div>
@@ -592,7 +618,7 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
             </div>
             <div className="audit-card area-card">
               <div className="audit-card-head"><h3>Score by area</h3><small>Click an area to see its checks</small></div>
-              <CategoryBars categories={report.categories} active={category} onPick={key => { setCategory(key); setStatus(key === "all" ? "issues" : "all"); document.getElementById("audit-checks")?.scrollIntoView({ behavior: "smooth", block: "start" }); }} />
+              <CategoryBars prev={prevRun?.areas} categories={report.categories} active={category} onPick={key => { setCategory(key); setStatus(key === "all" ? "issues" : "all"); document.getElementById("audit-checks")?.scrollIntoView({ behavior: "smooth", block: "start" }); }} />
             </div>
 
 
@@ -605,6 +631,7 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
               <IssuesByArea categories={report.categories} checks={report.checks} />
               <IssuesByImpact checks={report.checks} />
             </div>
+            <GenerateBanner url={report.finalUrl} />
             <AiSection ai={p.ai} score={report.categories.find(c => c.key === "ai")?.score} checks={report.checks.filter(c => c.category === "ai")} />
             <PageMakeup links={p.links} images={p.images} />
             {p.tech && p.tech.length > 0 && <BuiltWith tech={p.tech} />}
@@ -757,6 +784,9 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
             </div>
 
             </>}
+
+            <MoreDetails url={report.finalUrl} standardPages={p.standardPages} hreflang={p.hreflang} />
+            <ExtensionBanner />
 
             {!pro && !report.teaser && (
               <div className="audit-pro-banner">

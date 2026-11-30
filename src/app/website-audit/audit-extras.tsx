@@ -117,3 +117,100 @@ export function ToolPromos({ url, which, onAllPages }: { url: string; which: ("g
     </div>
   );
 }
+
+// ── Last section: the extras from the Chrome extension ──
+const PAGE_LABELS: [string, string][] = [["about", "About"], ["contact", "Contact"], ["privacy", "Privacy policy"], ["terms", "Terms"], ["refund", "Refund / returns"], ["shipping", "Shipping"], ["disclaimer", "Disclaimer"], ["cookies", "Cookie policy"], ["faq", "FAQ"], ["blog", "Blog"]];
+
+export function MoreDetails({ url, standardPages, hreflang }: { url: string; standardPages?: Record<string, string>; hreflang?: string[] }) {
+  let host = url;
+  try { host = new URL(url).hostname; } catch { /* keep */ }
+  const enc = encodeURIComponent(url);
+  const tools: [string, string, string][] = [
+    ["Google index check", `https://www.google.com/search?q=${encodeURIComponent(`site:${url.replace(/^https?:\/\//, "")}`)}`, "google.com"],
+    ["Rich Results Test", `https://search.google.com/test/rich-results?url=${enc}`, "search.google.com"],
+    ["PageSpeed Insights", `https://pagespeed.web.dev/analysis?url=${enc}`, "pagespeed.web.dev"],
+    ["Wayback Machine", `https://web.archive.org/web/*/${url}`, "web.archive.org"],
+    ["HTML validator", `https://validator.w3.org/nu/?doc=${enc}`, "w3.org"],
+    ["Facebook share preview", `https://developers.facebook.com/tools/debug/?q=${enc}`, "facebook.com"],
+    ["Safe Browsing status", `https://transparencyreport.google.com/safe-browsing/search?url=${encodeURIComponent(host)}`, "transparencyreport.google.com"],
+    ["Bing Webmaster Tools", "https://www.bing.com/webmasters", "bing.com"],
+  ];
+  const found = standardPages ? PAGE_LABELS.filter(([k]) => standardPages[k]).length : 0;
+  return (
+    <div className="audit-card more-card">
+      <div className="more-head"><h3>More details</h3><small>Extra checks from our Chrome extension</small></div>
+      <div className="more-grid">
+        {standardPages && (
+          <div>
+            <h4>Standard pages <span>{found} of {PAGE_LABELS.length} linked</span></h4>
+            <div className="sp-chips">
+              {PAGE_LABELS.map(([k, label]) => standardPages[k]
+                ? <a key={k} className="sp-chip ok" href={standardPages[k]} target="_blank" rel="noreferrer nofollow"><CircleCheck /> {label}</a>
+                : <span key={k} className="sp-chip no"><CircleX /> {label}</span>)}
+            </div>
+            <p className="more-note">About, Contact, Privacy and Terms pages are trust signals for visitors, Google and payment or ad networks.</p>
+            <h4 className="more-sub">Languages (hreflang) <span>{hreflang?.length ? `${hreflang.length} versions` : "not used"}</span></h4>
+            <div className="sp-chips">{hreflang?.length ? hreflang.slice(0, 12).map(h => <span key={h} className="sp-chip lang">{h}</span>) : <span className="more-note">Only needed if you have the site in more than one language or country.</span>}</div>
+          </div>
+        )}
+        <div>
+          <h4>More tools for this page</h4>
+          <div className="more-tools">
+            {tools.map(([label, href, site]) => (
+              <a key={label} href={href} target="_blank" rel="noreferrer nofollow">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={`https://www.google.com/s2/favicons?domain=${site}&sz=64`} alt="" width={18} height={18} />
+                {label} <ArrowRight />
+              </a>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Engaging "generate" sections ──
+export function GenerateBanner({ url }: { url: string }) {
+  const router = useRouter();
+  let host = url;
+  try { host = new URL(url).hostname.replace(/^www\./, ""); } catch { /* keep */ }
+  return (
+    <div className="gen-banner">
+      <div className="gen-copy">
+        <span className="gen-badge"><Sparkles /> Next step</span>
+        <h3>Your audit is done. Now help Google find {host} faster.</h3>
+        <p>Submit your site to public lookup, WHOIS and SEO pages in one click. Every link is shown live, and you can export the list.</p>
+        <ol className="gen-steps">
+          <li><b>1</b> Your URL is already filled in</li>
+          <li><b>2</b> Press start and watch the live log</li>
+          <li><b>3</b> Download the CSV of your new links</li>
+        </ol>
+      </div>
+      <div className="gen-cta">
+        <div className="gen-stat"><strong>3</strong><small>free backlinks every day</small></div>
+        <button type="button" className="gen-btn" onClick={() => router.push(`/generator?url=${encodeURIComponent(url)}`)}><Zap /> Generate backlinks now</button>
+        <small className="gen-fine">No credit card · links appear in seconds</small>
+      </div>
+    </div>
+  );
+}
+
+export function ExtensionBanner() {
+  return (
+    <div className="ext-banner">
+      <div className="ext-art" aria-hidden="true">
+        <span className="ext-ring"><b>97</b><small>%</small></span>
+        <span className="ext-chip c1"><CircleCheck /> Indexable</span>
+        <span className="ext-chip c2"><Bot /> AI ready</span>
+        <span className="ext-chip c3"><Gauge /> DA / PA</span>
+      </div>
+      <div className="ext-copy">
+        <span className="gen-badge light"><Sparkles /> Free Chrome extension</span>
+        <h3>Check any page&apos;s SEO in one click, right from your browser.</h3>
+        <p>SEO score, fixes, AI readiness, tech stack, page speed and DA/PA for whatever page you&apos;re on. Works on pages behind logins and bot firewalls too.</p>
+        <a className="ext-btn" href="/chrome-extension"><Sparkles /> Get the extension</a>
+      </div>
+    </div>
+  );
+}

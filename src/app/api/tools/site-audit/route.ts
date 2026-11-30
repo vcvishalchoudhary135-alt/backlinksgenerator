@@ -684,6 +684,14 @@ export async function POST(request: Request) {
             ...AI_TRAINING_BOTS.map(agent => ({ agent, kind: "training", allowed: robotsAllows(robots, agent, "/") })),
           ],
         },
+        // Standard pages linked from this page (path first; short link text as a fallback), as in the Chrome extension.
+        standardPages: (() => {
+          const PAGES: Record<string, RegExp> = { about: /about|who-we-are|our-story|company/, contact: /contact|get-in-touch/, privacy: /privacy/, terms: /terms|conditions|\btos\b/,
+            refund: /refund|return|cancell?ation/, shipping: /shipping|delivery-policy/, disclaimer: /disclaimer/, cookies: /cookie/, faq: /\bfaqs?\b|frequently/, blog: /\/blog|\/news|\/articles/ };
+          const path = (h: string) => h.toLowerCase().replace(/^https?:\/\/[^/]+/, "").replace(/[?#].*/, "");
+          return Object.fromEntries(Object.entries(PAGES).map(([k, re]) => [k, (internalLinks.find(l => re.test(path(l.href))) || internalLinks.find(l => l.text.length <= 30 && re.test(l.text.toLowerCase())))?.href ?? ""]));
+        })(),
+        hreflang,
         tech: detectTech(html, Object.fromEntries(res.headers.entries()), (res.headers.getSetCookie?.() ?? []).map(c => c.split("=")[0].trim())),
       },
     });

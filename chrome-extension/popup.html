@@ -6,32 +6,67 @@
   <link rel="stylesheet" href="popup.css" />
 </head>
 <body>
-  <header>
-    <img src="icons/icon48.png" alt="" width="28" height="28" />
-    <div><strong>Backlink Generator</strong><small>DA PA checker</small></div>
+  <header class="top">
+    <img class="logo" src="icons/icon48.png" alt="" width="34" height="34" />
+    <div class="brand">
+      <strong>Backlink Generator</strong>
+      <small>Free SEO toolkit</small>
+    </div>
+    <a class="open" href="https://www.backlinkgenerator.in/dashboard?ref=extension" target="_blank" rel="noopener" title="Open dashboard">↗</a>
   </header>
 
   <main>
-    <p class="domain" id="domain">Reading this tab…</p>
-
-    <section id="result" hidden>
-      <div class="grid">
-        <div><span>Domain Authority</span><b id="da">–</b></div>
-        <div><span>Page Authority</span><b id="pa">–</b></div>
-        <div><span>Spam score</span><b id="spam">–</b></div>
-        <div><span>OpenPageRank</span><b id="opr">–</b></div>
-      </div>
-      <p class="meta" id="meta"></p>
+    <!-- Not on a website (new tab, settings, store pages) -->
+    <section id="empty" class="empty" hidden>
+      <div class="empty-icon">🌐</div>
+      <strong>Open any website</strong>
+      <p>Then click this icon to see its Domain Authority, Page Authority and spam score.</p>
     </section>
 
-    <p class="status" id="status"></p>
+    <section id="site-area" hidden>
+      <div class="site">
+        <img id="favicon" class="favicon" alt="" width="22" height="22" />
+        <div class="site-text">
+          <strong id="domain">example.com</strong>
+          <small>Current tab</small>
+        </div>
+      </div>
 
-    <button id="check" class="primary">Check DA / PA</button>
-    <button id="generate" class="secondary">Generate backlinks for this site</button>
-    <p class="note">3 free discovery backlinks every day with a free account.</p>
+      <!-- Loading shimmer -->
+      <div id="loading" class="loading" hidden>
+        <div class="shimmer ring-shimmer"></div><div class="shimmer ring-shimmer"></div>
+        <div class="shimmer line"></div><div class="shimmer line short"></div>
+      </div>
+
+      <!-- Results -->
+      <div id="result" hidden>
+        <div class="gauges">
+          <div class="gauge" id="da-gauge"><div class="gauge-ring"><span id="da">–</span></div><small>Domain Authority</small></div>
+          <div class="gauge" id="pa-gauge"><div class="gauge-ring"><span id="pa">–</span></div><small>Page Authority</small></div>
+        </div>
+        <div class="stats">
+          <div><small>Spam score</small><b id="spam" class="pill">–</b></div>
+          <div><small>OpenPageRank</small><b id="opr">–</b></div>
+          <div><small>Tranco rank</small><b id="tranco">–</b></div>
+          <div><small>Domain age</small><b id="age">–</b></div>
+        </div>
+      </div>
+
+      <p id="status" class="status"></p>
+
+      <button id="check" class="btn primary"><span>Check DA / PA</span></button>
+      <button id="generate" class="btn gold"><span>⚡ Generate free backlinks</span></button>
+      <p class="note"><span class="tick">✓</span> 3 free discovery backlinks every day</p>
+    </section>
   </main>
 
-  <footer><a id="open" href="https://www.backlinkgenerator.in/?ref=extension" target="_blank" rel="noopener">backlinkgenerator.in</a></footer>
+  <footer>
+    <a href="https://www.backlinkgenerator.in/dashboard?ref=extension" target="_blank" rel="noopener">Dashboard</a>
+    <span>·</span>
+    <a href="https://www.backlinkgenerator.in/website-audit?ref=extension" target="_blank" rel="noopener">SEO audit</a>
+    <span>·</span>
+    <a href="https://www.backlinkgenerator.in/support?ref=extension" target="_blank" rel="noopener">Help</a>
+  </footer>
   <script src="popup.js"></script>
 </body>
 </html>

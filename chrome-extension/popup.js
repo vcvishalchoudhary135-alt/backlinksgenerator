@@ -5,8 +5,17 @@ const $ = id => document.getElementById(id);
 let origin = "";
 let host = "";
 
-function show(id, value) { $(id).textContent = value === null || value === undefined ? "–" : value; }
-function status(text, error = false) { $("status").textContent = text; $("status").className = error ? "status error" : "status"; }
+const fmt = value => (value === null || value === undefined ? "–" : value);
+function status(text) { $("status").textContent = text || ""; }
+
+// Fill a ring gauge (0–100) and colour it by strength.
+function gauge(id, value) {
+  const ring = $(`${id}-gauge`).querySelector(".gauge-ring");
+  $(id).textContent = fmt(value);
+  const v = typeof value === "number" ? Math.max(0, Math.min(100, value)) : 0;
+  ring.style.setProperty("--c", v >= 50 ? "#16a34a" : v >= 20 ? "#6a59f0" : "#f59e0b");
+  requestAnimationFrame(() => ring.style.setProperty("--v", v));
+}
 
 chrome.tabs.query({ active: true, currentWindow: true }, ([tab]) => {
   try {
@@ -15,32 +24,38 @@ chrome.tabs.query({ active: true, currentWindow: true }, ([tab]) => {
     origin = url.origin;
     host = url.hostname.replace(/^www\./, "");
     $("domain").textContent = host;
+    $("favicon").src = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(url.hostname)}&sz=64`;
+    $("site-area").hidden = false;
   } catch {
-    $("domain").textContent = "Open a website to check it";
-    $("check").disabled = true;
-    $("generate").disabled = true;
+    $("empty").hidden = false;
   }
 });
 
 $("check").addEventListener("click", async () => {
   if (!host) return;
   $("check").disabled = true;
-  status("Checking…");
+  $("result").hidden = true;
+  $("loading").hidden = false;
+  status("");
   try {
     const res = await fetch(`${SITE}/api/tools/authority`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ domains: host }) });
     const data = await res.json().catch(() => ({}));
     const row = data.results?.[0];
-    if (!res.ok || !row) throw new Error(data.error || "Couldn't check this site right now.");
-    show("da", row.moz_da === null ? null : Math.round(row.moz_da));
-    show("pa", row.moz_pa === null ? null : Math.round(row.moz_pa));
-    show("spam", row.spam_score === null ? null : `${Math.round(row.spam_score)}%`);
-    show("opr", row.open_page_rank === null ? null : `${row.open_page_rank}/10`);
-    const age = row.registered_at ? `${Math.max(0, Math.floor((Date.now() - new Date(row.registered_at).getTime()) / 31557600000))} years old` : "";
-    $("meta").textContent = [row.tranco_rank ? `Tranco #${Number(row.tranco_rank).toLocaleString()}` : "", age].filter(Boolean).join(" · ");
+    if (!res.ok || !row) throw new Error(data.error || "Couldn't check this site right now. Please try again.");
+    $("loading").hidden = true;
     $("result").hidden = false;
-    status("");
+    gauge("da", row.moz_da === null ? null : Math.round(row.moz_da));
+    gauge("pa", row.moz_pa === null ? null : Math.round(row.moz_pa));
+    const spam = row.spam_score === null ? null : Math.round(row.spam_score);
+    $("spam").textContent = spam === null ? "–" : `${spam}%`;
+    $("spam").className = `pill ${spam === null ? "" : spam <= 30 ? "low" : spam <= 60 ? "medium" : "high"}`;
+    $("opr").textContent = row.open_page_rank === null ? "–" : `${row.open_page_rank}/10`;
+    $("tranco").textContent = row.tranco_rank ? `#${Number(row.tranco_rank).toLocaleString()}` : "Not top 1M";
+    $("age").textContent = row.registered_at ? `${Math.max(0, Math.floor((Date.now() - new Date(row.registered_at).getTime()) / 31557600000))} yrs` : "–";
+    $("check").querySelector("span").textContent = "Check again";
   } catch (error) {
-    status(error.message || "Couldn't check this site right now.", true);
+    $("loading").hidden = true;
+    status(error.message || "Couldn't check this site right now. Please try again.");
   } finally {
     $("check").disabled = false;
   }

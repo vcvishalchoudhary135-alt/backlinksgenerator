@@ -473,6 +473,7 @@ function renderOverview(score, checks) {
   const scoreCls = score >= 80 ? "good" : score >= 50 ? "warn" : "bad";
   const h1 = p.h1.length;
   const kwTop = (p.keywords?.two?.[0]) || (p.keywords?.one?.[0]);
+  const isArticle = p.schema.some(t => /^(Article|BlogPosting|NewsArticle|Report|ScholarlyArticle|TechArticle)$/i.test(t)) || /article/i.test(p.og?.type || "") || /\/(blog|news|articles?|posts?|guides?)\//i.test(p.url);
   const favItem = () => {
     const src = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(new URL(p.url).hostname)}&sz=64`;
     return `<div class="ov-item compact"><div class="ov-head"><span class="ov-ic fav"><img src="${src}" alt="" /></span><h4>Site icon</h4>${help("The favicon. Google shows it next to your site in mobile results and browser tabs.")}${badge(p.favicon ? "good" : "warn", p.favicon ? "Found" : "Missing")}</div><div class="ov-val">${p.favicon ? "Favicon linked in the page" : muted("No icon link in the page")}</div></div>`;
@@ -492,7 +493,7 @@ function renderOverview(score, checks) {
     <div class="card score-card">
       <div class="mini-ring ${scoreCls}" style="--v:${score}"><b>${score}</b></div>
       <div class="sc-text"><h4>SEO score ${score}/100</h4><p>${fails ? `<b class="t-bad">${fails} to fix</b> · ` : ""}${warns ? `<b class="t-warn">${warns} to improve</b> · ` : ""}${checks.length - fails - warns} passed</p></div>
-      <div class="sc-btns"><button class="btn secondary small" id="recheck" data-tip="Reload the page and run every check again">${icon("refresh")} Recheck</button><button class="btn primary small" id="see-fixes">${icon("wrench")} See fixes</button></div>
+      <div class="sc-btns"><button class="btn secondary small" id="copy-ov" data-tip="Copy every result, issue, heading, link and image as text">${icon("file")} Copy all</button><button class="btn secondary small" id="recheck" data-tip="Reload the page and run every check again">${icon("refresh")} Recheck</button><button class="btn primary small" id="see-fixes">${icon("wrench")} See fixes</button></div>
     </div>
     <div class="card">
       ${item("pen", "Title", "The clickable headline in Google. Best at 30–60 characters, main keyword first.", p.title ? esc(p.title) : muted("Missing"), badge(len(tl, 30, 60), tl ? `${tl} characters` : "Missing"))}
@@ -522,8 +523,7 @@ function renderOverview(score, checks) {
       ${item("share", "Twitter / X card", "How the link looks when shared on X (Twitter).", p.twitter.card ? esc(p.twitter.card) : muted("Missing"), badge(p.twitter.card ? "good" : "warn", p.twitter.card ? "Set" : "Missing"), "compact")}
       ${item("globe", "Hreflang", "Tells Google which language or country each version of the page is for.", p.hreflang.length ? esc(p.hreflang.slice(0, 6).map(x => x.lang).join(", ")) : muted("Not used"), p.hreflang.length ? badge("good", `${p.hreflang.length} versions`) : "", "compact")}
       ${item("code", "Page size", "Size of the HTML and how much of it is readable text.", `${Math.round(p.htmlSize / 1024)} KB · ${p.textRatio}% text`, badge(p.htmlSize <= 600000 ? "good" : "warn", p.htmlSize <= 600000 ? "OK" : "Heavy"), "compact")}
-      ${item("pen", "Author", "Who wrote or reviewed the page. Builds trust with Google and AI.", p.author ? esc(p.author) : muted("Not shown"), badge(p.author ? "good" : "warn", p.author ? "Shown" : "Missing"), "compact")}
-      ${item("refresh", "Last updated", "A visible, recent date tells users and AI the content is fresh.", p.dates.modified || p.dates.published ? esc((p.dates.modified || p.dates.published).slice(0, 10)) : muted("No date"), badge(p.dates.modified || p.dates.published ? "good" : "warn", p.dates.modified ? "Updated" : p.dates.published ? "Published" : "Missing"), "compact")}
+      ${isArticle ? `${item("pen", "Author", "Who wrote or reviewed the page. Builds trust with Google and AI.", p.author ? esc(p.author) : muted("Not shown"), badge(p.author ? "good" : "warn", p.author ? "Shown" : "Missing"), "compact")}       ${item("refresh", "Last updated", "A visible, recent date tells users and AI the content is fresh.", p.dates.modified || p.dates.published ? esc((p.dates.modified || p.dates.published).slice(0, 10)) : muted("No date"), badge(p.dates.modified || p.dates.published ? "good" : "warn", p.dates.modified ? "Updated" : p.dates.published ? "Published" : "Missing"), "compact")}` : `${item("pen", "Author", "Who wrote or reviewed the page. Matters most for articles and blog posts.", muted("Not needed on this page type"), "", "compact")}${item("refresh", "Last updated", "A visible date matters most for articles and blog posts.", muted("Not needed on this page type"), "", "compact")}`}
       ${item("lock", "Cookie banner", "A consent banner is needed if you use analytics or ads (EU/UK, and India's DPDP Act).", p.consent ? esc(p.consent) : muted("None found"), badge(p.consent ? "good" : "warn", p.consent ? "Found" : "Missing"), "compact")}
       ${stdItem()}
       ${aiItem()}
@@ -534,6 +534,7 @@ function renderOverview(score, checks) {
   $("ov").hidden = false;
   $("see-fixes").addEventListener("click", () => selectTab("fixes"));
   $("recheck").addEventListener("click", recheck);
+  $("copy-ov").addEventListener("click", () => $("copy-all").click());
 }
 
 // Label bubbles for the "?" marks: shown on hover, focus or click; positioned so they never get cut off.
@@ -670,42 +671,93 @@ function toast(text) {
 function buildReport() {
   const p = page; if (!p) return "";
   const { score, checks } = bgAnalyze(p), ai = bgAeo(p);
-  const L = [], line = (k, v) => L.push(`${k}: ${v}`);
+  const L = [], H = t => L.push("", `══ ${t} ══`), line = (k, v) => L.push(`${k}: ${v === "" || v === null || v === undefined ? "—" : v}`);
   const mark = s => (s === "fail" ? "✕" : s === "warn" ? "!" : "✓");
-  L.push(`SEO REPORT · ${p.headers?.finalUrl || p.url}`, `Checked ${new Date().toLocaleString()} with Backlink Generator (backlinkgenerator.in)`, "");
-  line("SEO score", `${score}/100`); line("AI readiness", `${ai.score}/100`);
-  L.push("", "── PAGE ──");
+  const finalUrl = (p.headers?.finalUrl || p.url).split("#")[0];
+  const noindex = /noindex/i.test(`${p.robots} ${p.headers?.xRobots || ""}`);
+  const indexable = !noindex && !p.robotsTxt?.blocked && (!p.headers?.status || p.headers.status < 400);
+  const fails = checks.filter(c => c.status === "fail"), warns = checks.filter(c => c.status === "warn"), passes = checks.filter(c => c.status === "pass");
+
+  L.push(`FULL SEO REPORT · ${finalUrl}`, `Checked ${new Date().toLocaleString()} with Backlink Generator (backlinkgenerator.in)`);
+  H("SUMMARY");
+  line("SEO score", `${score}/100 (${fails.length} to fix, ${warns.length} to improve, ${passes.length} passed)`);
+  line("AI readiness", `${ai.score}/100`);
+  line("Indexable", indexable ? "Yes" : `No (${noindex ? "noindex" : p.robotsTxt?.blocked ? "blocked by robots.txt" : `HTTP ${p.headers?.status}`})`);
+
+  H("META & INDEXING");
+  line("URL", finalUrl); if (p.headers?.redirected) line("Redirected from", p.url);
+  line("HTTP status", p.headers?.status ?? "unknown");
   line("Title", `${p.title || "(missing)"} [${p.title.length} chars]`);
-  line("Description", `${p.description || "(missing)"} [${p.description.length} chars]`);
-  line("Canonical", p.canonicalAbs || "(missing)");
-  line("Robots", p.robots || "index, follow (default)"); line("X-Robots-Tag", p.headers?.xRobots || "none");
-  line("HTTP status", p.headers?.status ?? "unknown"); line("H1", p.h1.join(" | ") || "(missing)");
-  line("Words", p.wordCount); line("Language", p.lang || "(missing)");
-  line("Images", `${p.images.total} total, ${p.images.noAlt} without alt`);
-  line("Links", `${p.links.internal} internal, ${p.links.external} external, ${p.links.nofollow} nofollow`);
-  line("Schema", p.schema.join(", ") || "none"); line("Open Graph", p.og.title && p.og.image ? "set" : "incomplete");
-  if (p.sitemap) line("Sitemap", p.sitemap.exists ? `${p.sitemap.url} (${p.sitemap.count} URLs)` : "not found");
-  const fixes = checks.filter(c => c.status !== "pass");
-  L.push("", `── ISSUES TO FIX (${fixes.length}) ──`);
-  if (!fixes.length) L.push("None. Great on-page SEO.");
-  for (const c of fixes.sort((a, b) => (a.status === "fail" ? 0 : 1) - (b.status === "fail" ? 0 : 1))) L.push(`${mark(c.status)} ${c.title}: ${c.detail}${c.fix ? `\n   → ${c.fix}` : ""}`);
-  const aiFix = ai.checks.filter(c => c.status !== "pass");
-  L.push("", `── AI / AEO (${aiFix.length} to improve) ──`);
-  for (const c of aiFix) L.push(`${mark(c.status)} ${c.title}: ${c.detail}${c.fix ? `\n   → ${c.fix}` : ""}`);
-  const blocked = (p.aiBots || []).filter(b => b.blocked).map(b => b.label);
-  line("AI crawlers blocked", blocked.join(", ") || "none"); line("llms.txt", p.llms?.exists ? "found" : "missing");
-  const sp = p.standardPages || {};
-  line("Standard pages missing", ["about", "contact", "privacy", "terms", "refund", "shipping"].filter(k => !sp[k]).join(", ") || "none");
-  line("Cookie banner", p.consent || "not found");
-  if (p.broken) { L.push("", `── BROKEN LINKS (${p.broken.length}) ──`); for (const b of p.broken) L.push(`${b.status}  ${b.url}`); }
-  if ((p.tech || []).length) { L.push("", "── BUILT WITH ──", p.tech.map(t => `${t.name} (${t.category})`).join(", ")); }
-  const sp2 = $("speed-score")?.textContent;
-  if (!$("speed-stats").hidden && /^\d+$/.test(sp2)) {
-    L.push("", "── PAGE SPEED (mobile) ──", `Score ${sp2}/100 · ${[...$("speed-stats").children].map(d => `${d.querySelector("small").textContent} ${d.querySelector("b").textContent}`).join(" · ")}`);
+  line("Meta description", `${p.description || "(missing)"} [${p.description.length} chars]`);
+  line("Canonical", p.canonicalAbs ? `${p.canonicalAbs}${p.canonicalAbs.replace(/\/$/, "") === finalUrl.replace(/\/$/, "") ? " (self-referencing)" : " (points elsewhere)"}` : "(missing)");
+  line("Meta robots", p.robots || "not set (index, follow)"); line("X-Robots-Tag", p.headers?.xRobots || "none");
+  line("robots.txt", p.robotsTxt ? (p.robotsTxt.blocked ? "blocks this page" : p.robotsTxt.exists ? "found, page allowed" : "not found") : "not checked");
+  line("XML sitemap", p.sitemap ? (p.sitemap.exists ? `${p.sitemap.url} (${p.sitemap.count} URLs)` : "not found") : "not checked");
+  line("Language", p.lang); line("Viewport", p.viewport || "(missing)"); line("Charset", p.charset ? "set" : "missing"); line("Doctype", p.doctype ? "yes" : "missing");
+  line("HTTPS", /^https:/.test(finalUrl) ? `yes${p.headers?.hsts ? ", HSTS on" : ", no HSTS"}` : "no");
+  line("Mixed content", p.mixedCount ? `${p.mixedCount} http files: ${p.mixedContent.join(", ")}` : "none");
+  line("Favicon", p.favicon ? "linked" : "missing"); line("AMP", p.amp || "none");
+  line("Hreflang", p.hreflang.length ? p.hreflang.map(h => `${h.lang} → ${h.href}`).join(" | ") : "not used");
+  line("Page size", `${Math.round(p.htmlSize / 1024)} KB, ${p.textRatio}% text`); line("Words", p.wordCount);
+  line("Author", p.author || "not shown"); line("Published", p.dates.published || "—"); line("Updated", p.dates.modified || "—");
+  line("Cookie banner", p.consent || "not found"); line("Generator", p.generator || "—");
+
+  H(`ISSUES TO FIX (${fails.length + warns.length})`);
+  if (!fails.length && !warns.length) L.push("None. Great on-page SEO.");
+  for (const c of [...fails, ...warns]) L.push(`${mark(c.status)} [${c.group}] ${c.title}: ${c.detail}${c.fix ? `\n   → ${c.fix}` : ""}`);
+  H(`PASSED CHECKS (${passes.length})`);
+  for (const c of passes) L.push(`✓ [${c.group}] ${c.title}: ${c.detail}`);
+
+  H(`HEADINGS (${p.headings.length})`);
+  for (const h of p.headings) L.push(`${"  ".repeat(h.level - 1)}H${h.level} ${h.text || "(empty)"}`);
+
+  H(`LINKS (${p.links.total}: ${p.links.internal} internal, ${p.links.external} external, ${p.links.nofollow} nofollow, ${p.links.sponsored} sponsored, ${p.links.ugc} UGC)`);
+  for (const l of p.links.list) L.push(`${l.internal ? "INT" : "EXT"}${l.rel ? ` [${l.rel}]` : ""}  ${l.href}  “${l.text || "(no text)"}”`);
+  if (p.links.total > p.links.list.length) L.push(`… and ${p.links.total - p.links.list.length} more`);
+  if (p.broken) { H(`BROKEN LINKS (${p.broken.length})`); for (const b of p.broken) L.push(`${b.status}  ${b.url}`); if (!p.broken.length) L.push("None found."); }
+
+  H(`IMAGES (${p.images.total}: ${p.images.noAlt} no alt, ${p.images.emptyAlt} empty alt, ${p.images.noSize} no size, ${p.images.lazy} lazy)`);
+  for (const im of p.imageList || []) L.push(`${im.alt === null ? "NO ALT" : im.alt === "" ? "EMPTY ALT" : `alt="${im.alt}"`}${!im.w || !im.h ? " · no size" : ""}${im.lazy ? " · lazy" : ""}${im.nw ? ` · ${im.nw}×${im.nh}` : ""}  ${im.src}`);
+
+  H("SOCIAL");
+  for (const [k, v] of Object.entries(p.og)) line(`og:${k}`, v);
+  for (const [k, v] of Object.entries(p.twitter)) line(`twitter:${k}`, v);
+
+  H(`STRUCTURED DATA (${p.schema.join(", ") || "none"})`);
+  for (const j of p.jsonLd || []) { let t = j; try { t = JSON.stringify(JSON.parse(j), null, 2); } catch { /* keep raw */ } L.push(t.slice(0, 4000)); }
+
+  const k = p.keywords || { total: 0, one: [], two: [], three: [] };
+  H(`KEYWORDS (${k.total} words)`);
+  for (const [n, label] of [["one", "1 word"], ["two", "2 words"], ["three", "3 words"]]) L.push(`${label}: ${k[n].map(r => `${r.phrase} ${r.count}× (${r.density}%)`).join(", ") || "—"}`);
+  const kw = $("kw")?.value?.trim();
+  if (kw) { const g = bgGrade(p, kw); if (g) { L.push(`Target keyword "${kw}": ${g.score}/100, used ${g.hits}×, ${g.density}% density`); for (const c of g.checks) L.push(`  ${c.ok ? "✓" : "✕"} ${c.title}${c.ok ? "" : ` → ${c.fix}`}`); } }
+
+  H(`AI / AEO (${ai.score}/100)`);
+  for (const c of ai.checks) L.push(`${mark(c.status)} ${c.title}: ${c.detail}${c.fix ? `\n   → ${c.fix}` : ""}`);
+  L.push("AI crawlers:"); for (const b of p.aiBots || []) L.push(`  ${b.blocked ? "✕ blocked" : "✓ allowed"}  ${b.label} (${b.agent}, ${b.kind})`);
+  line("llms.txt", p.llms?.exists ? `found (${p.llms.lines} lines)` : "missing");
+
+  H("STANDARD PAGES");
+  for (const [key, label] of [["about", "About"], ["contact", "Contact"], ["privacy", "Privacy policy"], ["terms", "Terms"], ["refund", "Refund / returns"], ["shipping", "Shipping"], ["disclaimer", "Disclaimer"], ["cookies", "Cookie policy"], ["faq", "FAQ"], ["blog", "Blog"]])
+    line(label, p.standardPages?.[key] || "not found");
+
+  H("BUILT WITH");
+  const groups = {}; for (const t of p.tech || []) (groups[t.category] ||= []).push(t.name);
+  if (!Object.keys(groups).length) L.push("Nothing recognised.");
+  for (const [c, n] of Object.entries(groups)) line(c, n.join(", "));
+
+  const sp = $("speed-score")?.textContent;
+  if (!$("speed-stats").hidden && /^\d+$/.test(sp || "")) {
+    H("PAGE SPEED (Google, mobile)");
+    line("Score", `${sp}/100`); line("Real users", $("speed-field").textContent);
+    for (const d of $("speed-stats").children) line(d.querySelector("small").textContent, d.querySelector("b").textContent);
     for (const li of $("speed-opps").querySelectorAll("li")) L.push(`! ${li.querySelector("strong").textContent} (${li.querySelector("small").textContent})`);
   }
   if (!$("result").hidden) {
-    L.push("", "── AUTHORITY ──", `${$("da-gauge").querySelector("small").textContent}: ${$("da").textContent}${$("pa-gauge").hidden ? "" : ` · Page Authority: ${$("pa").textContent}`} · Spam: ${$("spam").textContent} · Tranco: ${$("tranco").textContent} · Age: ${$("age").textContent}`);
+    H("AUTHORITY");
+    line($("da-gauge").querySelector("small").textContent, $("da").textContent);
+    if (!$("pa-gauge").hidden) line("Page Authority", $("pa").textContent);
+    line("Spam score", $("spam").textContent); line("OpenPageRank", $("opr").textContent); line("Tranco rank", $("tranco").textContent); line("Domain age", $("age").textContent);
   }
   return L.join("\n");
 }

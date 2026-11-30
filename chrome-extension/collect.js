@@ -55,7 +55,7 @@
     // Cookie / privacy consent banner.
     const CMP = [["OneTrust", "#onetrust-banner-sdk,#onetrust-consent-sdk,[class*=optanon]"], ["Cookiebot", "#CybotCookiebotDialog,[id^=Cybot]"], ["CookieYes", ".cky-consent-container,#cookie-law-info-bar,[class*=cky-]"],
       ["Complianz", ".cmplz-cookiebanner,#cmplz-cookiebanner-container"], ["Osano", ".osano-cm-window"], ["Termly", "#termly-code-snippet-support,[class*=termly]"], ["Iubenda", "#iubenda-cs-banner,[class*=iubenda]"],
-      ["Google consent", ".fc-consent-root"], ["Usercentrics", "#usercentrics-root"], ["Cookie banner", "[id*=cookie i][id*=banner i],[class*=cookie i][class*=banner i],[id*=cookie-consent i],[class*=cookie-consent i],[class*=cookieconsent i],[id*=consent-banner i],[class*=consent-banner i],[class*=gdpr i]"]];
+      ["Google consent", ".fc-consent-root"], ["Usercentrics", "#usercentrics-root"], ["Cookie banner", ".consent-banner,.consent-reopen,[aria-label*=\"privacy settings\" i],[aria-label*=\"cookie settings\" i],[aria-label*=\"privacy choices\" i],[id*=cookie i][id*=banner i],[class*=cookie i][class*=banner i],[id*=cookie-consent i],[class*=cookie-consent i],[class*=cookieconsent i],[id*=consent-banner i],[class*=consent-banner i],[class*=gdpr i]"]];
     let consent = "";
     for (const [name, sel] of CMP) { try { if (doc.querySelector(sel)) { consent = name; break; } } catch { /* ignore */ } }
     if (!consent) { const lower = html.toLowerCase(); for (const [name, key] of [["OneTrust", "cdn.cookielaw.org"], ["Cookiebot", "consent.cookiebot.com"], ["CookieYes", "cdn-cookieyes.com"], ["Termly", "app.termly.io"], ["Iubenda", "iubenda.com"], ["Complianz", "complianz"], ["Usercentrics", "usercentrics"]]) if (lower.includes(key)) { consent = name; break; } }
@@ -423,15 +423,19 @@
     }
     const nosnippet = /nosnippet|max-snippet\s*:\s*0/i.test(`${d.robots} ${d.headers?.xRobots || ""}`);
     add(nosnippet ? "fail" : "pass", "Snippets allowed", nosnippet ? "nosnippet / max-snippet:0 is set" : "Search and AI can quote this page", nosnippet ? "Remove nosnippet so Google AI Overviews and others can quote you." : "", 3);
-    const answerTypes = d.schema.filter(t => /^(FAQPage|HowTo|QAPage|Article|BlogPosting|NewsArticle|Product|Recipe|Course|Event|LocalBusiness|Service)$/i.test(t));
+    const answerTypes = d.schema.filter(t => /^(FAQPage|HowTo|QAPage|Article|BlogPosting|NewsArticle|Product|Recipe|Course|Event|LocalBusiness|Service|WebApplication|SoftwareApplication|MobileApplication|WebPage|AboutPage|ContactPage|CollectionPage)$/i.test(t));
     add(answerTypes.length ? "pass" : "warn", "Structured data for answers", answerTypes.length ? answerTypes.join(", ") : "No FAQ, Article, Product or similar schema", answerTypes.length ? "" : "Add JSON-LD (FAQPage, Article, Product, LocalBusiness…) so AI understands the page.", 3);
     const entity = d.schema.some(t => /^(Organization|Corporation|LocalBusiness|Person|WebSite)$/i.test(t));
     add(entity ? "pass" : "warn", "Brand / author entity", entity ? "Organization or Person schema found" : "No Organization or Person schema", entity ? "" : "Add Organization schema (name, logo, sameAs links to your social profiles).", 2);
     add(d.questionHeadings ? "pass" : "warn", "Question-style headings", d.questionHeadings ? `${d.questionHeadings} heading${d.questionHeadings > 1 ? "s" : ""} phrased as questions` : "None", d.questionHeadings ? "" : "Use headings that match how people ask (\"How much does X cost?\") and answer right below.", 2);
     add(d.lists + d.tables ? "pass" : "warn", "Lists and tables", `${d.lists} list${d.lists === 1 ? "" : "s"}, ${d.tables} table${d.tables === 1 ? "" : "s"}`, d.lists + d.tables ? "" : "Add bullet lists, steps or comparison tables; AI answers often quote them.", 1);
+    // Author and date matter for articles and posts, not for home, tool or product pages.
+    const isArticle = d.schema.some(t => /^(Article|BlogPosting|NewsArticle|Report|ScholarlyArticle|TechArticle)$/i.test(t)) || /article/i.test(d.og?.type || "") || /\/(blog|news|articles?|posts?|guides?)\//i.test(d.url);
+    if (isArticle) {
     add(d.author ? "pass" : "warn", "Author shown", d.author || "No author found", d.author ? "" : "Show who wrote or reviewed the page (author name + bio) for trust.", 2);
     add(d.dates.modified || d.dates.published ? "pass" : "warn", "Published / updated date", d.dates.modified ? `Updated ${d.dates.modified.slice(0, 10)}` : d.dates.published ? `Published ${d.dates.published.slice(0, 10)}` : "No date found",
       d.dates.modified || d.dates.published ? "" : "Show a \"last updated\" date (and dateModified in schema); AI prefers fresh content.", 2);
+    }
     add(d.wordCount >= 300 ? "pass" : "warn", "Enough content to quote", `${d.wordCount.toLocaleString()} words`, d.wordCount >= 300 ? "" : "Thin pages are rarely cited: add clear, factual answers.", 2);
     const total = c.reduce((s, x) => s + x.weight, 0);
     const got = c.reduce((s, x) => s + (x.status === "pass" ? x.weight : x.status === "warn" ? x.weight / 2 : 0), 0);

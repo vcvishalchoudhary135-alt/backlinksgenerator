@@ -14,7 +14,7 @@ function ring(el, value, max = 100) {
 }
 const openTab = url => chrome.tabs.create({ url });
 // Full audit on backlinkgenerator.in, with the target site filled in (it runs automatically).
-const openReport = target => openTab(`${SITE}/website-audit${target ? `?url=${encodeURIComponent(target)}&` : "?"}ref=extension`);
+const openReport = target => openTab(`${SITE}/tools/audit${target ? `?url=${encodeURIComponent(target)}&` : "?"}ref=extension`);
 
 
 // ── Tabs ──
@@ -160,7 +160,7 @@ function renderDetails() {
          ["HTML validator", `https://validator.w3.org/nu/?doc=${encodeURIComponent(p.url)}`],
          ["Facebook share preview", `https://developers.facebook.com/tools/debug/?q=${encodeURIComponent(p.url)}`],
          ["Safe Browsing status", `https://transparencyreport.google.com/safe-browsing/search?url=${encodeURIComponent(p.host)}`],
-         ["Full website audit", `${SITE}/website-audit?url=${encodeURIComponent(p.url)}&ref=extension`]].map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)} ↗</a>`).join("")}</div></details>`;
+         ["Full website audit", `${SITE}/tools/audit?url=${encodeURIComponent(p.url)}&ref=extension`]].map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)} ↗</a>`).join("")}</div></details>`;
   $("broken-btn").addEventListener("click", checkBroken);
   $("hl-btn").addEventListener("click", highlightLinks);
   $("details").addEventListener("click", e => {
@@ -595,7 +595,7 @@ async function startAiBubble() {
   let i = 0;
   const show = () => { msg.classList.remove("in"); void msg.offsetWidth; msg.textContent = AI_TIPS[i++ % AI_TIPS.length]; msg.classList.add("in"); };
   setTimeout(() => { box.hidden = false; show(); setInterval(show, 5000); }, 1500);
-  const go = () => openTab(`${SITE}/website-audit?url=${encodeURIComponent(tab?.url || "")}&ref=extension-assistant`);
+  const go = () => openTab(`${SITE}/tools/audit?url=${encodeURIComponent(tab?.url || "")}&ref=extension-assistant`);
   box.addEventListener("click", e => { if (!e.target.closest("#ai-close")) go(); });
   box.addEventListener("keydown", e => { if (e.key === "Enter") go(); });
   $("ai-close").addEventListener("click", e => { e.stopPropagation(); box.hidden = true; chrome.storage.session?.set({ aiHidden: true }); });

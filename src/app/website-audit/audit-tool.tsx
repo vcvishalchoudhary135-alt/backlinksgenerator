@@ -211,6 +211,7 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
   const [upsell, setUpsell] = useState<Upsell | null>(null);
   const [downloading, setDownloading] = useState(false);
   const [signIn, setSignIn] = useState(false);
+  const [signInNext, setSignInNext] = useState("/website-audit");
   const resumed = useRef(false);
   const resultsRef = useRef<HTMLDivElement>(null);
   const pro = usage?.pro || profile?.plan === "pro";
@@ -245,25 +246,27 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
     runAudit(target);
   }, [session]);
 
-  // Links like /website-audit?url=example.com (from the Chrome extension) fill in the site and run it.
+  // Links like /tools/audit?url=example.com (from the Chrome extension) fill in the site and run it in the
+  // dashboard. On the public page the link only fills in the box: the audit itself runs in the dashboard.
   const fromLink = useRef(false);
   useEffect(() => {
     if (fromLink.current) return;
     fromLink.current = true;
     const target = new URLSearchParams(window.location.search).get("url")?.trim() || "";
     if (!target || target.length > 2048) return;
-    resumed.current = true;
     setUrl(target);
+    if (mode === "form") return;
+    resumed.current = true;
     runAudit(target);
   }, []);
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    // Public page: guests get the free preview right here; signed-in users get the full audit in the dashboard.
-    if (mode === "form" && session) {
-      try { localStorage.setItem("linkpulse-audit-intent", url); } catch { /* Storage can be blocked. */ }
-      setLoading(true);
-      router.push(TOOL_PATHS.audit);
+    // Public page: the audit runs in the dashboard. Guests sign in first (popup), then land there with the URL.
+    if (mode === "form") {
+      const next = `${TOOL_PATHS.audit}?url=${encodeURIComponent(url.trim())}`;
+      if (session) { setLoading(true); router.push(next); }
+      else { setSignInNext(next); setSignIn(true); }
       return;
     }
     runAudit(url);
@@ -367,7 +370,7 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
           <div className="audit-hero-copy">
             <span className="eyebrow"><ScanSearch /> FREE SEO TOOL</span>
             <h1>Website SEO Audit: <span>65+ checks</span> in one report.</h1>
-            <p>Get an SEO score with clear fixes for meta tags, content, links, speed, security, Core Web Vitals and AI search. Free preview with no signup; your first full audit is free with a free account.</p>
+            <p>Get an SEO score with clear fixes for meta tags, content, links, speed, security, Core Web Vitals and AI search. Sign in free and the audit opens in your dashboard; your first full audit is free.</p>
             <form className="audit-form" onSubmit={submit}>
               <div className="audit-form-row">
                 <label className="audit-input">
@@ -622,7 +625,7 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
       )}
 
       {upsell && <UpgradeModal title={upsell.title} copy={upsell.copy} onClose={() => setUpsell(null)} />}
-      {signIn && <SignInGate title="Unlock your full SEO report" copy="Sign in free to see every check with its fix. Your audit re-runs automatically when you're back." next="/website-audit" onClose={() => setSignIn(false)} />}
+      {signIn && <SignInGate title={mode === "form" ? "Sign in to run your audit" : "Unlock your full SEO report"} copy={mode === "form" ? "Create your free account or sign in. Your audit opens in your dashboard with this website filled in." : "Sign in free to see every check with its fix. Your audit re-runs automatically when you're back."} next={signInNext} onClose={() => setSignIn(false)} />}
     </>
   );
 }

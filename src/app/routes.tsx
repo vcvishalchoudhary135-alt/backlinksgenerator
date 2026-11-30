@@ -1405,7 +1405,7 @@ function Login() {
 function RequireAuth({ children, pro = false }: { children: ReactNode; pro?: boolean }) {
   const { session, profile, loading } = useAuth();
   if (loading) return <div className="page-loader"><LoaderCircle className="spin" /> Loading Backlink Generator…</div>;
-  if (!session) return <Navigate to={`/login?next=${encodeURIComponent(typeof window === "undefined" ? "/dashboard" : window.location.pathname)}`} replace />;
+  if (!session) return <Navigate to={`/login?next=${encodeURIComponent(typeof window === "undefined" ? "/dashboard" : window.location.pathname + window.location.search)}`} replace />;
   if (pro && profile?.plan !== "pro") return <Navigate to="/pricing" replace />;
   return children;
 }

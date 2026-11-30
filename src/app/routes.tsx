@@ -59,6 +59,11 @@ import {
   X,
   XCircle,
   Zap,
+  Bot as BotIcon,
+  Clock as ClockIcon,
+  Gauge as GaugeIcon,
+  Mail as MailIcon,
+  Wrench as WrenchIcon,
 } from "lucide-react";
 import {
   ComponentProps,
@@ -1172,7 +1177,7 @@ function safeNext(value: string | null) {
 }
 
 // Sign-in popup shown before a guest's free run. `next` is where they land after signing in.
-export function SignInGate({ title, copy, next, onClose }: { title: string; copy: string; next: string; onClose: () => void }) {
+export function SignInGate({ title, copy, next, onClose, site, perks }: { title: string; copy: string; next: string; onClose: () => void; site?: string; perks?: [ReactNode, string, string][] }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   useEffect(() => {
@@ -1187,18 +1192,36 @@ export function SignInGate({ title, copy, next, onClose }: { title: string; copy
     if (oauthError) { setError(oauthError.message); setBusy(false); }
   };
   const target = encodeURIComponent(next);
+  let host = "";
+  try { host = site ? new URL(/^https?:\/\//i.test(site) ? site : `https://${site}`).hostname.replace(/^www\./, "") : ""; } catch { host = ""; }
   return (
     <div className="modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
-      <section className="completion-modal signin-gate" role="dialog" aria-modal="true" aria-labelledby="signin-gate-title">
-        <Button variant="ghost" className="modal-close" onClick={onClose} aria-label="Close"><X /></Button>
-        <span className="completion-icon"><Sparkles /></span>
-        <h2 id="signin-gate-title">{title}</h2>
-        <p>{copy}</p>
-        <ul className="signin-gate-perks"><li><Check /> Takes 10 seconds</li><li><Check /> No credit card</li><li><Check /> Results saved to your account</li></ul>
-        <button type="button" className="button button-large full signin-google" onClick={google} disabled={busy}>{busy ? <LoaderCircle className="spin" /> : <GoogleLogo />} Continue with Google</button>
-        <Link className="button button-secondary full" to={`/login?mode=signup&next=${target}`}>Use my email instead</Link>
-        {error && <div className="form-message">{error}</div>}
-        <small>Already have an account? <Link to={`/login?next=${target}`}>Sign in</Link></small>
+      <section className="signin-gate v2" role="dialog" aria-modal="true" aria-labelledby="signin-gate-title">
+        <div className="sg-hero">
+          <Button variant="ghost" className="modal-close sg-close" onClick={onClose} aria-label="Close"><X /></Button>
+          <span className="sg-badge"><Sparkles /> Free account</span>
+          <h2 id="signin-gate-title">{title}</h2>
+          <p>{copy}</p>
+          {host && (
+            <div className="sg-site">
+              <img src={`https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64`} alt="" width={28} height={28} />
+              <span><strong>{host}</strong><small>Ready to audit</small></span>
+              <em><Check /> Filled in</em>
+            </div>
+          )}
+        </div>
+        <div className="sg-body">
+          {perks && perks.length > 0 && (
+            <ul className="sg-perks">
+              {perks.map(([icon, head, text]) => <li key={head}><span className="sg-ic">{icon}</span><span><strong>{head}</strong><small>{text}</small></span></li>)}
+            </ul>
+          )}
+          <button type="button" className="button button-large full signin-google" onClick={google} disabled={busy}>{busy ? <LoaderCircle className="spin" /> : <GoogleLogo />} Continue with Google</button>
+          <Link className="button button-secondary button-large full sg-email" to={`/login?mode=signup&next=${target}`}><MailIcon /> Sign up with email</Link>
+          {error && <div className="form-message">{error}</div>}
+          <div className="sg-trust"><span><ClockIcon /> 10 seconds</span><span><ShieldCheck /> No credit card</span><span><Check /> Results saved</span></div>
+          <small className="sg-signin">Already have an account? <Link to={`/login?next=${target}`}>Sign in</Link></small>
+        </div>
       </section>
     </div>
   );

@@ -11,6 +11,7 @@ import {
 import { supabase } from "../../lib/supabase";
 import { LIBRARY_LABEL, PRICE_MONTHLY, PRICE_MONTHLY_REGULAR } from "../../lib/site";
 import { SignInGate, UpgradeModal, useAuth } from "../routes";
+import { Bot as BotIcon, Gauge as GaugeIcon, Wrench as WrenchIcon } from "lucide-react";
 
 type Status = "pass" | "warn" | "fail" | "info";
 type Check = { id: string; category: string; title: string; status: Status; value: string; advice: string; impact: "high" | "medium" | "low" };
@@ -250,16 +251,20 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
   // dashboard. On the public page the link only fills in the box: the audit itself runs in the dashboard.
   // Signed-out visitors in the dashboard see the site filled in and the sign-in popup; after signing in they
   // come back to this same link and the audit runs.
-  const fromLink = useRef(false);
+  const linkTarget = useRef<string | null>(null);
+  const linkRan = useRef(false);
   useEffect(() => {
-    if (fromLink.current || authLoading) return;
-    fromLink.current = true;
-    const target = new URLSearchParams(window.location.search).get("url")?.trim() || "";
-    if (!target || target.length > 2048) return;
-    setUrl(target);
-    if (mode === "form") return;
+    if (authLoading) return;
+    if (linkTarget.current === null) {
+      const target = new URLSearchParams(window.location.search).get("url")?.trim() || "";
+      linkTarget.current = target && target.length <= 2048 ? target : "";
+      if (linkTarget.current) setUrl(linkTarget.current);
+    }
+    const target = linkTarget.current;
+    if (!target || mode === "form" || linkRan.current) return;
     if (!session) { setSignInNext(`${TOOL_PATHS.audit}?url=${encodeURIComponent(target)}`); setSignIn(true); return; }
-    resumed.current = true;
+    linkRan.current = true; resumed.current = true;
+    setSignIn(false);
     runAudit(target);
   }, [authLoading, session]);
 
@@ -268,7 +273,7 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
     // Public page: the audit runs in the dashboard, which opens with the URL filled in
     // (and asks guests to sign in there, in a popup).
     const next = `${TOOL_PATHS.audit}?url=${encodeURIComponent(url.trim())}`;
-    if (mode === "form") { setLoading(true); router.push(next); return; }
+    if (mode === "form") { router.push(next); return; }
     if (!session) { setSignInNext(next); setSignIn(true); return; }
     runAudit(url);
   }
@@ -626,7 +631,16 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
       )}
 
       {upsell && <UpgradeModal title={upsell.title} copy={upsell.copy} onClose={() => setUpsell(null)} />}
-      {signIn && <SignInGate title={!session ? "Sign in to run your audit" : "Unlock your full SEO report"} copy={!session ? "Create your free account or sign in. Your audit starts right here with this website filled in." : "Sign in free to see every check with its fix. Your audit re-runs automatically when you're back."} next={signInNext} onClose={() => setSignIn(false)} />}
+      {signIn && <SignInGate
+        title={!session ? "Sign in to run your audit" : "Unlock your full SEO report"}
+        copy={!session ? "Create your free account in seconds. Your audit starts right here as soon as you're in." : "Sign in free to see every check with its fix. Your audit re-runs automatically when you're back."}
+        site={url}
+        perks={[
+          [<GaugeIcon key="g" />, "SEO score out of 100", "65+ checks across meta, content, links and speed"],
+          [<WrenchIcon key="w" />, "A fix for every issue", "Plain-English steps, most important first"],
+          [<BotIcon key="b" />, "AI search readiness", "See if ChatGPT and Google AI can read your page"],
+        ]}
+        next={signInNext} onClose={() => setSignIn(false)} />}
     </>
   );
 }

@@ -1,6 +1,6 @@
-// Where the extension sends API calls and links. Local testing uses the dev server;
-// set this back to "https://www.backlinkgenerator.in" before publishing to the Chrome Web Store.
-const SITE = "http://localhost:3000";
+// Where the extension sends API calls and links. For local testing against the dev server, set
+// this to "http://localhost:3000" and add "http://localhost:3000/*" to host_permissions in manifest.json.
+const SITE = "https://www.backlinkgenerator.in";
 
 // Point every backlinkgenerator.in link on the page at SITE (footer, quick buttons, report page).
 if (SITE !== "https://www.backlinkgenerator.in") {

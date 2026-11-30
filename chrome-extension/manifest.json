@@ -27,8 +27,7 @@
     "storage"
   ],
   "host_permissions": [
-    "https://www.backlinkgenerator.in/*",
-    "http://localhost:3000/*"
+    "https://www.backlinkgenerator.in/*"
   ],
   "optional_host_permissions": [
     "<all_urls>"

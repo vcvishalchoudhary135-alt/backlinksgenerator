@@ -475,7 +475,7 @@ $("serp-auto").addEventListener("change", e => {
 function renderOverview(score, checks) {
   const p = page;
   const badge = (cls, text, tip = "") => `<span class="badge ${cls}"${tip ? ` title="${esc(tip)}"` : ""}>${icon(cls === "good" ? "check" : cls === "bad" ? "x" : "alert")}${esc(text)}</span>`;
-  const help = t => `<span class="help" title="${esc(t)}">?</span>`;
+  const help = t => `<span class="help" tabindex="0" role="button" aria-label="${esc(t)}" data-tip="${esc(t)}">?</span>`;
   const item = (ic, title, tip, value, b = "", cls = "") => `<div class="ov-item ${cls}"><div class="ov-head"><span class="ov-ic">${icon(ic)}</span><h4>${esc(title)}</h4>${help(tip)}${b}</div><div class="ov-val">${value}</div></div>`;
   const muted = t => `<span class="ov-muted">${esc(t)}</span>`;
   const len = (n, lo, hi) => (!n ? "bad" : n < lo || n > hi ? "warn" : "good");
@@ -516,3 +516,25 @@ function renderOverview(score, checks) {
   $("ov").hidden = false;
   $("see-fixes").addEventListener("click", () => selectTab("fixes"));
 }
+
+// Label bubbles for the "?" marks: shown on hover, focus or click; positioned so they never get cut off.
+const tipEl = Object.assign(document.createElement("div"), { className: "tip", role: "tooltip" });
+tipEl.hidden = true; document.body.append(tipEl);
+let tipFor = null;
+function showTip(el) {
+  tipFor = el; tipEl.textContent = el.dataset.tip; tipEl.hidden = false;
+  const r = el.getBoundingClientRect(), w = Math.min(280, window.innerWidth - 16);
+  tipEl.style.width = `${w}px`;
+  const left = Math.max(8, Math.min(r.left + r.width / 2 - w / 2, window.innerWidth - w - 8));
+  const below = r.bottom + 8 + tipEl.offsetHeight < window.innerHeight;
+  tipEl.style.left = `${left}px`;
+  tipEl.style.top = `${below ? r.bottom + 8 : r.top - tipEl.offsetHeight - 8}px`;
+  tipEl.style.setProperty("--arrow", `${r.left + r.width / 2 - left}px`);
+  tipEl.classList.toggle("above", !below);
+}
+const hideTip = () => { tipEl.hidden = true; tipFor = null; };
+document.addEventListener("mouseover", e => { const h = e.target.closest?.("[data-tip]"); if (h) showTip(h); else if (tipFor && !e.target.closest?.(".tip")) hideTip(); });
+document.addEventListener("focusin", e => { const h = e.target.closest?.("[data-tip]"); if (h) showTip(h); });
+document.addEventListener("focusout", hideTip);
+document.addEventListener("click", e => { const h = e.target.closest?.("[data-tip]"); if (h) { e.preventDefault(); tipFor === h && !tipEl.hidden ? hideTip() : showTip(h); } });
+document.addEventListener("scroll", hideTip, true);

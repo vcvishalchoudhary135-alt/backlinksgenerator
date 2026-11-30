@@ -349,3 +349,12 @@ body { font-size: 14.5px; background: #eef0f8; }
 .tab h3 { font-size: 12.5px; } .hint { font-size: 12.5px; } .stats b { font-size: 16px; } .stats small { font-size: 12px; }
 .tech-group span { font-size: 13px; } .kw-table { font-size: 13.5px; } .heads { font-size: 13px; }
 .serp strong { font-size: 13.5px; } .serp small { font-size: 12px; }
+
+/* "?" label bubbles */
+.help { transition: background .15s, transform .15s; }
+.help:hover, .help:focus { background: var(--purple); transform: scale(1.1); outline: none; }
+.tip { position: fixed; z-index: 1000; padding: 10px 12px; border-radius: 11px; font-size: 13px; font-weight: 500; line-height: 1.45; color: #fff;
+  background: #1b1838; box-shadow: 0 12px 28px rgba(23, 21, 43, .3); pointer-events: none; animation: tip-in .12s ease-out; }
+.tip::before { content: ""; position: absolute; top: -6px; left: calc(var(--arrow, 50%) - 6px); width: 12px; height: 12px; background: #1b1838; transform: rotate(45deg); border-radius: 2px; }
+.tip.above::before { top: auto; bottom: -6px; }
+@keyframes tip-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }

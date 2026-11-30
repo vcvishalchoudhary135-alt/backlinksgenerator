@@ -5,6 +5,7 @@
 // Everything runs locally; nothing is sent anywhere.
 (() => {
   const text = el => (el?.textContent || "").replace(/\s+/g, " ").trim();
+  const spaced = el => { const out = []; const w = el.ownerDocument.createTreeWalker(el, 4); for (let n = w.nextNode(); n; n = w.nextNode()) out.push(n.nodeValue); return out.join(" ").replace(/\s+/g, " ").trim(); };
   const attr = (doc, sel, name) => doc.querySelector(sel)?.getAttribute(name)?.trim() || "";
 
   function bgCollect(doc, url) {
@@ -16,7 +17,7 @@
       const href = abs(a.getAttribute("href"));
       let internal = false;
       try { internal = new URL(href).hostname.replace(/^www\./, "") === base.hostname.replace(/^www\./, ""); } catch { /* ignore */ }
-      return { href, text: text(a).slice(0, 80), rel: (a.getAttribute("rel") || "").toLowerCase(), internal };
+      return { href, text: spaced(a).slice(0, 80), rel: (a.getAttribute("rel") || "").toLowerCase(), internal };
     }).filter(l => /^https?:/.test(l.href));
     const schemaTypes = new Set();
     for (const s of doc.querySelectorAll('script[type="application/ld+json"]')) {
@@ -49,17 +50,18 @@
       refund: /refund|return|cancell?ation/, shipping: /shipping|delivery/, disclaimer: /disclaimer/, cookies: /cookie/, faq: /\bfaqs?\b|frequently/, blog: /\/blog|\/news|\/articles|\bblog\b/ };
     const standardPages = {};
     for (const [k, re] of Object.entries(PAGES)) {
-      const hit = links.find(l => l.internal && (re.test(l.href.toLowerCase().replace(/^https?:\/\/[^/]+/, "")) || re.test(l.text.toLowerCase())));
+      const path = l => l.href.toLowerCase().replace(/^https?:\/\/[^/]+/, "").replace(/[?#].*/, "");
+      const hit = links.find(l => l.internal && re.test(path(l))) || links.find(l => l.internal && l.text.length <= 30 && re.test(l.text.toLowerCase()));
       standardPages[k] = hit ? hit.href : "";
     }
     // Cookie / privacy consent banner.
     const CMP = [["OneTrust", "#onetrust-banner-sdk,#onetrust-consent-sdk,[class*=optanon]"], ["Cookiebot", "#CybotCookiebotDialog,[id^=Cybot]"], ["CookieYes", ".cky-consent-container,#cookie-law-info-bar,[class*=cky-]"],
       ["Complianz", ".cmplz-cookiebanner,#cmplz-cookiebanner-container"], ["Osano", ".osano-cm-window"], ["Termly", "#termly-code-snippet-support,[class*=termly]"], ["Iubenda", "#iubenda-cs-banner,[class*=iubenda]"],
-      ["Google consent", ".fc-consent-root"], ["Usercentrics", "#usercentrics-root"], ["Cookie banner", ".consent-banner,.consent-reopen,[aria-label*=\"privacy settings\" i],[aria-label*=\"cookie settings\" i],[aria-label*=\"privacy choices\" i],[id*=cookie i][id*=banner i],[class*=cookie i][class*=banner i],[id*=cookie-consent i],[class*=cookie-consent i],[class*=cookieconsent i],[id*=consent-banner i],[class*=consent-banner i],[class*=gdpr i]"]];
+      ["Google consent", ".fc-consent-root"], ["Usercentrics", "#usercentrics-root"], ["Consent banner", ".consent-banner,.consent-reopen,[aria-label*=\"privacy settings\" i],[aria-label*=\"cookie settings\" i],[aria-label*=\"privacy choices\" i],[id*=cookie i][id*=banner i],[class*=cookie i][class*=banner i],[id*=cookie-consent i],[class*=cookie-consent i],[class*=cookieconsent i],[id*=consent-banner i],[class*=consent-banner i],[class*=gdpr i]"]];
     let consent = "";
     for (const [name, sel] of CMP) { try { if (doc.querySelector(sel)) { consent = name; break; } } catch { /* ignore */ } }
     if (!consent) { const lower = html.toLowerCase(); for (const [name, key] of [["OneTrust", "cdn.cookielaw.org"], ["Cookiebot", "consent.cookiebot.com"], ["CookieYes", "cdn-cookieyes.com"], ["Termly", "app.termly.io"], ["Iubenda", "iubenda.com"], ["Complianz", "complianz"], ["Usercentrics", "usercentrics"]]) if (lower.includes(key)) { consent = name; break; } }
-    if (!consent && /we use cookies|accept (all )?cookies|cookie (settings|preferences|policy)|this (website|site) uses cookies/i.test(bodyText.slice(-4000) + bodyText.slice(0, 2000))) consent = "Cookie notice";
+    if (!consent && /we use cookies|accept (all )?cookies|cookie (settings|preferences|policy)|this (website|site) uses cookies/i.test(bodyText.slice(-4000) + bodyText.slice(0, 2000))) consent = "Cookie notice in text";
     // AEO signals.
     const ld = jsonLd.join(" ");
     const pick = re => (ld.match(re) || [])[1] || "";

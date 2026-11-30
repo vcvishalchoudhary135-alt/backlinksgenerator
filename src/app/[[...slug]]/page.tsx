@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import SiteApp from "../routes";
-import { LIBRARY_LABEL, PLANS, TIERS, PRICE_MONTHLY, SITE_NAME, SITE_URL, SOCIAL_PROFILES, SUPPORT_EMAIL, SUPPORT_PHONE } from "../../lib/site";
+import { FREE_LINKS, LIBRARY_LABEL, PLANS, TIERS, PRICE_MONTHLY, SITE_NAME, SITE_URL, SOCIAL_PROFILES, SUPPORT_EMAIL, SUPPORT_PHONE } from "../../lib/site";
 
 type PageSeo = { title: string; description: string; crumb?: string; noIndex?: boolean };
 

@@ -15,6 +15,7 @@ import { Bot as BotIcon, Gauge as GaugeIcon, Wrench as WrenchIcon, Columns3, Fil
 import AuditModes, { type BatchMode, type PageReport } from "./audit-modes";
 import { BuiltWith, ChecksDonut, IssuesByArea, IssuesByImpact, PageMakeup } from "./audit-charts";
 import { ScoreWeb, StatTiles } from "./audit-tiles";
+import { AiSection, ToolPromos } from "./audit-extras";
 
 type Status = "pass" | "warn" | "fail" | "info";
 type Check = { id: string; category: string; title: string; status: Status; value: string; advice: string; impact: "high" | "medium" | "low" };
@@ -41,6 +42,7 @@ type Report = {
     images: { total: number; missingAlt: number };
     schemaTypes: string[];
     tech?: { name: string; category: string; logo: string; site: string }[];
+    ai?: { llms: boolean; robotsFound: boolean; bots: { agent: string; kind: string; allowed: boolean }[] };
   };
 };
 type Vital = { value: number | null; display: string };
@@ -118,14 +120,14 @@ async function post<T>(path: string, body: unknown): Promise<T> {
   return data;
 }
 
-function ScoreRing({ score, size = 132, label }: { score: number; size?: number; label?: string }) {
+function ScoreRing({ score, size = 132, label, percent = false }: { score: number; size?: number; label?: string; percent?: boolean }) {
   const r = 52, c = 2 * Math.PI * r;
   return (
     <svg className={`audit-ring ${band(score).tone}`} width={size} height={size} viewBox="0 0 120 120" role="img" aria-label={`${label ?? "Score"} ${score} out of 100`}>
       <circle cx="60" cy="60" r={r} className="track" />
       <circle cx="60" cy="60" r={r} className="fill" strokeDasharray={c} strokeDashoffset={c * (1 - score / 100)} />
-      <text x="60" y="62" textAnchor="middle" className="num">{score}</text>
-      <text x="60" y="80" textAnchor="middle" className="of">/ 100</text>
+      <text x="60" y={percent ? 66 : 62} textAnchor="middle" className="num">{score}{percent && <tspan className="pct" dx="1">%</tspan>}</text>
+      {!percent && <text x="60" y="80" textAnchor="middle" className="of">/ 100</text>}
     </svg>
   );
 }
@@ -574,13 +576,14 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
 
             <div className="audit-overview ov2">
               <div className={`audit-card audit-score-card ${overall.tone}`}>
-                <ScoreRing score={report.score} size={150} label="SEO score" />
+                <ScoreRing score={report.score} size={150} label="SEO score" percent />
                 <div>
                   <span className={`audit-pill ${overall.tone}`}><overall.Icon /> {overall.label}</span>
                   <h2>SEO score for {host.replace(/^www\./, "")}</h2>
                   <p>{report.checks.length + (report.hiddenChecks ?? 0)} checks · {new Date(report.checkedAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</p>
                   <StatusStack counts={report.counts} />
                 </div>
+                <div className="sc-stats"><StatTiles page={p} compact /></div>
               </div>
               <div className="audit-card sw-card">
                 <div className="audit-card-head"><h3>Areas at a glance</h3><small>Each spoke is one area, scored out of 100</small></div>
@@ -592,19 +595,20 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
               <CategoryBars categories={report.categories} active={category} onPick={key => { setCategory(key); setStatus(key === "all" ? "issues" : "all"); document.getElementById("audit-checks")?.scrollIntoView({ behavior: "smooth", block: "start" }); }} />
             </div>
 
-            <StatTiles page={p} />
 
             <FactsCard report={report} />
+
+            <ToolPromos url={report.finalUrl} which={["generator", "authority"]} />
 
             <div className="ch-row three">
               <ChecksDonut counts={report.counts} />
               <IssuesByArea categories={report.categories} checks={report.checks} />
               <IssuesByImpact checks={report.checks} />
             </div>
-            <div className="ch-row two">
-              <PageMakeup links={p.links} images={p.images} />
-              {p.tech && p.tech.length > 0 && <BuiltWith tech={p.tech} />}
-            </div>
+            <AiSection ai={p.ai} score={report.categories.find(c => c.key === "ai")?.score} checks={report.checks.filter(c => c.category === "ai")} />
+            <PageMakeup links={p.links} images={p.images} />
+            {p.tech && p.tech.length > 0 && <BuiltWith tech={p.tech} />}
+            <ToolPromos url={report.finalUrl} which={["links", "pages"]} onAllPages={() => { setUrl(new URL(report.finalUrl).origin); setAuditMode("pages"); window.scrollTo({ top: 0, behavior: "smooth" }); }} />
 
             {priorities.length > 0 && (
               <div className="audit-card">
@@ -614,7 +618,7 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
                     <li key={c.id}>
                       <span className="audit-num">{i + 1}</span>
                       <div>
-                        <div className="audit-check-head"><strong>{c.title}</strong><span className={`audit-pill ${c.status === "fail" ? "weak" : "fair"}`}>{c.status === "fail" ? <CircleX /> : <CircleAlert />} {STATUS_LABEL[c.status]}</span><span className="audit-pill muted">{c.impact} impact</span></div>
+                        <div className="audit-check-head"><strong>{c.title}</strong><span className={`audit-pill ${c.status === "fail" ? "weak" : "fair"}`}>{c.status === "fail" ? <CircleX /> : <CircleAlert />} {STATUS_LABEL[c.status]}</span><span className={`audit-pill impact-${c.impact}`}>{c.impact} impact</span></div>
                         <p>{c.advice}</p>
                       </div>
                     </li>
@@ -722,7 +726,7 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
                         <div className="audit-check-head">
                           <strong>{c.title}</strong>
                           <span className={`audit-pill ${c.status === "pass" ? "strong" : c.status === "fail" ? "weak" : c.status === "warn" ? "fair" : "muted"}`}>{STATUS_LABEL[c.status]}</span>
-                          {c.status !== "pass" && c.status !== "info" && <span className="audit-pill muted">{c.impact} impact</span>}
+                          {c.status !== "pass" && c.status !== "info" && <span className={`audit-pill impact-${c.impact}`}>{c.impact} impact</span>}
                         </div>
                         <code>{c.value}</code>
                         <p>{c.advice}{fix && c.status !== "pass" && <> <Link href={fix[0]}>{fix[1]} →</Link></>}</p>

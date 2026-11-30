@@ -43,6 +43,8 @@ export default function AuditModes({ mode, active = true, onRan, onNew, pro, sig
   const [rows, setRows] = useState<Row[]>([]);
   // Finished results stay for this tab (refresh-safe) until a new run or "New audit".
   const key = `lp-audit-batch-${mode}`;
+  // When this mode is opened with a site (e.g. "Audit all pages"), fill it in.
+  useEffect(() => { if (active && initialUrl) { setSite(v => v || initialUrl); setSites(v => (v[0] ? v : [initialUrl, ...v.slice(1)])); } }, [active, initialUrl]);
   useEffect(() => {
     try { const saved = JSON.parse(sessionStorage.getItem(key) || "null") as Row[] | null; if (saved?.length) { setRows(saved); onRan?.(); } } catch { /* ignore */ }
   }, []);

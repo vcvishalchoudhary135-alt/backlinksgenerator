@@ -675,6 +675,15 @@ export async function POST(request: Request) {
         images: { total: images.length, missingAlt: noAlt.length },
         schemaTypes: [...schemaTypes],
         // What the site is built with (same signatures as the Chrome extension).
+        // Each AI crawler: may it read this page? (search bots fetch pages to quote; training bots collect data)
+        ai: {
+          llms: llmsOk,
+          robotsFound: robotsOk,
+          bots: [
+            ...["OAI-SearchBot", "ChatGPT-User", "PerplexityBot", "Claude-SearchBot", "Claude-User", "Googlebot", "Bingbot"].map(agent => ({ agent, kind: "search", allowed: robotsAllows(robots, agent, pagePath) })),
+            ...AI_TRAINING_BOTS.map(agent => ({ agent, kind: "training", allowed: robotsAllows(robots, agent, "/") })),
+          ],
+        },
         tech: detectTech(html, Object.fromEntries(res.headers.entries()), (res.headers.getSetCookie?.() ?? []).map(c => c.split("=")[0].trim())),
       },
     });

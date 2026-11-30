@@ -12,7 +12,7 @@ type TilePage = { responseMs: number; bytes: number; words: number; links: { tot
 type Tile = { key: string; title: string; value: string; unit?: string; tone: Tone; label: string; note: string; color: string;
   meter?: { pct: number; marks: number[]; color: string }; split?: { name: string; n: number; color: string }[]; chips?: string[] };
 
-export function StatTiles({ page }: { page: TilePage }) {
+export function StatTiles({ page, compact = false }: { page: TilePage; compact?: boolean }) {
   const kb = (b: number) => (b >= 1_000_000 ? `${(b / 1_000_000).toFixed(1)} MB` : `${Math.round(b / 1000)} KB`);
   const ms = page.responseMs, size = page.bytes, words = page.words;
   const alt = page.images.total ? Math.round(((page.images.total - page.images.missingAlt) / page.images.total) * 100) : 100;
@@ -38,9 +38,29 @@ export function StatTiles({ page }: { page: TilePage }) {
       chips: page.schemaTypes.slice(0, 4), note: page.schemaTypes.length > 4 ? `+${page.schemaTypes.length - 4} more` : page.schemaTypes.length ? "Structured data found" : "No structured data" },
   ];
   return (
-    <div className="st-grid">
+    <div className={`st-grid${compact ? " compact" : ""}`}>
       {tiles.map(t => {
         const total = t.split?.reduce((a, b) => a + b.n, 0) || 0;
+        if (compact) {
+          // Ring fill = how good the number is (full ring = great); the value sits in the middle.
+          const fill = t.key === "rt" ? Math.max(0, 1 - page.responseMs / 3000) : t.key === "size" ? Math.max(0, 1 - page.bytes / 1_500_000)
+            : t.key === "words" ? Math.min(page.words / 1000, 1) : t.key === "links" ? Math.min(page.links.internal / 20, 1)
+            : t.key === "img" ? (page.images.total ? (page.images.total - page.images.missingAlt) / page.images.total : 1) : Math.min(page.schemaTypes.length / 4, 1);
+          const C = 2 * Math.PI * 22;
+          const short = t.key === "words" && page.words >= 10000 ? `${Math.round(page.words / 1000)}k` : t.key === "words" && page.words >= 1000 ? `${(page.words / 1000).toFixed(1)}k` : t.value.replace(" ", "");
+          return (
+            <div className={`st-ring-tile ${t.tone}`} key={t.key} title={`${t.label} · ${t.note}`}>
+              <svg viewBox="0 0 56 56" className="st-ring" role="img" aria-label={`${t.title}: ${t.value}${t.unit ?? ""}, ${t.label}`}>
+                <circle cx="28" cy="28" r="22" className="trk" />
+                <circle cx="28" cy="28" r="22" className="fil" style={{ stroke: STATUS[t.tone] }} strokeDasharray={`${Math.max(fill, 0.03) * C} ${C}`} transform="rotate(-90 28 28)" />
+                <text x="28" y={t.unit ? 26 : 29} textAnchor="middle" dominantBaseline="middle" className={`v${short.length > 4 ? " long" : ""}`}>{short}</text>
+                {t.unit && <text x="28" y="38" textAnchor="middle" className="u">{t.unit}</text>}
+              </svg>
+              <strong>{t.title}</strong>
+              <span className={`st-badge ${t.tone}`} title={t.label}><ToneIcon t={t.tone} /> {t.label.length > 10 ? (t.tone === "pass" ? "Good" : t.tone === "warn" ? "Improve" : "Fix") : t.label}</span>
+            </div>
+          );
+        }
         return (
           <div className={`st-tile ${t.tone}`} key={t.key} style={{ ["--accent" as string]: t.color }}>
             <div className="st-top"><span className="st-dot" /><span className="st-title">{t.title}</span><span className={`st-badge ${t.tone}`}><ToneIcon t={t.tone} /> {t.label}</span></div>

@@ -1,16 +1,17 @@
 {
   "manifest_version": 3,
-  "name": "Backlink Generator: Free DA PA Checker & Backlink Maker",
+  "name": "Backlink Generator: SEO Checker, DA PA & Sitemap Indexing",
   "short_name": "Backlink Generator",
-  "version": "1.0.0",
-  "description": "See Moz DA, PA, spam score and OpenPageRank for any website in one click, then create free discovery backlinks for your own site.",
+  "version": "2.0.0",
+  "description": "One-click SEO check for any page, sitemap indexability, tech detection, page speed, DA/PA, Google results and Maps listings.",
   "homepage_url": "https://www.backlinkgenerator.in/?ref=extension",
   "action": {
-    "default_title": "Backlink Generator: check this site",
+    "default_title": "Backlink Generator: check this page",
     "default_popup": "popup.html",
     "default_icon": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" }
   },
   "icons": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
-  "permissions": ["activeTab"],
-  "host_permissions": ["https://www.backlinkgenerator.in/*"]
+  "permissions": ["activeTab", "scripting", "storage"],
+  "host_permissions": ["https://www.backlinkgenerator.in/*"],
+  "optional_host_permissions": ["<all_urls>"]
 }

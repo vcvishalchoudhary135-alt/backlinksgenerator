@@ -8,37 +8,69 @@
 <body>
   <header class="top">
     <img class="logo" src="icons/icon48.png" alt="" width="34" height="34" />
-    <div class="brand">
-      <strong>Backlink Generator</strong>
-      <small>Free SEO toolkit</small>
-    </div>
+    <div class="brand"><strong>Backlink Generator</strong><small id="mode-label">Free SEO toolkit</small></div>
     <a class="open" href="https://www.backlinkgenerator.in/dashboard?ref=extension" target="_blank" rel="noopener" title="Open dashboard">↗</a>
   </header>
 
-  <main>
-    <!-- Not on a website (new tab, settings, store pages) -->
-    <section id="empty" class="empty" hidden>
-      <div class="empty-icon">🌐</div>
-      <strong>Open any website</strong>
-      <p>Then click this icon to see its Domain Authority, Page Authority and spam score.</p>
-    </section>
+  <!-- Not a web page (new tab, settings, store) -->
+  <section id="view-none" class="view" hidden>
+    <div class="empty"><div class="empty-icon">🌐</div><strong>Open any website</strong>
+      <p>Then click this icon for a full SEO check. It also works on Google search results and Google Maps listings.</p>
+      <button class="btn primary" id="open-report-empty">Check many pages or a sitemap</button>
+    </div>
+  </section>
 
-    <section id="site-area" hidden>
-      <div class="site">
-        <img id="favicon" class="favicon" alt="" width="22" height="22" />
-        <div class="site-text">
-          <strong id="domain">example.com</strong>
-          <small>Current tab</small>
+  <!-- Website: one-page SEO check -->
+  <section id="view-page" class="view" hidden>
+    <div class="site"><img id="favicon" class="favicon" alt="" width="22" height="22" /><div class="site-text"><strong id="domain">example.com</strong><small id="page-path">/</small></div></div>
+    <nav class="tabs" role="tablist">
+      <button data-tab="overview" class="active">Overview</button>
+      <button data-tab="details">Details</button>
+      <button data-tab="tech">Tech</button>
+      <button data-tab="speed">Speed</button>
+      <button data-tab="authority">Authority</button>
+    </nav>
+
+    <div class="tab" data-panel="overview">
+      <div id="page-loading" class="loading"><div class="shimmer ring-shimmer wide"></div><div class="shimmer line"></div><div class="shimmer line"></div><div class="shimmer line"></div></div>
+      <div id="page-error" class="status" hidden></div>
+      <div id="overview" hidden>
+        <div class="score-row">
+          <div class="gauge-ring big" id="score-ring"><span id="score">–</span><em>/100</em></div>
+          <div class="score-summary"><strong id="score-label">SEO score</strong>
+            <div class="counts"><span class="c-fail" id="n-fail">0</span> to fix · <span class="c-warn" id="n-warn">0</span> to improve · <span class="c-pass" id="n-pass">0</span> passed</div>
+          </div>
         </div>
+        <h3>Fix these first</h3>
+        <ul class="checks" id="fix-list"></ul>
+        <details class="passed"><summary>Passed checks</summary><ul class="checks" id="pass-list"></ul></details>
       </div>
+    </div>
 
-      <!-- Loading shimmer -->
-      <div id="loading" class="loading" hidden>
-        <div class="shimmer ring-shimmer"></div><div class="shimmer ring-shimmer"></div>
-        <div class="shimmer line"></div><div class="shimmer line short"></div>
+    <div class="tab" data-panel="details" hidden><div id="details"></div></div>
+
+    <div class="tab" data-panel="tech" hidden>
+      <p class="hint">What this website is built with, from its HTML, headers and scripts.</p>
+      <div id="tech-list" class="tech"></div>
+    </div>
+
+    <div class="tab" data-panel="speed" hidden>
+      <label class="toggle"><input type="checkbox" id="auto-speed" /><span></span> Check speed automatically when I open this</label>
+      <button class="btn primary" id="speed-btn">Check page speed</button>
+      <div id="speed-loading" class="loading" hidden><div class="shimmer ring-shimmer wide"></div><div class="shimmer line"></div></div>
+      <div id="speed-result" hidden>
+        <div class="score-row"><div class="gauge-ring big" id="speed-ring"><span id="speed-score">–</span><em>mobile</em></div>
+          <div class="score-summary"><strong>Google PageSpeed</strong><div class="counts" id="speed-field"></div></div></div>
+        <div class="stats" id="speed-stats"></div>
+        <ul class="checks" id="speed-opps"></ul>
       </div>
+      <p class="status" id="speed-error" hidden></p>
+      <p class="hint">Runs Google's PageSpeed test (mobile). It takes 10–30 seconds.</p>
+    </div>
 
-      <!-- Results -->
+    <div class="tab" data-panel="authority" hidden>
+      <button class="btn primary" id="check"><span>Check DA / PA</span></button>
+      <div id="loading" class="loading" hidden><div class="shimmer ring-shimmer"></div><div class="shimmer ring-shimmer"></div></div>
       <div id="result" hidden>
         <div class="gauges">
           <div class="gauge" id="da-gauge"><div class="gauge-ring"><span id="da">–</span></div><small>Domain Authority</small></div>
@@ -51,22 +83,43 @@
           <div><small>Domain age</small><b id="age">–</b></div>
         </div>
       </div>
-
       <p id="status" class="status"></p>
+    </div>
 
-      <button id="check" class="btn primary"><span>Check DA / PA</span></button>
-      <button id="generate" class="btn gold"><span>⚡ Generate free backlinks</span></button>
-      <p class="note"><span class="tick">✓</span> 3 free discovery backlinks every day</p>
-    </section>
-  </main>
+    <div class="actions">
+      <button id="open-report" class="btn secondary">📄 Check all pages (sitemap)</button>
+      <button id="generate" class="btn gold">⚡ Generate free backlinks</button>
+    </div>
+  </section>
 
+  <!-- Google search results -->
+  <section id="view-serp" class="view" hidden>
+    <div class="site"><div class="site-text"><small>Google search</small><strong id="serp-query">…</strong></div></div>
+    <button class="btn primary" id="serp-check">Check authority of these results</button>
+    <p class="status" id="serp-status" hidden></p>
+    <ol class="serp" id="serp-list"></ol>
+    <p class="hint">Reads the results on this page only when you click. Nothing runs on Google in the background.</p>
+  </section>
+
+  <!-- Google Maps business listing -->
+  <section id="view-maps" class="view" hidden>
+    <div id="maps-empty" class="empty" hidden><div class="empty-icon">📍</div><strong>Open a business listing</strong><p>Click a business on Google Maps, then open this again to check its local SEO.</p></div>
+    <div id="maps-result" hidden>
+      <div class="site"><div class="site-text"><small id="maps-category">Business</small><strong id="maps-name">…</strong></div></div>
+      <div class="score-row"><div class="gauge-ring big" id="maps-ring"><span id="maps-score">–</span><em>/100</em></div>
+        <div class="score-summary"><strong>Local SEO score</strong><div class="counts" id="maps-rating"></div></div></div>
+      <ul class="checks" id="maps-checks"></ul>
+      <button class="btn primary" id="maps-website" hidden>Check this business's website</button>
+    </div>
+  </section>
+
+  <p class="note"><span class="tick">✓</span> Free · no login · nothing collected</p>
   <footer>
-    <a href="https://www.backlinkgenerator.in/dashboard?ref=extension" target="_blank" rel="noopener">Dashboard</a>
-    <span>·</span>
-    <a href="https://www.backlinkgenerator.in/website-audit?ref=extension" target="_blank" rel="noopener">SEO audit</a>
-    <span>·</span>
+    <a href="https://www.backlinkgenerator.in/dashboard?ref=extension" target="_blank" rel="noopener">Dashboard</a><span>·</span>
+    <a href="https://www.backlinkgenerator.in/website-audit?ref=extension" target="_blank" rel="noopener">Full audit</a><span>·</span>
     <a href="https://www.backlinkgenerator.in/support?ref=extension" target="_blank" rel="noopener">Help</a>
   </footer>
+  <script src="collect.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

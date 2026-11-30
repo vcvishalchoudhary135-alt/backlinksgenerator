@@ -514,6 +514,22 @@ function renderOverview(score, checks) {
   const fails = checks.filter(c => c.status === "fail").length, warns = checks.filter(c => c.status === "warn").length;
   const scoreCls = score >= 80 ? "good" : score >= 50 ? "warn" : "bad";
   const h1 = p.h1.length;
+  const kwTop = (p.keywords?.two?.[0]) || (p.keywords?.one?.[0]);
+  const favItem = () => {
+    const src = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(new URL(p.url).hostname)}&sz=64`;
+    return `<div class="ov-item compact"><div class="ov-head"><span class="ov-ic fav"><img src="${src}" alt="" /></span><h4>Site icon</h4>${help("The favicon. Google shows it next to your site in mobile results and browser tabs.")}${badge(p.favicon ? "good" : "warn", p.favicon ? "Found" : "Missing")}</div><div class="ov-val">${p.favicon ? "Favicon linked in the page" : muted("No icon link in the page")}</div></div>`;
+  };
+  const stdItem = () => {
+    const keys = ["about", "contact", "privacy", "terms", "refund", "shipping", "disclaimer", "cookies", "faq", "blog"];
+    const found = keys.filter(k => p.standardPages?.[k]).length;
+    const miss = ["about", "contact", "privacy", "terms"].filter(k => !p.standardPages?.[k]);
+    return item("book", "Standard pages", "About, Contact, Privacy, Terms and similar pages that build trust.", miss.length ? `Missing: ${miss.join(", ")}` : `${found} of 10 linked`, badge(miss.length ? "warn" : "good", `${found}/10`), "compact");
+  };
+  const aiItem = () => {
+    const a = bgAeo(p);
+    const blocked = (p.aiBots || []).filter(b => b.kind === "search" && b.blocked).length;
+    return item("sparkle", "AI readiness", "Can ChatGPT, Perplexity and Google AI read and quote this page? Full details in the AI tab.", `${blocked ? `${blocked} AI search bots blocked` : "AI search bots allowed"} · llms.txt ${p.llms?.exists ? "found" : "missing"}`, badge(a.score >= 80 ? "good" : a.score >= 50 ? "warn" : "bad", `${a.score}/100`), "compact");
+  };
   $("ov").innerHTML = `
     <div class="card score-card">
       <div class="mini-ring ${scoreCls}" style="--v:${score}"><b>${score}</b></div>
@@ -537,6 +553,25 @@ function renderOverview(score, checks) {
       ${item("link", "Links", "Internal links help Google find your pages; nofollow links pass no credit.", `${p.links.internal} internal · ${p.links.external} external · ${p.links.nofollow} nofollow`, "", "compact")}
       ${item("code", "Schema", "Structured data (JSON-LD) for rich results and AI answers.", p.schema.length ? esc(p.schema.slice(0, 5).join(", ")) : muted("None"), badge(p.schema.length ? "good" : "warn", p.schema.length ? `${p.schema.length} types` : "Missing"), "compact")}
       ${item("share", "Open Graph", "How the page looks when shared on WhatsApp, Facebook and LinkedIn.", p.og.title ? esc(p.og.title) : muted("Missing"), badge(p.og.title && p.og.image ? "good" : "warn", p.og.title && p.og.image ? "Set" : "Incomplete"), "compact")}
+    </div>
+    <h3 class="ov-sub">More about this page</h3>
+    <div class="card grid2">
+      ${favItem()}
+      ${item("lock", "HTTPS", "A secure connection. Browsers warn visitors on http:// pages.", /^https:/.test(finalUrl) ? `Secure${p.headers?.hsts ? " · HSTS on" : ""}${p.mixedCount ? ` · ${p.mixedCount} http files` : ""}` : "Not secure", badge(/^https:/.test(finalUrl) && !p.mixedCount ? "good" : "bad", /^https:/.test(finalUrl) ? (p.mixedCount ? "Mixed content" : "Secure") : "Not secure"), "compact")}
+      ${item("globe", "Mobile viewport", "Makes the page fit phone screens. Google indexes the mobile version.", p.viewport ? esc(p.viewport) : muted("Missing"), badge(p.viewport ? "good" : "bad", p.viewport ? "Mobile ready" : "Missing"), "compact")}
+      ${item("file", "robots.txt", "The file that tells crawlers which pages they may visit.", p.robotsTxt ? (p.robotsTxt.blocked ? "Blocks this page" : p.robotsTxt.exists ? "Found · page allowed" : "Not found") : muted("Not checked"), p.robotsTxt ? badge(p.robotsTxt.blocked ? "bad" : p.robotsTxt.exists ? "good" : "warn", p.robotsTxt.blocked ? "Blocked" : p.robotsTxt.exists ? "Allowed" : "Missing") : "", "compact")}
+      ${item("map", "XML sitemap", "A list of your pages for search engines. Submit it in Search Console.", p.sitemap?.exists ? `${p.sitemap.count.toLocaleString()} URLs` : muted("Not found"), p.sitemap ? badge(p.sitemap.exists ? "good" : "warn", p.sitemap.exists ? "Found" : "Missing") : "", "compact")}
+      ${item("share", "Twitter / X card", "How the link looks when shared on X (Twitter).", p.twitter.card ? esc(p.twitter.card) : muted("Missing"), badge(p.twitter.card ? "good" : "warn", p.twitter.card ? "Set" : "Missing"), "compact")}
+      ${item("globe", "Hreflang", "Tells Google which language or country each version of the page is for.", p.hreflang.length ? esc(p.hreflang.slice(0, 6).map(x => x.lang).join(", ")) : muted("Not used"), p.hreflang.length ? badge("good", `${p.hreflang.length} versions`) : "", "compact")}
+      ${item("code", "Page size", "Size of the HTML and how much of it is readable text.", `${Math.round(p.htmlSize / 1024)} KB · ${p.textRatio}% text`, badge(p.htmlSize <= 600000 ? "good" : "warn", p.htmlSize <= 600000 ? "OK" : "Heavy"), "compact")}
+      ${item("pen", "Author", "Who wrote or reviewed the page. Builds trust with Google and AI.", p.author ? esc(p.author) : muted("Not shown"), badge(p.author ? "good" : "warn", p.author ? "Shown" : "Missing"), "compact")}
+      ${item("refresh", "Last updated", "A visible, recent date tells users and AI the content is fresh.", p.dates.modified || p.dates.published ? esc((p.dates.modified || p.dates.published).slice(0, 10)) : muted("No date"), badge(p.dates.modified || p.dates.published ? "good" : "warn", p.dates.modified ? "Updated" : p.dates.published ? "Published" : "Missing"), "compact")}
+      ${item("lock", "Cookie banner", "A consent banner is needed if you use analytics or ads (EU/UK, and India's DPDP Act).", p.consent ? esc(p.consent) : muted("None found"), badge(p.consent ? "good" : "warn", p.consent ? "Found" : "Missing"), "compact")}
+      ${stdItem()}
+      ${aiItem()}
+      ${item("words", "Top keyword", "The phrase used most on this page.", kwTop ? `“${esc(kwTop.phrase)}” · ${kwTop.count}×` : muted("Not enough text"), kwTop ? badge(kwTop.density <= 3.5 ? "good" : "warn", `${kwTop.density}%`) : "", "compact")}
+      ${item("cpu", "Built with", "Main technology found on this site.", (p.tech || []).length ? esc(p.tech.slice(0, 3).map(t => t.name).join(", ")) : muted("Not recognised"), (p.tech || []).length ? badge("good", `${p.tech.length} found`) : "", "compact")}
+      ${item("link", "Links on page", "Total links, and how many open in a new tab or are sponsored.", `${p.links.total} total · ${p.links.sponsored + p.links.ugc} sponsored/UGC`, "", "compact")}
     </div>`;
   $("ov").hidden = false;
   $("see-fixes").addEventListener("click", () => selectTab("fixes"));

@@ -79,6 +79,13 @@ const PRO_UPSELL: Upsell = {
 const band = (score: number) => score >= 80 ? { tone: "strong", label: "Strong", Icon: CircleCheck } : score >= 50 ? { tone: "fair", label: "Needs work", Icon: CircleAlert } : { tone: "weak", label: "Critical issues", Icon: CircleX };
 const kb = (bytes: number) => bytes >= 1_000_000 ? `${(bytes / 1_000_000).toFixed(1)} MB` : `${Math.round(bytes / 1000)} KB`;
 
+// The last result stays for this browser tab (survives a refresh) until a new run or "New audit".
+const SESSION_KEY = "lp-audit-last";
+export const AUDIT_SESSION_KEYS = [SESSION_KEY, "lp-audit-batch-pages", "lp-audit-batch-list", "lp-audit-batch-compare"];
+function saveSession(value: unknown) { try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(value)); } catch { /* full or blocked */ } }
+function loadSession<T>(): T | null { try { return JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null"); } catch { return null; } }
+const sameUrl = (a: string, b: string) => { const n = (u: string) => u.trim().replace(/^https?:\/\//i, "").replace(/^www\./i, "").replace(/\/+$/, "").toLowerCase(); return n(a) === n(b); };
+
 async function authHeaders(): Promise<Record<string, string>> {
   const token = (await supabase.auth.getSession()).data.session?.access_token;
   return token ? { "Content-Type": "application/json", Authorization: `Bearer ${token}` } : { "Content-Type": "application/json" };
@@ -251,6 +258,24 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
   const [signInNext, setSignInNext] = useState("/website-audit");
   const [auditMode, setAuditMode] = useState<"single" | BatchMode>("single");
   const [backTo, setBackTo] = useState<BatchMode | null>(null);
+  const [batchRan, setBatchRan] = useState<Record<string, boolean>>({});
+  const [resetKey, setResetKey] = useState(0);
+  const [siteSaved, setSiteSaved] = useState<"" | "saving" | "saved" | "error">("");
+  // "New audit": forget the saved results and show the intro and form again.
+  const newAudit = () => {
+    try { AUDIT_SESSION_KEYS.forEach(k => sessionStorage.removeItem(k)); } catch { /* blocked */ }
+    setReport(null); setSpeed(null); setSpeedState("idle"); setBackTo(null); setBatchRan({}); setResetKey(k => k + 1); setSiteSaved(""); setError(""); setPaywall("");
+    if (window.location.search.includes("url=")) window.history.replaceState(null, "", window.location.pathname);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  const addSite = async () => {
+    if (!report) return;
+    setSiteSaved("saving");
+    try {
+      const res = await fetch("/api/sites", { method: "POST", headers: await authHeaders(), body: JSON.stringify({ url: new URL(report.finalUrl).origin, type: "website" }) });
+      setSiteSaved(res.ok ? "saved" : "error");
+    } catch { setSiteSaved("error"); }
+  };
   const [fullShot, setFullShot] = useState(false);
   const resumed = useRef(false);
   const resultsRef = useRef<HTMLDivElement>(null);
@@ -300,6 +325,14 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
       if (linkTarget.current) setUrl(linkTarget.current);
     }
     const target = linkTarget.current;
+    if (mode === "full" && !linkRan.current) {
+      const saved = loadSession<{ report: Report; speed: Speed | null }>();
+      if (saved?.report && (!target || sameUrl(target, saved.report.url) || sameUrl(target, saved.report.finalUrl))) {
+        linkRan.current = true;
+        setReport(saved.report); setSpeed(saved.speed ?? null); setStatus("issues"); setCategory("all");
+        return;
+      }
+    }
     if (!target || mode === "form" || linkRan.current) return;
     if (!session) { setSignInNext(`${TOOL_PATHS.audit}?url=${encodeURIComponent(target)}`); setSignIn(true); return; }
     linkRan.current = true; resumed.current = true;
@@ -331,6 +364,7 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
     try {
       const data = await post<Report>("/api/tools/site-audit", { url: target });
       setReport(data);
+      if (mode === "full") saveSession({ report: data, speed: null });
       if (data.usage) setUsage(data.usage);
       setStatus("issues");
       setCategory("all");
@@ -338,7 +372,7 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
       if (withSpeed && !data.teaser) {
         setSpeedState("loading");
         post<Speed>("/api/tools/pagespeed", { url: data.finalUrl, fullPage: true })
-          .then(result => { setSpeed(result); setSpeedState("idle"); })
+          .then(result => { setSpeed(result); setSpeedState("idle"); if (mode === "full") saveSession({ report: data, speed: result }); })
           .catch(cause => { setSpeedError((cause as Error).message); setSpeedState("error"); });
       }
       requestAnimationFrame(() => resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
@@ -409,7 +443,7 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
 
   return (
     <>
-      <section className="audit-hero">
+      <section className={`audit-hero${mode === "full" && ((auditMode === "single" && report) || (auditMode !== "single" && batchRan[auditMode])) ? " compact" : ""}`}>
         <div className="audit-hero-glow" />
         <div className="container audit-hero-grid">
           <div className="audit-hero-copy">
@@ -424,8 +458,8 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
               </div>
             )}
             {mode === "full" && (["pages", "list", "compare"] as const).map(m => (
-              <div key={m} hidden={auditMode !== m}>
-                <AuditModes mode={m} active={auditMode === m} pro={!!pro} signedIn={!!session} initialUrl={url}
+              <div key={`${m}-${resetKey}`} hidden={auditMode !== m}>
+                <AuditModes mode={m} active={auditMode === m} onNew={newAudit} onRan={() => setBatchRan(r => ({ ...r, [m]: true }))} pro={!!pro} signedIn={!!session} initialUrl={url}
                   onOpen={(r: PageReport) => { setReport(r as unknown as Report); setSpeed(null); setSpeedState("idle"); setStatus("issues"); setCategory("all"); setBackTo(m); setAuditMode("single"); requestAnimationFrame(() => resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })); }}
                   onPaywall={message => { setPaywall(message); loadUsage(); }}
                   onNeedSignIn={() => { setSignInNext(TOOL_PATHS.audit); setSignIn(true); }} />
@@ -495,14 +529,15 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={p.favicon} alt="" width={28} height={28} onError={e => { e.currentTarget.style.visibility = "hidden"; }} />
                 <div>
-                  <strong>{p.title || "Untitled page"}</strong>
+                  <strong>{host.replace(/^www\./, "")}</strong>
                   <a href={report.finalUrl} target="_blank" rel="noreferrer nofollow">{report.finalUrl} <ExternalLink /></a>
+                  {p.title && <small className="audit-site-title">{p.title}</small>}
                 </div>
               </div>
               {report.teaser ? (
               <div className="audit-actions">
                 <button type="button" className="button button-primary" onClick={askToSignIn}><Lock /> Unlock the full report</button>
-                <button type="button" className="button button-secondary" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}><RotateCcw /> New audit</button>
+                <button type="button" className="button button-secondary" onClick={newAudit}><RotateCcw /> New audit</button>
               </div>
               ) : (
               <div className="audit-actions">
@@ -510,7 +545,8 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
                   {downloading ? <><LoaderCircle className="spin" /> Building PDF (~20 s)…</> : <><FileDown /> PDF report {!pro && <span className="audit-pro-tag"><Crown /> PRO</span>}</>}
                 </button>
                 <button type="button" className="button button-secondary" onClick={downloadCsv}><Download /> CSV {!pro && <Lock className="audit-lock" />}</button>
-                <button type="button" className="button button-secondary" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}><RotateCcw /> New audit</button>
+                {mode === "full" && session && <button type="button" className="button button-secondary" onClick={addSite} disabled={siteSaved === "saving" || siteSaved === "saved"}>{siteSaved === "saved" ? <><Check /> In my websites</> : siteSaved === "saving" ? <><LoaderCircle className="spin" /> Adding…</> : siteSaved === "error" ? <>Couldn&apos;t add, retry</> : <><Globe /> Add to my websites</>}</button>}
+                <button type="button" className="button button-secondary" onClick={newAudit}><RotateCcw /> New audit</button>
               </div>
               )}
             </div>

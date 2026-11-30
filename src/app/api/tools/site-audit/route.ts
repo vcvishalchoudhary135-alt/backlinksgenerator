@@ -187,6 +187,12 @@ export async function POST(request: Request) {
       throw new HttpError(422, "Couldn't load that page. The site may be down, slow or blocking automated visits.");
     }
     const responseMs = Date.now() - started;
+    // A bot firewall (Vercel Security Checkpoint, Cloudflare challenge) answered instead of the real page.
+    const mitigated = page.res.headers.get("x-vercel-mitigated") || page.res.headers.get("cf-mitigated");
+    if (mitigated === "challenge" || page.res.headers.get("x-vercel-challenge-token")) {
+      page.res.body?.cancel().catch(() => {});
+      throw new HttpError(422, `${pageUrl.hostname} has a bot firewall turned on (${page.res.headers.get("x-vercel-challenge-token") || /vercel/i.test(page.res.headers.get("server") || "") ? "Vercel Security Checkpoint" : "a challenge page"}), so our checker only sees a "verify you are human" page. Allow SEO tools in the firewall (or turn off Attack Challenge Mode) and run the audit again. This didn't use up an audit.`);
+    }
     // Charged only once the page loads, so typos and unreachable sites don't use up an audit.
     // Guests get the full report too, capped at TEASERS_DAILY audits a day per IP.
     const user = await optionalUser(request);

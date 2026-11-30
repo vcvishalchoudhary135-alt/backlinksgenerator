@@ -32,14 +32,19 @@ async function api<T>(url: string, body: unknown): Promise<T> {
   return data as T;
 }
 
-export default function AuditModes({ mode, active = true, pro, signedIn, initialUrl, onOpen, onPaywall, onNeedSignIn }: {
-  mode: BatchMode; active?: boolean; pro: boolean; signedIn: boolean; initialUrl: string;
+export default function AuditModes({ mode, active = true, onRan, onNew, pro, signedIn, initialUrl, onOpen, onPaywall, onNeedSignIn }: {
+  mode: BatchMode; active?: boolean; onRan?: () => void; onNew?: () => void; pro: boolean; signedIn: boolean; initialUrl: string;
   onOpen: (report: PageReport) => void; onPaywall: (message: string) => void; onNeedSignIn: () => void;
 }) {
   const [site, setSite] = useState(initialUrl);
   const [list, setList] = useState("");
   const [sites, setSites] = useState<string[]>([initialUrl, ""]);
   const [rows, setRows] = useState<Row[]>([]);
+  // Finished results stay for this tab (refresh-safe) until a new run or "New audit".
+  const key = `lp-audit-batch-${mode}`;
+  useEffect(() => {
+    try { const saved = JSON.parse(sessionStorage.getItem(key) || "null") as Row[] | null; if (saved?.length) { setRows(saved); onRan?.(); } } catch { /* ignore */ }
+  }, []);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
@@ -59,6 +64,7 @@ export default function AuditModes({ mode, active = true, pro, signedIn, initial
       else if (start.truncated) setNote(`Found ${start.found} ${mode === "compare" ? "sites" : "pages"}; checking the first ${start.urls.length}${pro ? "" : " on the free plan (Pro checks up to 25)"}.`);
       const queue: Row[] = start.urls.map(url => ({ url, state: "queued" }));
       setRows(queue);
+      onRan?.();
       let next = 0;
       const worker = async () => {
         while (next < queue.length) {
@@ -70,6 +76,7 @@ export default function AuditModes({ mode, active = true, pro, signedIn, initial
         }
       };
       await Promise.all(Array.from({ length: 3 }, worker));
+      try { sessionStorage.setItem(key, JSON.stringify(queue)); } catch { /* too big or blocked */ }
     } catch (cause) {
       const status = (cause as { status?: number }).status;
       if (status === 402) onPaywall((cause as Error).message);
@@ -136,7 +143,7 @@ export default function AuditModes({ mode, active = true, pro, signedIn, initial
             <div className={`am-stat ${done.some(r => r.report!.counts.fail) ? "bad" : "good"}`}><small>Failed checks</small><b>{done.reduce((s, r) => s + r.report!.counts.fail, 0)}</b></div>
           </div>
           <div className="am-card">
-            <div className="am-card-head"><h3><ListTree /> Pages</h3><button type="button" className="button button-secondary" onClick={csv} disabled={!done.length}><Download /> CSV</button></div>
+            <div className="am-card-head"><h3><ListTree /> Pages</h3><span className="am-head-btns"><button type="button" className="button button-secondary" onClick={csv} disabled={!done.length}><Download /> CSV</button>{onNew && <button type="button" className="button button-secondary" onClick={onNew}>New audit</button>}</span></div>
             <div className="tool-table-wrap">
               <table className="tool-table am-table">
                 <thead><tr><th>Page</th><th>Status</th><th>SEO</th><th>Issues</th><th>Title</th><th>Description</th><th>Words</th><th>Speed</th><th /></tr></thead>
@@ -164,13 +171,13 @@ export default function AuditModes({ mode, active = true, pro, signedIn, initial
         </>
       )}
 
-      {mode === "compare" && rows.length > 0 && <Compare rows={rows} onOpen={onOpen} />}
+      {mode === "compare" && rows.length > 0 && <Compare rows={rows} onOpen={onOpen} onNew={onNew} />}
       </div>; return !active ? null : target ? createPortal(out, target) : out; })()}
     </div>
   );
 }
 
-function Compare({ rows, onOpen }: { rows: Row[]; onOpen: (r: PageReport) => void }) {
+function Compare({ rows, onOpen, onNew }: { rows: Row[]; onOpen: (r: PageReport) => void; onNew?: () => void }) {
   const reps = rows.map(r => r.report);
   const best = (vals: (number | null)[], high = true) => { const v = vals.filter((x): x is number => x !== null); return v.length ? (high ? Math.max(...v) : Math.min(...v)) : null; };
   const metric = (label: string, get: (p: PageReport) => number | null, opts: { high?: boolean; fmt?: (n: number) => string; tone?: (n: number) => string } = {}) => {
@@ -183,6 +190,7 @@ function Compare({ rows, onOpen }: { rows: Row[]; onOpen: (r: PageReport) => voi
   const cats = reps.find(Boolean)?.categories ?? [];
   return (
     <div className="am-card am-compare">
+      {onNew && <div className="am-card-head"><h3>Comparison</h3><button type="button" className="button button-secondary" onClick={onNew}>New audit</button></div>}
       <div className="tool-table-wrap">
         <table className="tool-table">
           <thead>

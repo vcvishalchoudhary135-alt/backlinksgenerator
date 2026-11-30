@@ -4365,3 +4365,19 @@ footer .logo-badge { color: #c3cddb; }
 .am-section { padding-top: 18px; }
 .am-out { margin-top: 0; }
 .am-back { margin-bottom: 4px; justify-self: start; }
+
+/* Dashboard audit: once results show, the intro collapses to a slim bar with the tabs and the form */
+.audit-hero.compact { padding-top: 18px; padding-bottom: 18px; }
+.audit-hero.compact .audit-hero-grid { grid-template-columns: 1fr; padding-top: 0; padding-bottom: 0; min-height: 0; }
+.audit-hero.compact .audit-hero-copy > .eyebrow, .audit-hero.compact .audit-hero-copy > h1, .audit-hero.compact .audit-hero-copy > p,
+.audit-hero.compact .audit-hero-proof, .audit-hero.compact .audit-hero-visual { display: none; }
+.audit-hero.compact .audit-modes { margin-top: 0; }
+
+/* Results showing: the intro and form are hidden completely ("New audit" brings them back) */
+.audit-hero.compact { display: none; }
+.audit-site-title { display: block; margin-top: 2px; font-size: 12.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 520px; }
+.am-head-btns { display: inline-flex; gap: 8px; }
+
+/* Dashboard audit: results use the same full width as the banner card */
+.ws-tool .audit-results-section { padding: 0 0 24px; background: none; }
+.ws-tool .audit-results-section > .container { width: 100%; max-width: none; margin: 0; padding-left: 0; padding-right: 0; }

@@ -1,7 +1,7 @@
 // Popup: works on any website (full one-page SEO check), Google search results (authority of
 // each result). Page reading happens only when the
 // user clicks the icon (activeTab + scripting). Authority and speed use backlinkgenerator.in's APIs.
-const SITE = "https://www.backlinkgenerator.in";
+// SITE comes from config.js
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 let tab = null, page = null, origin = "", host = "";

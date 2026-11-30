@@ -1,7 +1,7 @@
 // Full-tab report: checks every page in a sitemap (or a custom list of URLs) with the same engine as
 // the popup, and says whether each page is indexable and why not. Requests go straight from the
 // browser to the site being checked; only page speed uses backlinkgenerator.in's API.
-const SITE = "https://www.backlinkgenerator.in";
+// SITE comes from config.js
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const ALL = { origins: ["<all_urls>"] };

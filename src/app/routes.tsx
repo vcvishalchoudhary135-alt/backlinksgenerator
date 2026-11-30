@@ -1178,7 +1178,7 @@ function safeNext(value: string | null) {
 }
 
 // Sign-in popup shown before a guest's free run. `next` is where they land after signing in.
-export function SignInGate({ title, copy, next, onClose, site, perks }: { title: string; copy: string; next: string; onClose: () => void; site?: string; perks?: [ReactNode, string, string][] }) {
+export function SignInGate({ title, copy, next, onClose, site, perks, ready = "Ready to audit" }: { title: string; copy: string; next: string; onClose: () => void; site?: string; perks?: [ReactNode, string, string][]; ready?: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   useEffect(() => {
@@ -1195,6 +1195,8 @@ export function SignInGate({ title, copy, next, onClose, site, perks }: { title:
   const target = encodeURIComponent(next);
   let host = "";
   try { host = site ? new URL(/^https?:\/\//i.test(site) ? site : `https://${site}`).hostname.replace(/^www\./, "") : ""; } catch { host = ""; }
+  // A list of domains (DA/PA checker) is shown as written.
+  if (site && /[,\s]/.test(site.trim())) host = site.trim();
   // Rendered into <body> so it sits above the dashboard header and sidebar.
   return createPortal(
     <div className="modal-backdrop sg-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
@@ -1207,7 +1209,7 @@ export function SignInGate({ title, copy, next, onClose, site, perks }: { title:
           {host && (
             <div className="sg-site">
               <img src={`https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64`} alt="" width={28} height={28} />
-              <span><strong>{host}</strong><small>Ready to audit</small></span>
+              <span><strong>{host}</strong><small>{ready}</small></span>
               <em><Check /> Filled in</em>
             </div>
           )}

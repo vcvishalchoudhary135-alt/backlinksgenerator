@@ -2,8 +2,8 @@
 
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
-import { saveToolIntent, takeToolIntent, TOOL_PATHS } from "../../lib/tool-intent";
+import { takeToolIntent, TOOL_PATHS } from "../../lib/tool-intent";
+import { SignInGate, useAuth } from "../routes";
 import { CheckCircle2, Clock3, Download, Gauge, Globe, Info, LoaderCircle, ShieldCheck } from "lucide-react";
 
 type Row = {
@@ -109,24 +109,44 @@ export default function AuthorityTool({ mode = "full", hero = false }: { mode?: 
   const [data, setData] = useState<Checked | null>(null);
   const count = input.split(/[\n,]+/).filter(line => line.trim()).length;
 
-  const started = useRef(false);
-  // Dashboard: run what was entered on the public page (or a site's "Check authority" button).
+  // Dashboard: run what was entered on the public page (/tools/authority?domains=...), or a site's
+  // "Check authority" button. Signed-out visitors see the domains filled in and the sign-in popup;
+  // after signing in they come back to the same link and the check runs.
+  const { session, loading: authLoading } = useAuth();
+  const [signIn, setSignIn] = useState(false);
+  const [signInNext, setSignInNext] = useState<string>(TOOL_PATHS.authority);
+  const linkTarget = useRef<string | null>(null);
+  const linkRan = useRef(false);
   useEffect(() => {
-    if (mode !== "full" || started.current) return;
-    started.current = true;
-    const intent = takeToolIntent<{ domains: string }>("authority");
-    if (intent?.domains) { setInput(intent.domains); run(intent.domains); }
-  }, [mode]);
+    if (mode !== "full" || authLoading) return;
+    if (linkTarget.current === null) {
+      const fromLink = new URLSearchParams(window.location.search).get("domains")?.trim() || "";
+      const intent = takeToolIntent<{ domains: string }>("authority");
+      linkTarget.current = (fromLink || intent?.domains || "").slice(0, 2000);
+      if (linkTarget.current) setInput(linkTarget.current);
+    }
+    const target = linkTarget.current;
+    if (!target || linkRan.current) return;
+    if (!session) { askSignIn(target); return; }
+    linkRan.current = true;
+    setSignIn(false);
+    run(target);
+  }, [mode, authLoading, session]);
 
-  async function submit(event: FormEvent) {
+  function askSignIn(domains: string) {
+    setSignInNext(`${TOOL_PATHS.authority}?domains=${encodeURIComponent(domains)}`);
+    setSignIn(true);
+  }
+
+  function submit(event: FormEvent) {
     event.preventDefault();
-    // Public page: one domain is checked right here, free; more open the dashboard checker.
-    if (mode === "form" && count > 1) {
-      saveToolIntent("authority", { domains: input });
+    // Public page: the check runs in the dashboard (which asks signed-out visitors to sign in).
+    if (mode === "form") {
       setLoading(true);
-      router.push(TOOL_PATHS.authority);
+      router.push(`${TOOL_PATHS.authority}?domains=${encodeURIComponent(input.trim())}`);
       return;
     }
+    if (!session) { askSignIn(input.trim()); return; }
     run(input);
   }
 
@@ -229,6 +249,20 @@ export default function AuthorityTool({ mode = "full", hero = false }: { mode?: 
     </>
   );
 
+  const gate = signIn && (
+    <SignInGate
+      title="Sign in to check DA / PA"
+      copy="Create your free account in seconds. Your check starts right here as soon as you're in."
+      site={input.split(/[\n,]+/).map(d => d.trim()).filter(Boolean).slice(0, 3).join(", ") + (count > 3 ? ` +${count - 3} more` : "")}
+      perks={[
+        [<Gauge key="g" />, "Moz DA, PA and Spam Score", "For up to 10 domains at once, side by side"],
+        [<ShieldCheck key="s" />, "Authority Score and Tranco rank", "A second opinion from open link data"],
+        [<Download key="d" />, "Export to CSV", "Keep every result in your free dashboard"],
+      ]}
+      ready={count > 1 ? `${count} domains ready to check` : "Ready to check"}
+      next={signInNext} onClose={() => setSignIn(false)} />
+  );
+
   if (hero) {
     return (
       <>
@@ -252,6 +286,7 @@ export default function AuthorityTool({ mode = "full", hero = false }: { mode?: 
           </div>
         </section>
         {data && <div className="panel ws-tool-panel"><div className="tool-app">{results}</div></div>}
+        {gate}
       </>
     );
   }
@@ -262,7 +297,7 @@ export default function AuthorityTool({ mode = "full", hero = false }: { mode?: 
       {error && <div className="form-message">{error}</div>}
 
       {results}
-      {mode === "form" && data && <div className="tool-upsell">Check up to 10 domains at once and keep every result in your free dashboard. <Link href={TOOL_PATHS.authority}>Open the full checker →</Link></div>}
+      {gate}
     </div>
   );
 }

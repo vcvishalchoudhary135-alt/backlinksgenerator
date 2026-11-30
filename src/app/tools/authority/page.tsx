@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "DA/PA checker", robots: { index: fal
 // The public page sends its form here.
 export default function Page() {
   return (
-    <DashboardToolPage tool="authority" banner={false} title="DA/PA checker" copy="Moz Domain Authority, Page Authority, spam score, OpenPageRank and Tranco rank for up to 10 domains.">
+    <DashboardToolPage tool="authority" banner={false} guests title="DA/PA checker" copy="Moz Domain Authority, Page Authority, spam score, OpenPageRank and Tranco rank for up to 10 domains.">
       <AuthorityTool hero />
     </DashboardToolPage>
   );

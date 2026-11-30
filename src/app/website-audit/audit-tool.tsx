@@ -144,7 +144,7 @@ function ScoreRing({ score, size = 132, label, percent = false }: { score: numbe
     <svg className={`audit-ring ${band(score).tone}`} width={size} height={size} viewBox="0 0 120 120" role="img" aria-label={`${label ?? "Score"} ${score} out of 100`}>
       <circle cx="60" cy="60" r={r} className="track" />
       <circle cx="60" cy="60" r={r} className="fill" strokeDasharray={c} strokeDashoffset={c * (1 - score / 100)} />
-      <text x="60" y={percent ? 66 : 62} textAnchor="middle" className="num">{score}{percent && <tspan className="pct" dx="1">%</tspan>}</text>
+      <text x="60" y={percent ? 61 : 56} textAnchor="middle" dominantBaseline="middle" className="num">{score}{percent && <tspan className="pct" dx="1">%</tspan>}</text>
       {!percent && <text x="60" y="80" textAnchor="middle" className="of">/ 100</text>}
     </svg>
   );

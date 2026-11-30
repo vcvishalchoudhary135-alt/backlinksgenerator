@@ -4728,3 +4728,11 @@ footer .logo-badge { color: #c3cddb; }
 .area-delta.up { color: #137a45; background: #dcfce7; } .area-delta.down { color: #b42318; background: #fee4e2; }
 :root[data-theme="dark"] .ext-banner { background: var(--surface); border-color: var(--line); }
 :root[data-theme="dark"] .more-tools a { background: rgba(255, 255, 255, .03); border-color: var(--line); }
+
+/* Centre the number inside the extension banner's score circle */
+.ext-ring { display: flex; align-items: center; justify-content: center; gap: 1px; }
+.ext-ring b { line-height: 1; } .ext-ring small { line-height: 1; margin-top: 8px; }
+
+/* "Fix these first": number badge centred with its item */
+.audit-priorities li { align-items: center; }
+.audit-priorities .audit-num { align-self: center; flex: none; }

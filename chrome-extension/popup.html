@@ -17,7 +17,7 @@
         <button class="go" data-go="https://www.backlinkgenerator.in/?ref=extension"><b class="tile t-purple"><i data-icon="globe"></i></b><span>Try on a website</span></button>
         <button class="go" data-go="https://www.google.com/search?q=best+seo+tools"><b class="tile t-blue"><i data-icon="search"></i></b><span>Google search</span></button>
         <button class="go" data-go="https://www.google.com/maps/search/restaurants+near+me"><b class="tile t-pink"><i data-icon="pin"></i></b><span>Google Maps</span></button>
-        <button class="go" id="open-report-empty"><b class="tile t-green"><i data-icon="map"></i></b><span>Check a sitemap</span></button>
+        <button class="go" id="open-report-empty"><b class="tile t-green"><i data-icon="map"></i></b><span>Full site audit</span></button>
       </div>
       <p class="hint">Tip: after the page opens, click the extension icon again.</p>
     </div>
@@ -166,7 +166,8 @@
 
     <div class="fab-wrap">
       <div class="fab-menu" id="fab-menu" hidden role="menu">
-        <button id="open-report" class="fab-item" role="menuitem"><b class="tile t-green"><i data-icon="map"></i></b><span><strong>Check all pages</strong><small>Every page in the sitemap: indexable, SEO and AI score</small></span></button>
+        <button id="open-report" class="fab-item" role="menuitem"><b class="tile t-green"><i data-icon="map"></i></b><span><strong>Full site audit</strong><small>Open the full audit for this site on backlinkgenerator.in</small></span></button>
+        <button id="copy-all" class="fab-item" role="menuitem"><b class="tile t-blue"><i data-icon="file"></i></b><span><strong>Copy results</strong><small>Copy every result and issue to the clipboard</small></span></button>
         <button id="generate" class="fab-item" role="menuitem"><b class="tile t-amber"><i data-icon="bolt"></i></b><span><strong>Generate free backlinks</strong><small>Get this site discovered faster · 3 free a day</small></span></button>
       </div>
       <div class="ai-bubble" id="ai-bubble" role="button" tabindex="0" hidden>
@@ -217,5 +218,6 @@
   <script src="icons.js"></script>
   <script src="collect.js"></script>
   <script src="popup.js"></script>
+  <div class="toast" id="toast" hidden></div>
 </body>
 </html>

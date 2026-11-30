@@ -9,6 +9,6 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
     return true; // async reply
   }
   if (msg?.type === "bg-open-report" && /^https?:\/\//.test(msg.url || "")) {
-    chrome.tabs.create({ url: chrome.runtime.getURL(`report.html?url=${encodeURIComponent(msg.url)}`) });
+    chrome.tabs.create({ url: `${SITE}/website-audit?url=${encodeURIComponent(msg.url)}&ref=extension-serp` });
   }
 });

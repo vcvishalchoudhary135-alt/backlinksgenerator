@@ -590,3 +590,7 @@ body { width: 740px; }
 .tab { padding-bottom: 0; }
 .tab > :last-child, .card:last-child, #ov > .card:last-child { margin-bottom: 0; }
 .foot { margin-top: 0; }
+
+/* Toast */
+.toast { position: fixed; left: 50%; bottom: 60px; z-index: 2000; transform: translateX(-50%); padding: 10px 16px; border-radius: 12px; font-size: 14px; font-weight: 700; color: #fff;
+  background: #1b1838; box-shadow: 0 12px 28px rgba(23, 21, 43, .35); animation: pop .2s ease-out; }

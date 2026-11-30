@@ -245,6 +245,18 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
     runAudit(target);
   }, [session]);
 
+  // Links like /website-audit?url=example.com (from the Chrome extension) fill in the site and run it.
+  const fromLink = useRef(false);
+  useEffect(() => {
+    if (fromLink.current) return;
+    fromLink.current = true;
+    const target = new URLSearchParams(window.location.search).get("url")?.trim() || "";
+    if (!target || target.length > 2048) return;
+    resumed.current = true;
+    setUrl(target);
+    runAudit(target);
+  }, []);
+
   function submit(event: FormEvent) {
     event.preventDefault();
     // Public page: guests get the free preview right here; signed-in users get the full audit in the dashboard.

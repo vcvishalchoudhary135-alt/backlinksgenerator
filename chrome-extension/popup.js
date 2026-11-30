@@ -13,7 +13,8 @@ function ring(el, value, max = 100) {
   requestAnimationFrame(() => el.style.setProperty("--v", v));
 }
 const openTab = url => chrome.tabs.create({ url });
-const openReport = target => openTab(chrome.runtime.getURL(`report.html${target ? `?url=${encodeURIComponent(target)}` : ""}`));
+// Full audit on backlinkgenerator.in, with the target site filled in (it runs automatically).
+const openReport = target => openTab(`${SITE}/website-audit${target ? `?url=${encodeURIComponent(target)}&` : "?"}ref=extension`);
 
 // ── Signed-in user (copied from backlinkgenerator.in by account.js; name and email only) ──
 function showAccount(acct) {
@@ -743,3 +744,61 @@ function imageListHtml(p) {
   }).join("");
   return `<ul class="img-list">${rows}</ul>${(p.images.total > list.length) ? `<p class="hint">Showing the first ${list.length} of ${p.images.total} images.</p>` : ""}<p class="hint">Click an image to find it on the page.</p>`;
 }
+
+// Copy results: a plain-text report of everything checked, ready to paste in a doc, chat or ticket.
+function toast(text) {
+  const t = $("toast"); t.textContent = text; t.hidden = false;
+  clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 2200);
+}
+function buildReport() {
+  const p = page; if (!p) return "";
+  const { score, checks } = bgAnalyze(p), ai = bgAeo(p);
+  const L = [], line = (k, v) => L.push(`${k}: ${v}`);
+  const mark = s => (s === "fail" ? "✕" : s === "warn" ? "!" : "✓");
+  L.push(`SEO REPORT · ${p.headers?.finalUrl || p.url}`, `Checked ${new Date().toLocaleString()} with Backlink Generator (backlinkgenerator.in)`, "");
+  line("SEO score", `${score}/100`); line("AI readiness", `${ai.score}/100`);
+  L.push("", "── PAGE ──");
+  line("Title", `${p.title || "(missing)"} [${p.title.length} chars]`);
+  line("Description", `${p.description || "(missing)"} [${p.description.length} chars]`);
+  line("Canonical", p.canonicalAbs || "(missing)");
+  line("Robots", p.robots || "index, follow (default)"); line("X-Robots-Tag", p.headers?.xRobots || "none");
+  line("HTTP status", p.headers?.status ?? "unknown"); line("H1", p.h1.join(" | ") || "(missing)");
+  line("Words", p.wordCount); line("Language", p.lang || "(missing)");
+  line("Images", `${p.images.total} total, ${p.images.noAlt} without alt`);
+  line("Links", `${p.links.internal} internal, ${p.links.external} external, ${p.links.nofollow} nofollow`);
+  line("Schema", p.schema.join(", ") || "none"); line("Open Graph", p.og.title && p.og.image ? "set" : "incomplete");
+  if (p.sitemap) line("Sitemap", p.sitemap.exists ? `${p.sitemap.url} (${p.sitemap.count} URLs)` : "not found");
+  const fixes = checks.filter(c => c.status !== "pass");
+  L.push("", `── ISSUES TO FIX (${fixes.length}) ──`);
+  if (!fixes.length) L.push("None. Great on-page SEO.");
+  for (const c of fixes.sort((a, b) => (a.status === "fail" ? 0 : 1) - (b.status === "fail" ? 0 : 1))) L.push(`${mark(c.status)} ${c.title}: ${c.detail}${c.fix ? `\n   → ${c.fix}` : ""}`);
+  const aiFix = ai.checks.filter(c => c.status !== "pass");
+  L.push("", `── AI / AEO (${aiFix.length} to improve) ──`);
+  for (const c of aiFix) L.push(`${mark(c.status)} ${c.title}: ${c.detail}${c.fix ? `\n   → ${c.fix}` : ""}`);
+  const blocked = (p.aiBots || []).filter(b => b.blocked).map(b => b.label);
+  line("AI crawlers blocked", blocked.join(", ") || "none"); line("llms.txt", p.llms?.exists ? "found" : "missing");
+  const sp = p.standardPages || {};
+  line("Standard pages missing", ["about", "contact", "privacy", "terms", "refund", "shipping"].filter(k => !sp[k]).join(", ") || "none");
+  line("Cookie banner", p.consent || "not found");
+  if (p.broken) { L.push("", `── BROKEN LINKS (${p.broken.length}) ──`); for (const b of p.broken) L.push(`${b.status}  ${b.url}`); }
+  if ((p.tech || []).length) { L.push("", "── BUILT WITH ──", p.tech.map(t => `${t.name} (${t.category})`).join(", ")); }
+  const sp2 = $("speed-score")?.textContent;
+  if (!$("speed-stats").hidden && /^\d+$/.test(sp2)) {
+    L.push("", "── PAGE SPEED (mobile) ──", `Score ${sp2}/100 · ${[...$("speed-stats").children].map(d => `${d.querySelector("small").textContent} ${d.querySelector("b").textContent}`).join(" · ")}`);
+    for (const li of $("speed-opps").querySelectorAll("li")) L.push(`! ${li.querySelector("strong").textContent} (${li.querySelector("small").textContent})`);
+  }
+  if (!$("result").hidden) {
+    L.push("", "── AUTHORITY ──", `${$("da-gauge").querySelector("small").textContent}: ${$("da").textContent}${$("pa-gauge").hidden ? "" : ` · Page Authority: ${$("pa").textContent}`} · Spam: ${$("spam").textContent} · Tranco: ${$("tranco").textContent} · Age: ${$("age").textContent}`);
+  }
+  return L.join("\n");
+}
+$("copy-all").addEventListener("click", async () => {
+  toggleFab(false);
+  const text = buildReport();
+  if (!text) return toast("Nothing to copy yet");
+  try { await navigator.clipboard.writeText(text); toast("✓ Results copied to clipboard"); }
+  catch {
+    const ta = Object.assign(document.createElement("textarea"), { value: text }); document.body.append(ta); ta.select();
+    document.execCommand("copy"); ta.remove(); toast("✓ Results copied to clipboard");
+  }
+});

@@ -15,12 +15,14 @@ export const maxDuration = 60;
 
 type Status = "pass" | "warn" | "fail" | "info";
 type Impact = "high" | "medium" | "low";
-type Category = "meta" | "content" | "links" | "speed" | "security" | "social" | "a11y" | "ai";
+type Category = "meta" | "crawl" | "content" | "images" | "links" | "speed" | "security" | "social" | "a11y" | "ai";
 type Check = { id: string; category: Category; title: string; status: Status; value: string; advice: string; impact: Impact };
 
 const CATEGORIES: Record<Category, string> = {
-  meta: "Meta & indexing",
+  meta: "Meta tags",
+  crawl: "Crawl & index",
   content: "Content",
+  images: "Images",
   links: "Links & URL",
   speed: "Speed & server",
   security: "Security",
@@ -635,6 +637,10 @@ export async function POST(request: Request) {
       const total = scored.reduce((sum, c) => sum + WEIGHT[c.impact], 0);
       return total ? Math.round(scored.reduce((sum, c) => sum + WEIGHT[c.impact] * POINTS[c.status], 0) / total * 100) : 100;
     };
+    // Two focused areas made from existing checks: crawling/indexing (from Meta) and images (from Content and Speed).
+    const CRAWL = new Set(["robots-txt", "robots-block", "robots-assets", "sitemap", "sitemap-lastmod", "sitemap-size", "in-sitemap", "status", "redirect-hops", "indexable", "page-nofollow", "meta-refresh", "canonical-target"]);
+    const IMAGES = new Set(["alt", "img-broken", "img-dimensions", "img-format", "img-weight", "lazy", "lcp-lazy"]);
+    for (const c of checks) { if (CRAWL.has(c.id)) c.category = "crawl"; else if (IMAGES.has(c.id)) c.category = "images"; }
     const categories = (Object.keys(CATEGORIES) as Category[]).map(key => {
       const items = checks.filter(c => c.category === key);
       return { key, name: CATEGORIES[key], score: score(items), passed: items.filter(c => c.status === "pass").length, issues: items.filter(c => c.status === "warn" || c.status === "fail").length };

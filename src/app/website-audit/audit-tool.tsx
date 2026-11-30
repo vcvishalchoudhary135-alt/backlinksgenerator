@@ -14,6 +14,7 @@ import { SignInGate, UpgradeModal, useAuth } from "../routes";
 import { Bot as BotIcon, Gauge as GaugeIcon, Wrench as WrenchIcon, Columns3, Files, ListPlus, FileSearch, Image as ImageIcon, X as XIcon } from "lucide-react";
 import AuditModes, { type BatchMode, type PageReport } from "./audit-modes";
 import { BuiltWith, ChecksDonut, IssuesByArea, IssuesByImpact, PageMakeup } from "./audit-charts";
+import { ScoreWeb, StatTiles } from "./audit-tiles";
 
 type Status = "pass" | "warn" | "fail" | "info";
 type Check = { id: string; category: string; title: string; status: Status; value: string; advice: string; impact: "high" | "medium" | "low" };
@@ -53,7 +54,7 @@ type Speed = {
 };
 type Upsell = { title: string; copy: string };
 
-const CATEGORY_ICONS: Record<string, typeof Globe> = { meta: FileText, content: ListTree, links: Link2, speed: Zap, security: Shield, social: Share2, a11y: Accessibility, ai: Bot };
+const CATEGORY_ICONS: Record<string, typeof Globe> = { meta: FileText, crawl: ScanSearch, images: ImageIcon, content: ListTree, links: Link2, speed: Zap, security: Shield, social: Share2, a11y: Accessibility, ai: Bot };
 const STATUS_ICONS = { pass: CircleCheck, warn: CircleAlert, fail: CircleX, info: Info };
 const STATUS_LABEL: Record<Status, string> = { pass: "Passed", warn: "Warning", fail: "Failed", info: "Info" };
 const IMPACT_RANK = { high: 0, medium: 1, low: 2 };
@@ -562,6 +563,7 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
                   <p>{report.checks.length + (report.hiddenChecks ?? 0)} checks · {new Date(report.checkedAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</p>
                   <StatusStack counts={report.counts} />
                 </div>
+                <div className="sw-wrap"><ScoreWeb categories={report.categories} /></div>
               </div>
               <div className="audit-card">
                 <div className="audit-card-head"><h3>Score by area</h3><small>Click an area to filter the checks</small></div>
@@ -569,14 +571,7 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
               </div>
             </div>
 
-            <div className="audit-tiles">
-              <div><Zap /><span>Response time</span><strong>{p.responseMs.toLocaleString("en-IN")} <small>ms</small></strong></div>
-              <div><FileText /><span>HTML size</span><strong>{kb(p.bytes)}</strong></div>
-              <div><ListTree /><span>Words</span><strong>{p.words.toLocaleString("en-IN")}</strong></div>
-              <div><Link2 /><span>Links</span><strong>{p.links.total}</strong><small>{p.links.internal} internal · {p.links.external} external</small></div>
-              <div><Sparkles /><span>Images</span><strong>{p.images.total}</strong><small>{p.images.missingAlt} missing alt</small></div>
-              <div><Share2 /><span>Schema types</span><strong>{p.schemaTypes.length}</strong><small>{p.schemaTypes.slice(0, 2).join(", ") || "none"}</small></div>
-            </div>
+            <StatTiles page={p} />
 
             <FactsCard report={report} />
 

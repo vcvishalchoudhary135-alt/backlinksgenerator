@@ -26,6 +26,7 @@
     <nav class="tabs" role="tablist">
       <button data-tab="overview" class="active">Overview</button>
       <button data-tab="details">Details</button>
+      <button data-tab="keywords">Keywords</button>
       <button data-tab="tech">Tech</button>
       <button data-tab="speed">Speed</button>
       <button data-tab="authority">Authority</button>
@@ -48,6 +49,19 @@
     </div>
 
     <div class="tab" data-panel="details" hidden><div id="details"></div></div>
+
+    <div class="tab" data-panel="keywords" hidden>
+      <form id="kw-form" class="kw-form"><input id="kw" placeholder="Target keyword, e.g. best running shoes" autocomplete="off" /><button class="btn primary small">Grade</button></form>
+      <div id="kw-result" hidden>
+        <div class="score-row"><div class="gauge-ring big" id="kw-ring"><span id="kw-score">–</span><em>/100</em></div>
+          <div class="score-summary"><strong>Keyword optimisation</strong><div class="counts" id="kw-summary"></div></div></div>
+        <ul class="checks" id="kw-checks"></ul>
+      </div>
+      <h3>Keyword density <small id="kw-total" class="muted"></small></h3>
+      <div class="seg" id="kw-seg"><button class="active" data-n="one">1 word</button><button data-n="two">2 words</button><button data-n="three">3 words</button></div>
+      <table class="kw-table"><thead><tr><th>Phrase</th><th>Count</th><th>Density</th></tr></thead><tbody id="kw-rows"></tbody></table>
+      <p class="hint">Click a phrase to grade it as your target keyword.</p>
+    </div>
 
     <div class="tab" data-panel="tech" hidden>
       <p class="hint">What this website is built with, from its HTML, headers and scripts.</p>
@@ -113,11 +127,18 @@
     </div>
   </section>
 
-  <p class="note"><span class="tick">✓</span> Free · no login · nothing collected</p>
-  <footer>
-    <a href="https://www.backlinkgenerator.in/dashboard?ref=extension" target="_blank" rel="noopener">Dashboard</a><span>·</span>
-    <a href="https://www.backlinkgenerator.in/website-audit?ref=extension" target="_blank" rel="noopener">Full audit</a><span>·</span>
-    <a href="https://www.backlinkgenerator.in/support?ref=extension" target="_blank" rel="noopener">Help</a>
+  <footer class="foot">
+    <div class="user-bar">
+      <div class="avatar" id="avatar">?</div>
+      <div class="who"><strong id="user-name">Not signed in</strong><small id="user-sub">Free · no login needed for checks</small></div>
+      <a id="user-action" class="user-btn" href="https://www.backlinkgenerator.in/login?ref=extension" target="_blank" rel="noopener">Sign in</a>
+    </div>
+    <nav class="foot-links">
+      <a href="https://www.backlinkgenerator.in/dashboard?ref=extension" target="_blank" rel="noopener">Dashboard</a>
+      <a href="https://www.backlinkgenerator.in/website-audit?ref=extension" target="_blank" rel="noopener">Full audit</a>
+      <a href="https://www.backlinkgenerator.in/support?ref=extension" target="_blank" rel="noopener">Help</a>
+      <span class="private">🔒 Nothing collected</span>
+    </nav>
   </footer>
   <script src="collect.js"></script>
   <script src="popup.js"></script>

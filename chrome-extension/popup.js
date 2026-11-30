@@ -15,6 +15,19 @@ function ring(el, value, max = 100) {
 const openTab = url => chrome.tabs.create({ url });
 const openReport = target => openTab(chrome.runtime.getURL(`report.html${target ? `?url=${encodeURIComponent(target)}` : ""}`));
 
+// ── Signed-in user (copied from backlinkgenerator.in by account.js; name and email only) ──
+function showAccount(acct) {
+  if (!acct) return;
+  const first = acct.name.split(/\s+/)[0];
+  $("user-name").textContent = `Hi, ${first.charAt(0).toUpperCase()}${first.slice(1)}`;
+  $("user-sub").textContent = acct.email;
+  $("avatar").textContent = first.charAt(0).toUpperCase();
+  if (acct.avatar) { $("avatar").textContent = ""; $("avatar").style.backgroundImage = `url("${acct.avatar.replace(/"/g, "")}")`; }
+  $("user-action").textContent = "My links";
+  $("user-action").href = `${SITE}/dashboard?ref=extension`;
+}
+chrome.storage.local.get("account").then(({ account }) => showAccount(account));
+
 // ── Tabs ──
 for (const b of document.querySelectorAll(".tabs button")) b.addEventListener("click", () => {
   for (const x of document.querySelectorAll(".tabs button")) x.classList.toggle("active", x === b);
@@ -44,7 +57,8 @@ async function pageView(url) {
     // Page variables (Shopify, React, gtag…) can only be seen from the page's own context.
     const [{ result: globals }] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, world: "MAIN", func: () => ({
       Shopify: !!window.Shopify, next: !!(window.next || window.__NEXT_DATA__), nuxt: !!window.__NUXT__, react: !!(window.React || document.querySelector("[data-reactroot]")),
-      vue: !!(window.Vue || window.__VUE__), angular: !!(window.ng || window.getAllAngularRootElements), jquery: !!window.jQuery, gtag: typeof window.gtag === "function", fbq: typeof window.fbq === "function",
+      vue: !!(window.Vue || window.__VUE__), Instamojo: !!window.Instamojo, Juspay: !!window.Juspay, Framer: !!window.Framer, prestashop: !!window.prestashop, BCData: !!window.BCData, Alpine: !!window.Alpine,
+      crisp: !!window.$crisp, clevertap: !!window.clevertap, Moengage: !!window.Moengage, webengage: !!window.webengage, ttq: !!window.ttq, cookies: document.cookie.toLowerCase(), angular: !!(window.ng || window.getAllAngularRootElements), jquery: !!window.jQuery, gtag: typeof window.gtag === "function", fbq: typeof window.fbq === "function",
     }) }).catch(() => [{ result: {} }]);
     await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["collect.js"] });
     const [{ result }] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, args: [globals || {}], func: async globalsIn => {
@@ -53,7 +67,7 @@ async function pageView(url) {
       try {
         const r = await fetch(location.href, { cache: "no-store", credentials: "include" });
         r.headers.forEach((v, k) => { all[k.toLowerCase()] = v; });
-        d.headers = { status: r.status, finalUrl: r.url, redirected: r.redirected, xRobots: all["x-robots-tag"] || "", server: all.server || "", poweredBy: all["x-powered-by"] || "" };
+        d.headers = { status: r.status, finalUrl: r.url, redirected: r.redirected, xRobots: all["x-robots-tag"] || "", hsts: !!all["strict-transport-security"], server: all.server || "", poweredBy: all["x-powered-by"] || "" };
       } catch { /* blocked by the site: skip header checks */ }
       try {
         const r = await fetch(`${location.origin}/robots.txt`, { cache: "no-store" });
@@ -94,7 +108,7 @@ function renderPage() {
   const fixes = [...by("fail"), ...by("warn")];
   $("fix-list").innerHTML = fixes.length ? fixes.map(item).join("") : `<li class="check pass"><i></i><div><strong>Nothing to fix</strong><small>Great on-page SEO.</small></div></li>`;
   $("pass-list").innerHTML = by("pass").map(item).join("");
-  if (!$("details").dataset.ready) renderDetails();
+  if (!$("details").dataset.ready) { renderDetails(); renderKeywords("one"); restoreKeyword(); }
   renderTech();
 }
 
@@ -115,6 +129,7 @@ function renderDetails() {
       ${p.hreflang.length ? row("hreflang", p.hreflang.map(h => h.lang).join(", ")) : ""}</details>
     <details><summary>Headings (${p.headings.length})</summary><ul class="heads">${heads || "<li><em>No headings</em></li>"}</ul></details>
     <details><summary>Links (${p.links.total})</summary>
+      <div class="row-btns"><button class="btn secondary small" id="hl-btn">🖍 Highlight links on page</button><button class="btn secondary small" id="links-csv">⬇ CSV</button></div>
       <div class="stats small"><div><small>Internal</small><b>${p.links.internal}</b></div><div><small>External</small><b>${p.links.external}</b></div><div><small>Nofollow</small><b>${p.links.nofollow}</b></div><div><small>Sponsored/UGC</small><b>${p.links.sponsored + p.links.ugc}</b></div></div>
       <button class="btn secondary small" id="broken-btn">Check for broken links</button><div id="broken-result"></div></details>
     <details><summary>Images (${p.images.total})</summary>
@@ -123,8 +138,83 @@ function renderDetails() {
     <details><summary>Social & schema</summary>
       ${p.og.image ? `<img class="og" src="${esc(p.og.image)}" alt="" />` : ""}
       ${row("og:title", p.og.title)}${row("og:description", p.og.description)}${row("og:image", p.og.image)}${row("og:type", p.og.type)}${row("twitter:card", p.twitter.card)}
-      ${row("Schema types", p.schema.join(", "))}</details>`;
+      ${row("Schema types", p.schema.join(", "))}</details>
+    <details><summary>Structured data (${p.jsonLd.length} JSON-LD)</summary>
+      ${p.jsonLd.length ? p.jsonLd.map(j => { let t = j; try { t = JSON.stringify(JSON.parse(j), null, 2); } catch { t = "Invalid JSON:\n" + j; } return `<pre class="json">${esc(t.slice(0, 6000))}</pre>`; }).join("") : `<p class="hint">No JSON-LD on this page.</p>`}
+      <a class="btn secondary small link" target="_blank" rel="noopener" href="https://search.google.com/test/rich-results?url=${encodeURIComponent(p.url)}">Test in Google's Rich Results Test ↗</a></details>
+    <details><summary>More tools for this page</summary><div class="tools">
+      ${[["Google index (site:)", `https://www.google.com/search?q=${encodeURIComponent("site:" + p.url.replace(/^https?:\/\//, ""))}`],
+         ["Rich Results Test", `https://search.google.com/test/rich-results?url=${encodeURIComponent(p.url)}`],
+         ["PageSpeed Insights", `https://pagespeed.web.dev/analysis?url=${encodeURIComponent(p.url)}`],
+         ["Wayback Machine", `https://web.archive.org/web/*/${p.url}`],
+         ["HTML validator", `https://validator.w3.org/nu/?doc=${encodeURIComponent(p.url)}`],
+         ["Facebook share preview", `https://developers.facebook.com/tools/debug/?q=${encodeURIComponent(p.url)}`],
+         ["Safe Browsing status", `https://transparencyreport.google.com/safe-browsing/search?url=${encodeURIComponent(p.host)}`],
+         ["Full website audit", `${SITE}/website-audit?url=${encodeURIComponent(p.url)}&ref=extension`]].map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)} ↗</a>`).join("")}</div></details>`;
   $("broken-btn").addEventListener("click", checkBroken);
+  $("hl-btn").addEventListener("click", highlightLinks);
+  $("links-csv").addEventListener("click", () => csv(`links-${p.host}.csv`, ["URL", "Anchor text", "rel", "Type"], p.links.list.map(l => [l.href, l.text, l.rel, l.internal ? "internal" : "external"])));
+  for (const s of $("details").querySelectorAll("summary")) if (/^Headings/.test(s.textContent)) {
+    const b = document.createElement("button"); b.className = "copy"; b.textContent = "Copy";
+    b.addEventListener("click", e => { e.preventDefault(); navigator.clipboard.writeText(p.headings.map(h => `${"  ".repeat(h.level - 1)}H${h.level} ${h.text}`).join("\n")); b.textContent = "Copied"; });
+    s.append(b);
+  }
+}
+
+function csv(name, head, rows) {
+  const cell = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const blob = new Blob(["﻿" + [head, ...rows].map(r => r.map(cell).join(",")).join("\r\n")], { type: "text/csv" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click();
+}
+
+// Colour links on the page itself: internal green, external blue, nofollow red dashed, sponsored/ugc amber dashed.
+let highlighted = false;
+async function highlightLinks() {
+  highlighted = !highlighted;
+  await chrome.scripting.executeScript({ target: { tabId: tab.id }, args: [highlighted], func: on => {
+    document.getElementById("bg-link-hl")?.remove();
+    document.getElementById("bg-link-legend")?.remove();
+    if (!on) return;
+    const host = location.hostname.replace(/^www\./, "");
+    for (const a of document.querySelectorAll("a[href]")) {
+      let ext = false; try { ext = new URL(a.href).hostname.replace(/^www\./, "") !== host; } catch { /* ignore */ }
+      a.dataset.bgLink = ext ? "ext" : "int";
+    }
+    const st = document.createElement("style"); st.id = "bg-link-hl";
+    st.textContent = 'a[data-bg-link="int"]{outline:2px solid #16a34a!important;outline-offset:1px}a[data-bg-link="ext"]{outline:2px solid #2563eb!important;outline-offset:1px}a[rel~="nofollow" i]{outline:2px dashed #e11d48!important;background:rgba(225,29,72,.08)!important}a[rel~="sponsored" i],a[rel~="ugc" i]{outline:2px dashed #f59e0b!important}';
+    document.head.append(st);
+    const lg = document.createElement("div"); lg.id = "bg-link-legend";
+    lg.style.cssText = "position:fixed;z-index:2147483647;right:12px;bottom:12px;padding:8px 12px;border-radius:10px;background:#17142e;color:#fff;font:600 12px system-ui;box-shadow:0 6px 20px rgba(0,0,0,.3)";
+    lg.innerHTML = '<span style="color:#4ade80">■ internal</span> · <span style="color:#60a5fa">■ external</span> · <span style="color:#fb7185">▭ nofollow</span> · <span style="color:#fbbf24">▭ sponsored/ugc</span>';
+    document.body.append(lg);
+  } });
+  $("hl-btn").textContent = highlighted ? "✕ Remove highlights" : "🖍 Highlight links on page";
+}
+
+// ── Keywords tab ──
+function renderKeywords(n) {
+  const k = page.keywords || { total: 0, one: [], two: [], three: [] };
+  $("kw-total").textContent = `· ${k.total.toLocaleString()} words`;
+  for (const b of $("kw-seg").children) b.classList.toggle("active", b.dataset.n === n);
+  $("kw-rows").innerHTML = k[n].length ? k[n].map(r => `<tr data-k="${esc(r.phrase)}"><td>${esc(r.phrase)}</td><td>${r.count}</td><td>${r.density}%</td></tr>`).join("") : `<tr><td colspan="3" class="hint">Not enough text.</td></tr>`;
+}
+async function restoreKeyword() {
+  const key = `kw:${host}`;
+  const saved = (await chrome.storage.local.get(key))[key];
+  if (saved) { $("kw").value = saved; grade(); }
+}
+$("kw-seg").addEventListener("click", e => { const b = e.target.closest("button"); if (b && page) renderKeywords(b.dataset.n); });
+$("kw-rows").addEventListener("click", e => { const tr = e.target.closest("tr[data-k]"); if (tr) { $("kw").value = tr.dataset.k; grade(); } });
+$("kw-form").addEventListener("submit", e => { e.preventDefault(); grade(); });
+function grade() {
+  if (!page) return;
+  const g = bgGrade(page, $("kw").value);
+  if (!g) return;
+  chrome.storage.local.set({ [`kw:${host}`]: $("kw").value });
+  $("kw-result").hidden = false;
+  $("kw-score").textContent = g.score; ring($("kw-ring"), g.score);
+  $("kw-summary").textContent = `Used ${g.hits} time${g.hits === 1 ? "" : "s"} · ${g.density}% density`;
+  $("kw-checks").innerHTML = [...g.checks].sort((a, b) => a.ok - b.ok).map(c => `<li class="check ${c.ok ? "pass" : "fail"}"><i></i><div><strong>${esc(c.title)}</strong>${c.ok ? "" : `<p>${esc(c.fix)}</p>`}</div></li>`).join("");
 }
 
 function renderTech() {
@@ -260,6 +350,22 @@ $("serp-check").addEventListener("click", async () => {
     const rows = await authority(domains);
     const map = {}; rows.forEach((r, i) => { map[domains[i]] = r; });
     renderSerp(map);
+    // Show the numbers under each result on Google too.
+    await chrome.scripting.executeScript({ target: { tabId: tab.id }, args: [map], func: m => {
+      document.querySelectorAll(".bg-serp-badge").forEach(e => e.remove());
+      let pos = 0; const seen = new Set();
+      for (const a of document.querySelectorAll("#search a, #rso a")) {
+        const h3 = a.querySelector("h3"); if (!h3) continue;
+        let d; try { d = new URL(a.href).hostname.replace(/^www\./, ""); } catch { continue; }
+        if (/google\./.test(d) || seen.has(a.href)) continue; seen.add(a.href); pos++;
+        const r = m[d]; if (!r || pos > 10) continue;
+        const b = document.createElement("div"); b.className = "bg-serp-badge";
+        b.style.cssText = "display:inline-flex;gap:6px;margin:4px 0;padding:3px 9px;border-radius:999px;font:700 12px system-ui;color:#fff;background:linear-gradient(135deg,#6a59f0,#4a8ef0)";
+        const val = r.moz_da !== null ? `DA ${Math.round(r.moz_da)}${r.moz_pa !== null ? ` · PA ${Math.round(r.moz_pa)}` : ""}` : r.score !== null ? `Authority ~${r.score}` : "No data";
+        b.textContent = `#${pos} · ${val}${r.spam_score !== null ? ` · Spam ${Math.round(r.spam_score)}%` : ""}`;
+        a.parentElement.insertBefore(b, a.nextSibling);
+      }
+    } }).catch(() => {});
     $("serp-status").textContent = rows.some(r => r.moz_da === null) ? "~ means an estimated authority score (Moz DA unavailable)." : "Moz Domain Authority for each result.";
   } catch (error) { $("serp-status").className = "status"; $("serp-status").textContent = error.message; }
   finally { $("serp-check").disabled = false; }

@@ -33,8 +33,29 @@
     for (const el of doc.querySelectorAll("[itemtype]")) schemaTypes.add(el.getAttribute("itemtype").split("/").pop());
     const meta = name => attr(doc, `meta[name="${name}" i]`, "content");
     const prop = name => attr(doc, `meta[property="${name}" i]`, "content") || attr(doc, `meta[name="${name}" i]`, "content");
-    const bodyText = text(doc.body || doc.documentElement);
+    // Visible text only (skip scripts, styles and templates; DOMParser documents aren't rendered).
+    const parts = [];
+    const walker = doc.createTreeWalker(doc.body || doc.documentElement, 4 /* SHOW_TEXT */);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) if (!n.parentElement?.closest("script,style,noscript,template,svg")) parts.push(n.nodeValue);
+    const bodyText = parts.join(" ").replace(/\s+/g, " ").trim();
+    const words = bodyText.toLowerCase().match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) || [];
+    const html = doc.documentElement.outerHTML || "";
+    const https = base.protocol === "https:";
+    const insecure = https ? [...doc.querySelectorAll("img[src],script[src],iframe[src],link[rel~=stylesheet][href],video[src],audio[src],source[src]")]
+      .map(e => e.getAttribute("src") || e.getAttribute("href")).filter(s => /^http:\/\//i.test(s || "")) : [];
+    const jsonLd = [...doc.querySelectorAll('script[type="application/ld+json"]')].slice(0, 10).map(s => s.textContent.trim().slice(0, 30000));
     return {
+      keywords: bgKeywords(words),
+      firstWords: words.slice(0, 100).join(" "),
+      fullText: words.join(" ").slice(0, 400000),
+      imageAlts: images.map(i => (i.getAttribute("alt") || "").toLowerCase()).filter(Boolean).slice(0, 300),
+      h2: headings.filter(h => h.level === 2).map(h => h.text),
+      doctype: !!doc.doctype || /^\s*<!doctype/i.test(html),
+      htmlSize: html.length,
+      textRatio: html.length ? Math.round((bodyText.length / html.length) * 100) : 0,
+      mixedContent: insecure.slice(0, 20), mixedCount: insecure.length,
+      httpLinks: https ? links.filter(l => l.internal && /^http:/i.test(l.href)).length : 0,
+      jsonLd,
       url, host: base.hostname,
       title: text(doc.querySelector("title")),
       description: meta("description"),
@@ -108,11 +129,137 @@
     ["PHP", "Language", (h, x) => /php/.test(x["x-powered-by"] || "")],
     ["Google Fonts", "Fonts", h => h.includes("fonts.googleapis.com")],
     ["Font Awesome", "Fonts", h => h.includes("font-awesome") || h.includes("fontawesome")],
+    // Indian payments and checkout
+    ["Instamojo", "Payments", (h, x, g) => g.Instamojo || h.includes("instamojo.com")],
+    ["PayU", "Payments", h => h.includes("payu.in") || h.includes("payu.com") || h.includes("payubiz")],
+    ["Cashfree", "Payments", h => h.includes("cashfree.com")],
+    ["PhonePe", "Payments", h => h.includes("mercury.phonepe.com") || h.includes("phonepe.com/checkout")],
+    ["Paytm", "Payments", h => h.includes("securegw.paytm.in") || h.includes("paytmpayments")],
+    ["CCAvenue", "Payments", h => h.includes("ccavenue.com")],
+    ["Juspay", "Payments", (h, x, g) => g.Juspay || h.includes("juspay.in")],
+    ["GoKwik", "Checkout", h => h.includes("gokwik")],
+    ["Shopflo", "Checkout", h => h.includes("shopflo")],
+    // Store and site builders
+    ["Dukaan", "E-commerce", h => h.includes("mydukaan.io")],
+    ["Bikayi", "E-commerce", h => h.includes("bikayi.com")],
+    ["Zoho Sites", "Site builder", (h, x) => /zoho/.test(x.generator || "") || h.includes("zohositescontent")],
+    ["GoDaddy Website Builder", "Site builder", (h, x, g) => /go daddy|godaddy|starfield/.test(x.generator || "") || /(^|;\s*)dps_site_id=/.test(g.cookies || "") || h.includes("img1.wsimg.com")],
+    ["Hostinger Website Builder", "Site builder", h => h.includes("zyrosite.com") || h.includes("zyro.com")],
+    ["Weebly", "Site builder", h => h.includes("editmysite.com") || h.includes("weebly.com")],
+    ["Duda", "Site builder", h => h.includes("multiscreensite.com") || h.includes("dudamobile")],
+    ["Framer", "Site builder", (h, x, g) => g.Framer || h.includes("framerusercontent.com")],
+    ["OpenCart", "E-commerce", (h, x, g) => /(^|;\s*)ocsessid=/.test(g.cookies || "") || h.includes("catalog/view/theme")],
+    ["PrestaShop", "E-commerce", (h, x, g) => g.prestashop || /prestashop/.test(x.generator || "")],
+    ["BigCommerce", "E-commerce", (h, x, g) => g.BCData || h.includes("bigcommerce.com")],
+    ["Astro", "Framework", (h, x) => h.includes("/_astro/") || /astro/.test(x.generator || "")],
+    ["Laravel", "Framework", (h, x, g) => /(^|;\s*)(laravel_session|xsrf-token)=/.test(g.cookies || "")],
+    ["ASP.NET", "Framework", (h, x) => !!x["x-aspnet-version"] || /asp\.net/.test(x["x-powered-by"] || "") || h.includes("__viewstate")],
+    ["Express", "Framework", (h, x) => /express/.test(x["x-powered-by"] || "")],
+    ["Alpine.js", "JavaScript library", (h, x, g) => g.Alpine || h.includes("x-data=")],
+    ["Swiper", "JavaScript library", h => h.includes("swiper-wrapper") || /swiper(-bundle)?(\.min)?\.js/.test(h)],
+    ["Owl Carousel", "JavaScript library", h => h.includes("owl.carousel") || h.includes("owl-carousel")],
+    ["Firebase", "Backend", h => h.includes("firebasejs") || h.includes("firebaseapp.com")],
+    // WordPress plugins and themes
+    ["WP Rocket", "Performance", h => h.includes("wp-rocket") || h.includes("data-rocket")],
+    ["LiteSpeed Cache", "Performance", (h, x) => !!x["x-litespeed-cache"] || h.includes("litespeed-cache")],
+    ["Contact Form 7", "WordPress plugin", h => h.includes("contact-form-7") || h.includes("wpcf7")],
+    ["WPForms", "WordPress plugin", h => h.includes("wpforms")],
+    ["Jetpack", "WordPress plugin", h => h.includes("/plugins/jetpack/") || h.includes("stats.wp.com")],
+    ["WPBakery", "Page builder", h => h.includes("js_composer") || h.includes("vc_row")],
+    ["All in One SEO", "SEO plugin", h => h.includes("aioseo")],
+    ["Astra theme", "WordPress theme", h => h.includes("/themes/astra") || h.includes("astra-theme")],
+    ["GeneratePress", "WordPress theme", h => h.includes("/themes/generatepress")],
+    ["CookieYes", "Cookie consent", h => h.includes("cookieyes") || h.includes("cookie-law-info")],
+    // Chat, WhatsApp and marketing
+    ["Zoho SalesIQ", "Live chat", h => h.includes("salesiq.zoho")],
+    ["Freshchat", "Live chat", h => h.includes("freshchat.com") || h.includes("freshworks")],
+    ["Tidio", "Live chat", h => h.includes("code.tidio.co")],
+    ["Crisp", "Live chat", (h, x, g) => g.crisp || h.includes("client.crisp.chat")],
+    ["Interakt", "WhatsApp marketing", h => h.includes("interakt.ai") || h.includes("interakt.shop")],
+    ["Wati", "WhatsApp marketing", h => h.includes("wati.io") || h.includes("wati_options")],
+    ["LimeChat", "WhatsApp marketing", h => h.includes("limechat.ai")],
+    ["CleverTap", "Marketing automation", (h, x, g) => g.clevertap || h.includes("clevertap")],
+    ["MoEngage", "Marketing automation", (h, x, g) => g.Moengage || h.includes("moengage")],
+    ["WebEngage", "Marketing automation", (h, x, g) => g.webengage || h.includes("webengage")],
+    ["LeadSquared", "CRM", h => h.includes("leadsquared")],
+    ["HubSpot", "CRM", h => h.includes("js.hs-scripts.com") || h.includes("hs-analytics")],
+    ["OneSignal", "Push notifications", h => h.includes("onesignal.com")],
+    ["Mailchimp", "Email marketing", h => h.includes("chimpstatic.com") || h.includes("mc-embedded-subscribe")],
+    // Ads and pixels
+    ["Google Ads", "Advertising", h => h.includes("googleadservices.com") || /['"]aw-\d{6,}/.test(h)],
+    ["LinkedIn Insight", "Advertising", h => h.includes("snap.licdn.com") || h.includes("_linkedin_partner_id")],
+    ["TikTok Pixel", "Advertising", (h, x, g) => g.ttq || h.includes("analytics.tiktok.com")],
+    // Widgets
+    ["reCAPTCHA", "Security", h => h.includes("recaptcha") || h.includes("g-recaptcha")],
+    ["hCaptcha", "Security", h => h.includes("hcaptcha.com")],
+    ["Google Maps", "Maps", h => h.includes("google.com/maps/embed") || h.includes("maps.googleapis.com")],
+    ["YouTube embed", "Video", h => h.includes("youtube.com/embed") || h.includes("youtube-nocookie.com")],
+    ["Vimeo", "Video", h => h.includes("player.vimeo.com")],
+    ["Elfsight", "Widgets", h => h.includes("elfsight")],
+    ["Calendly", "Scheduling", h => h.includes("calendly.com")],
+    ["Trustpilot", "Reviews", h => h.includes("trustpilot.com")],
+    ["Judge.me", "Reviews", h => h.includes("judge.me")],
+    ["Weglot", "Translation", (h, x) => h.includes("weglot") || !!x["weglot-translated"]],
+    ["GTranslate", "Translation", h => h.includes("gtranslate")],
+    // Hosting, CDN and servers (headers)
+    ["Amazon CloudFront", "CDN", (h, x) => !!x["x-amz-cf-id"] || /cloudfront/.test(x.via || "")],
+    ["Akamai", "CDN", (h, x) => Object.keys(x).some(k => k.startsWith("x-akamai")) || /akamai/.test(x.server || "")],
+    ["BunnyCDN", "CDN", (h, x) => /bunnycdn/.test(x.server || "") || h.includes(".b-cdn.net")],
+    ["Fastly", "CDN", (h, x) => !!x["x-fastly-request-id"] || /fastly/.test(x["x-served-by"] || "") || /varnish/.test(x.via || "")],
+    ["Hostinger", "Hosting", (h, x) => /hostinger/.test(x.platform || "") || /hostinger/.test(x["x-powered-by"] || "")],
+    ["cPanel", "Hosting panel", (h, x) => /cpsrvd/.test(x.server || "")],
+    ["Microsoft IIS", "Web server", (h, x) => /iis/.test(x.server || "")],
+    ["GitHub Pages", "Hosting", (h, x) => /github\.com/.test(x.server || "") || !!x["x-github-request-id"]],
+    ["Firebase Hosting", "Hosting", (h, x) => /firebase/.test(x.server || "") || !!x["x-firebase-hosting"]],
   ];
+
+  // Keyword density: top 1-, 2- and 3-word phrases, ignoring common stop words.
+  const STOP = new Set("a an the and or but if of to in on at by for with from as is are was were be been being it its this that these those i you he she we they them our your their my me us do does did not no yes so than then there here what which who whom how when where why can could will would should may might must just also very more most other some such only own same too all any both each few into over under again further once about above below up down out off between through during before after while because until against s t don now get got has have had am hi hello per via etc".split(" "));
+  function bgKeywords(words) {
+    const total = words.length;
+    const top = n => {
+      const count = new Map();
+      for (let i = 0; i + n <= words.length; i++) {
+        const g = words.slice(i, i + n);
+        if (STOP.has(g[0]) || STOP.has(g[n - 1]) || g.some(w => w.length < 2 || /^\d+$/.test(w))) continue;
+        const k = g.join(" "); count.set(k, (count.get(k) || 0) + 1);
+      }
+      return [...count].filter(([, c]) => c >= 2).sort((a, b) => b[1] - a[1]).slice(0, 15)
+        .map(([phrase, c]) => ({ phrase, count: c, density: total ? +((c * n / total) * 100).toFixed(2) : 0 }));
+    };
+    return { total, one: top(1), two: top(2), three: top(3) };
+  }
+
+  // Target keyword grader: where the keyword appears and whether it's overused.
+  function bgGrade(d, keyword) {
+    const k = keyword.toLowerCase().trim().replace(/\s+/g, " ");
+    if (!k) return null;
+    const has = s => String(s || "").toLowerCase().replace(/\s+/g, " ").includes(k);
+    const slug = (() => { try { return decodeURIComponent(new URL(d.url).pathname).toLowerCase().replace(/[-_/]+/g, " "); } catch { return ""; } })();
+    const words = k.split(" ").length;
+    const body = (d.keywords?.total || 0);
+    const esc = k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const hits = ((d.fullText || "").match(new RegExp(`(^|[^\\p{L}\\p{N}])${esc}(?=$|[^\\p{L}\\p{N}])`, "gu")) || []).length;
+    const density = body ? +((hits * words / body) * 100).toFixed(2) : 0;
+    const checks = [
+      ["In the title", has(d.title), "Put the keyword near the start of the title.", 5],
+      ["Title starts with it", d.title.toLowerCase().indexOf(k) > -1 && d.title.toLowerCase().indexOf(k) < 20, "Move the keyword towards the start of the title.", 2],
+      ["In the H1", d.h1.some(has), "Use the keyword in the main H1 heading.", 4],
+      ["In the URL", slug.includes(k), "Use the keyword in the URL slug (e.g. /best-running-shoes).", 3],
+      ["In the meta description", has(d.description), "Mention the keyword in the meta description.", 3],
+      ["In the first 100 words", has(d.firstWords), "Use the keyword early in the page text.", 3],
+      ["In an H2 subheading", (d.h2 || []).some(has), "Use the keyword (or a variant) in at least one H2.", 2],
+      ["In image alt text", (d.imageAlts || []).some(has), "Describe at least one image with the keyword in its alt text.", 2],
+      ["Used enough", hits >= 2, `Only ${hits} use${hits === 1 ? "" : "s"} in the text: use it naturally a few more times.`, 2],
+      ["Not overused", density <= 3.5, `Density is ${density}%: reduce repetition to look natural.`, 3],
+    ];
+    const total = checks.reduce((s, c) => s + c[3], 0), got = checks.reduce((s, c) => s + (c[1] ? c[3] : 0), 0);
+    return { score: Math.round((got / total) * 100), hits, density, checks: checks.map(([title, ok, fix]) => ({ title, ok, fix })) };
+  }
 
   function bgTech(doc, headers = {}, globals = {}) {
     const html = (doc.documentElement?.outerHTML || "").slice(0, 2_000_000).toLowerCase();
-    const x = { ...headers, generator: (doc.querySelector('meta[name="generator" i]')?.getAttribute("content") || "").toLowerCase() };
+    const x = { ...Object.fromEntries(Object.entries(headers).map(([k, v]) => [k.toLowerCase(), String(v).toLowerCase()])), generator: (doc.querySelector('meta[name="generator" i]')?.getAttribute("content") || "").toLowerCase() };
     const found = [];
     for (const [name, category, test] of TECH) { try { if (test(html, x, globals)) found.push({ name, category }); } catch { /* ignore */ } }
     if (x.generator && !found.some(f => x.generator.includes(f.name.toLowerCase().split(" ")[0]))) found.unshift({ name: doc.querySelector('meta[name="generator" i]').getAttribute("content").slice(0, 40), category: "Generator" });
@@ -155,6 +302,19 @@
     add("Social", og ? "pass" : "warn", "Open Graph", og ? "Title and image set" : "Missing og:title or og:image", og ? "" : "Add og:title, og:description and og:image so links look good on WhatsApp and Facebook.", 2);
     add("Social", d.twitter.card ? "pass" : "warn", "Twitter card", d.twitter.card || "Missing", d.twitter.card ? "" : 'Add <meta name="twitter:card" content="summary_large_image">.', 1);
     add("Security", /^https:/.test(d.headers?.finalUrl || d.url) ? "pass" : "fail", "HTTPS", /^https:/.test(d.headers?.finalUrl || d.url) ? "Secure" : "Not secure", /^https:/.test(d.headers?.finalUrl || d.url) ? "" : "Move the site to HTTPS.", 4);
+    if (/^https:/.test(d.headers?.finalUrl || d.url)) {
+      add("Security", d.mixedCount ? "fail" : "pass", "Mixed content", d.mixedCount ? `${d.mixedCount} file${d.mixedCount > 1 ? "s" : ""} loaded over http://` : "All files load over HTTPS", d.mixedCount ? "Load every image, script and stylesheet over https:// (browsers block or warn on http)." : "", 3);
+      if (d.httpLinks) add("Security", "warn", "Links to http:// pages", `${d.httpLinks} internal links use http://`, "Change internal links to https:// to avoid redirects.", 1);
+      if (d.headers && "hsts" in d.headers) add("Security", d.headers.hsts ? "pass" : "warn", "HSTS header", d.headers.hsts ? "Set" : "Missing", d.headers.hsts ? "" : "Add a Strict-Transport-Security header so browsers always use HTTPS.", 1);
+    }
+    try {
+      const u = new URL(d.headers?.finalUrl || d.url), path = decodeURIComponent(u.pathname);
+      const bad = [path.includes("_") && "underscores", u.href.length > 100 && `${u.href.length} characters long`, [...u.searchParams].length > 2 && "many parameters", /[A-Z]/.test(path) && "capital letters"].filter(Boolean);
+      add("URL", bad.length ? "warn" : "pass", "URL structure", bad.length ? `Has ${bad.join(", ")}` : "Short and clean", bad.length ? "Use short, lowercase URLs with hyphens between words." : "", 1);
+    } catch { /* ignore */ }
+    add("Technical", d.doctype ? "pass" : "warn", "Doctype", d.doctype ? "<!DOCTYPE html>" : "Missing", d.doctype ? "" : "Start the page with <!DOCTYPE html> so browsers don't use quirks mode.", 1);
+    add("Technical", d.textRatio >= 10 ? "pass" : "warn", "Text-to-HTML ratio", `${d.textRatio}% text`, d.textRatio < 10 ? "Very little text compared with code: add content or trim heavy markup." : "", 1);
+    add("Technical", d.htmlSize <= 600000 ? "pass" : "warn", "HTML size", `${Math.round(d.htmlSize / 1024)} KB`, d.htmlSize > 600000 ? "The HTML is very large: remove inline data and unused markup." : "", 1);
     add("Security", d.favicon ? "pass" : "warn", "Favicon", d.favicon ? "Found" : "Missing", d.favicon ? "" : "Add a favicon; Google shows it in mobile results.", 1);
     const total = c.reduce((s, x) => s + x.weight, 0);
     const got = c.reduce((s, x) => s + (x.status === "pass" ? x.weight : x.status === "warn" ? x.weight / 2 : 0), 0);
@@ -182,4 +342,5 @@
   globalThis.bgTech = bgTech;
   globalThis.bgAnalyze = bgAnalyze;
   globalThis.bgRobotsBlocks = bgRobotsBlocks;
+  globalThis.bgGrade = bgGrade;
 })();

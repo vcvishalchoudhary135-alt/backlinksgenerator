@@ -55,6 +55,19 @@ type Speed = {
 type Upsell = { title: string; copy: string };
 
 const CATEGORY_ICONS: Record<string, typeof Globe> = { meta: FileText, crawl: ScanSearch, images: ImageIcon, content: ListTree, links: Link2, speed: Zap, security: Shield, social: Share2, a11y: Accessibility, ai: Bot };
+// One line under each area in "Score by area".
+const CATEGORY_DESC: Record<string, string> = {
+  meta: "Title, description, canonical and language tags",
+  crawl: "robots.txt, sitemap, status and whether Google can index it",
+  content: "Headings, word count, readability and keywords",
+  images: "Alt text, file sizes, formats and lazy loading",
+  links: "Internal links, anchors, redirects and broken links",
+  speed: "Server response, caching, compression and page weight",
+  security: "HTTPS, SSL certificate and security headers",
+  social: "Open Graph, X card, schema and favicon",
+  a11y: "Labels, button names and zoom for all visitors",
+  ai: "Whether ChatGPT, Perplexity and Google AI can read it",
+};
 const STATUS_ICONS = { pass: CircleCheck, warn: CircleAlert, fail: CircleX, info: Info };
 const STATUS_LABEL: Record<Status, string> = { pass: "Passed", warn: "Warning", fail: "Failed", info: "Info" };
 const IMPACT_RANK = { high: 0, medium: 1, low: 2 };
@@ -144,7 +157,7 @@ function CategoryBars({ categories, active, onPick }: { categories: Report["cate
         return (
           <button type="button" key={cat.key} className={`audit-bar-row ${b.tone} ${active === cat.key ? "active" : ""}`} onClick={() => onPick(active === cat.key ? "all" : cat.key)}
             title={`${cat.name}: ${cat.score}/100, ${cat.issues} issue${cat.issues === 1 ? "" : "s"}. Click to filter the checks.`}>
-            <span className="audit-bar-name"><Icon /> {cat.name}</span>
+            <span className="audit-bar-name"><Icon /> <span className="audit-bar-text">{cat.name}{CATEGORY_DESC[cat.key] && <small>{CATEGORY_DESC[cat.key]}</small>}</span></span>
             <span className="audit-bar-track"><i style={{ width: `${Math.max(cat.score, 2)}%` }} /></span>
             <span className="audit-bar-value"><b.Icon /> {cat.score}</span>
           </button>

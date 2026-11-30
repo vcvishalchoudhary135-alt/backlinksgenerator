@@ -549,3 +549,11 @@ details.passed > summary { margin: 0 4px 8px; }
 .ov-sub { margin: 14px 4px 8px; font-size: 13px; font-weight: 800; letter-spacing: .5px; text-transform: uppercase; color: #6b6785; }
 .ov-ic.fav { background: #fff; box-shadow: 0 0 0 1px #ebe8f6; }
 .ov-ic.fav img { width: 18px; height: 18px; }
+
+/* DA/PA header like the Speed card: art left, text, button right */
+.art-bars.mini { flex: none; width: 92px; height: 70px; margin: 0; gap: 6px; transform-origin: center; }
+.art-bars.mini .bar { width: 13px; }
+.art-bars.mini .b1 { height: 20px; } .art-bars.mini .b2 { height: 32px; } .art-bars.mini .b3 { height: 46px; } .art-bars.mini .b4 { height: 60px; }
+.art-bars.mini .art-star { width: 24px; height: 24px; right: 4px; top: -8px; font-size: 13px; }
+.auth-card .why { margin-top: 14px; }
+.auth-card .speed-head .btn { white-space: nowrap; }

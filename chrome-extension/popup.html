@@ -129,21 +129,25 @@
     </div>
 
     <div class="tab" data-panel="authority" hidden>
-      <div class="card intro" id="auth-intro">
-        <div class="art art-bars" aria-hidden="true">
+      <div class="card speed-card auth-card">
+        <div class="speed-head">
+        <div class="art art-bars mini" aria-hidden="true">
           <span class="bar b1"></span><span class="bar b2"></span><span class="bar b3"></span><span class="bar b4"></span>
           <span class="art-star"><i data-icon="star"></i></span><span class="spark s1"></span><span class="spark s2"></span><span class="spark s3"></span>
         </div>
-        <h4>How strong is this website?</h4>
-        <p>See the authority scores SEOs use to judge a site before ranking against it or getting a backlink from it.</p>
-        <ul class="why">
+          <div class="speed-text">
+            <h4>How strong is this website?</h4>
+            <p>The authority scores SEOs use to judge a site before ranking against it or getting a backlink from it.</p>
+          </div>
+          <button class="btn primary small" id="check"><i data-icon="award"></i> <span>Check DA / PA</span></button>
+        </div>
+        <ul class="why" id="auth-intro">
           <li><b class="tile t-purple"><i data-icon="award"></i></b><span><strong>Domain Authority (DA)</strong> 1–100 score by Moz for how well the whole site can rank. Higher = stronger.</span></li>
           <li><b class="tile t-blue"><i data-icon="file"></i></b><span><strong>Page Authority (PA)</strong> the same score for this one page.</span></li>
           <li><b class="tile t-pink"><i data-icon="alert"></i></b><span><strong>Spam score</strong> share of sites like this one that Google penalised. Under 30% is fine.</span></li>
           <li><b class="tile t-green"><i data-icon="trend"></i></b><span><strong>Why it matters</strong> compare with competitors, pick good backlink sites and track your own growth.</span></li>
         </ul>
       </div>
-      <button class="btn primary big-cta" id="check"><span>Check DA / PA</span></button>
       <div id="loading" class="loading" hidden><div class="shimmer ring-shimmer"></div><div class="shimmer ring-shimmer"></div></div>
       <div id="result" hidden>
         <div class="gauges">

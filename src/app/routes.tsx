@@ -1213,15 +1213,15 @@ export function SignInGate({ title, copy, next, onClose, site, perks }: { title:
           )}
         </div>
         <div className="sg-body">
+          <div className="sg-buttons">
+            <button type="button" className="button button-large full signin-google" onClick={google} disabled={busy}>{busy ? <LoaderCircle className="spin" /> : <GoogleLogo />} Continue with Google</button>
+            <Link className="button button-secondary button-large full sg-email" to={`/login?mode=signup&next=${target}`}><MailIcon /> Sign up with email</Link>
+          </div>
           {perks && perks.length > 0 && (
             <ul className="sg-perks">
               {perks.map(([icon, head, text]) => <li key={head}><span className="sg-ic">{icon}</span><span><strong>{head}</strong><small>{text}</small></span></li>)}
             </ul>
           )}
-          <div className="sg-buttons">
-            <button type="button" className="button button-large full signin-google" onClick={google} disabled={busy}>{busy ? <LoaderCircle className="spin" /> : <GoogleLogo />} Continue with Google</button>
-            <Link className="button button-secondary button-large full sg-email" to={`/login?mode=signup&next=${target}`}><MailIcon /> Sign up with email</Link>
-          </div>
           {error && <div className="form-message">{error}</div>}
           <div className="sg-trust"><span><ClockIcon /> 10 seconds</span><span><ShieldCheck /> No credit card</span><span><Check /> Results saved</span></div>
           <small className="sg-signin">Already have an account? <Link to={`/login?next=${target}`}>Sign in</Link></small>

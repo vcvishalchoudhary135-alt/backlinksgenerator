@@ -4246,3 +4246,17 @@ footer .logo-badge { color: #c3cddb; }
 .sg-perks li { flex-direction: column; gap: 8px; padding: 12px; border-radius: 14px; background: #f7f6fd; }
 .sg-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 @media (max-width: 620px) { .sg-perks { grid-template-columns: 1fr; } .sg-perks li { flex-direction: row; background: none; padding: 0; } .sg-buttons { grid-template-columns: 1fr; } }
+
+/* Brighter perk cards, each with its own colour (shown below the sign-in buttons) */
+.sg-perks { margin: 4px 0 0; }
+.sg-perks li { border: 1px solid transparent; }
+.sg-perks li:nth-child(1) { background: linear-gradient(135deg, #f1edff, #e7e0ff); border-color: #ddd4ff; }
+.sg-perks li:nth-child(2) { background: linear-gradient(135deg, #e9fbef, #d6f7e2); border-color: #bfefd0; }
+.sg-perks li:nth-child(3) { background: linear-gradient(135deg, #e8f2ff, #d8e8ff); border-color: #c5dcff; }
+.sg-perks li .sg-ic { width: 40px; height: 40px; color: #fff; border-radius: 12px; }
+.sg-perks li:nth-child(1) .sg-ic { background: linear-gradient(135deg, #8b7bff, #5b47e6); box-shadow: 0 8px 18px rgba(91, 71, 230, .35); }
+.sg-perks li:nth-child(2) .sg-ic { background: linear-gradient(135deg, #34d399, #059669); box-shadow: 0 8px 18px rgba(5, 150, 105, .3); }
+.sg-perks li:nth-child(3) .sg-ic { background: linear-gradient(135deg, #60a5fa, #2563eb); box-shadow: 0 8px 18px rgba(37, 99, 235, .3); }
+.sg-perks li .sg-ic svg { width: 20px; height: 20px; }
+.sg-perks strong { font-size: 15px; font-weight: 800; }
+.sg-perks small { color: #4b4669; }

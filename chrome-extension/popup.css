@@ -301,3 +301,51 @@ pre.json { max-height: 180px; overflow: auto; margin: 6px 0; padding: 9px; borde
 .fab-item small { font-size: 11px; color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .fab, .fab-menu { animation: none; transition: none; } }
 .serp-toggle { margin-top: 10px; }
+
+/* ═══ Readable card layout (dark tab bar, big titles, status badges) ═══ */
+body { font-size: 14.5px; background: #eef0f8; }
+.view { padding: 12px 12px 6px; }
+.tabs { gap: 2px; padding: 6px; border-radius: 14px; background: #1b1838; box-shadow: 0 8px 20px rgba(27, 24, 56, .25); }
+.tabs button { display: inline-flex; align-items: center; gap: 6px; padding: 8px 9px; font-size: 13px; font-weight: 700; color: #c9c4ee; border-radius: 10px; }
+.tabs button .ic { width: 16px; height: 16px; }
+.tabs button:hover { color: #fff; background: rgba(255, 255, 255, .08); }
+.tabs button.active { color: #fff; background: rgba(255, 255, 255, .14); box-shadow: none; }
+.tab-count:not(:empty) { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; font-size: 11px; color: #fff; background: var(--bad); }
+.tab { max-height: 455px; padding: 14px; }
+.tab.plain { padding: 0; background: none; box-shadow: none; }
+.card { padding: 6px 16px; margin-bottom: 10px; border-radius: 16px; background: #fff; box-shadow: var(--shadow); }
+.ov-item { padding: 12px 0; border-bottom: 1px solid #f0eef7; }
+.ov-item:last-child { border-bottom: 0; }
+.ov-head { display: flex; align-items: center; gap: 10px; }
+.ov-ic { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px; color: var(--purple); background: #efecff; }
+.ov-ic .ic { width: 18px; height: 18px; }
+.ov-head h4 { margin: 0; font-size: 17px; font-weight: 750; letter-spacing: -.2px; }
+.help { flex: none; width: 17px; height: 17px; display: grid; place-items: center; border-radius: 50%; font-size: 11px; font-weight: 800; color: #fff; background: #a7a2c4; cursor: help; }
+.badge { margin-left: auto; flex: none; display: inline-flex; align-items: center; gap: 5px; padding: 4px 11px; border-radius: 999px; font-size: 12.5px; font-weight: 750; color: #fff; }
+.badge .ic { width: 13px; height: 13px; stroke-width: 3; }
+.badge.good { background: #22c55e; } .badge.warn { background: #f59e0b; } .badge.bad { background: #ef4444; }
+.ov-val { margin: 8px 0 0 44px; font-size: 15px; line-height: 1.5; color: #3b3757; overflow-wrap: anywhere; }
+.ov-muted { color: #9a96b5; font-weight: 600; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; column-gap: 22px; padding-top: 4px; padding-bottom: 4px; }
+.grid2 .ov-item { padding: 11px 0; border-bottom: 1px solid #f0eef7; }
+.grid2 .ov-item:nth-last-child(-n+2) { border-bottom: 0; }
+.ov-item.compact h4 { font-size: 15.5px; }
+.ov-item.compact .ov-ic { width: 30px; height: 30px; }
+.ov-item.compact .ov-val { margin-left: 40px; font-size: 14px; font-weight: 600; }
+.ov-item.compact .badge { font-size: 11.5px; padding: 3px 9px; }
+.score-card { display: flex; align-items: center; gap: 14px; padding: 12px 16px; }
+.mini-ring { --v: 0; flex: none; width: 54px; height: 54px; display: grid; place-items: center; border-radius: 50%;
+  background: radial-gradient(closest-side, #fff 74%, transparent 75% 100%), conic-gradient(var(--c) calc(var(--v) * 1%), #e8e5f5 0); }
+.mini-ring.good { --c: #22c55e; } .mini-ring.warn { --c: #f59e0b; } .mini-ring.bad { --c: #ef4444; }
+.mini-ring b { font-size: 18px; font-weight: 850; }
+.sc-text { flex: 1; }
+.sc-text h4 { margin: 0; font-size: 17px; }
+.sc-text p { margin: 2px 0 0; font-size: 13.5px; color: var(--muted); }
+.t-bad { color: #dc2626; } .t-warn { color: #d97706; }
+.score-card .btn { width: auto; margin: 0; padding: 0 14px; }
+/* Bigger text in the other tabs too */
+.check strong { font-size: 14px; } .check small, .check p { font-size: 13px; }
+.kv { font-size: 13px; grid-template-columns: 110px 1fr; } summary { font-size: 14px; }
+.tab h3 { font-size: 12.5px; } .hint { font-size: 12.5px; } .stats b { font-size: 16px; } .stats small { font-size: 12px; }
+.tech-group span { font-size: 13px; } .kw-table { font-size: 13.5px; } .heads { font-size: 13px; }
+.serp strong { font-size: 13.5px; } .serp small { font-size: 12px; }

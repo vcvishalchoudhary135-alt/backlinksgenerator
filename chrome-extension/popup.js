@@ -30,10 +30,11 @@ function showAccount(acct) {
 chrome.storage.local.get("account").then(({ account }) => showAccount(account));
 
 // ── Tabs ──
-for (const b of document.querySelectorAll(".tabs button")) b.addEventListener("click", () => {
-  for (const x of document.querySelectorAll(".tabs button")) x.classList.toggle("active", x === b);
-  for (const p of document.querySelectorAll(".tab")) p.hidden = p.dataset.panel !== b.dataset.tab;
-});
+function selectTab(name) {
+  for (const x of document.querySelectorAll(".tabs button")) x.classList.toggle("active", x.dataset.tab === name);
+  for (const p of document.querySelectorAll(".tab")) p.hidden = p.dataset.panel !== name;
+}
+for (const b of document.querySelectorAll(".tabs button")) b.addEventListener("click", () => selectTab(b.dataset.tab));
 
 // ── Start: decide which view fits this tab ──
 chrome.tabs.query({ active: true, currentWindow: true }, async ([t]) => {
@@ -117,6 +118,8 @@ function renderPage() {
   const fixes = [...by("fail"), ...by("warn")];
   $("fix-list").innerHTML = fixes.length ? fixes.map(item).join("") : `<li class="check pass"><i></i><div><strong>Nothing to fix</strong><small>Great on-page SEO.</small></div></li>`;
   $("pass-list").innerHTML = by("pass").map(item).join("");
+  renderOverview(score, checks);
+  $("tab-fixes").textContent = fixes.length || "";
   if (!$("details").dataset.ready) { renderDetails(); renderKeywords("one"); restoreKeyword(); }
   renderTech();
   renderAeo();
@@ -467,3 +470,49 @@ $("serp-auto").addEventListener("change", e => {
   chrome.storage.local.set({ serpAuto: e.target.checked });
   if (e.target.checked && tab) chrome.tabs.sendMessage(tab.id, { type: "bg-serp-load" }).catch(() => {});
 });
+
+// ── Overview: one card per key fact, with a status badge (easy to scan) ──
+function renderOverview(score, checks) {
+  const p = page;
+  const badge = (cls, text, tip = "") => `<span class="badge ${cls}"${tip ? ` title="${esc(tip)}"` : ""}>${icon(cls === "good" ? "check" : cls === "bad" ? "x" : "alert")}${esc(text)}</span>`;
+  const help = t => `<span class="help" title="${esc(t)}">?</span>`;
+  const item = (ic, title, tip, value, b = "", cls = "") => `<div class="ov-item ${cls}"><div class="ov-head"><span class="ov-ic">${icon(ic)}</span><h4>${esc(title)}</h4>${help(tip)}${b}</div><div class="ov-val">${value}</div></div>`;
+  const muted = t => `<span class="ov-muted">${esc(t)}</span>`;
+  const len = (n, lo, hi) => (!n ? "bad" : n < lo || n > hi ? "warn" : "good");
+  const tl = p.title.length, dl = p.description.length;
+  const noindex = /noindex/i.test(`${p.robots} ${p.headers?.xRobots || ""}`);
+  const blocked = p.robotsTxt?.blocked, status = p.headers?.status;
+  const indexable = !noindex && !blocked && (!status || status < 400);
+  const why = noindex ? "noindex" : blocked ? "Blocked by robots.txt" : status >= 400 ? `HTTP ${status}` : "";
+  const finalUrl = (p.headers?.finalUrl || p.url).split("#")[0];
+  const self = p.canonical && p.canonicalAbs.replace(/\/$/, "") === finalUrl.replace(/\/$/, "");
+  const fails = checks.filter(c => c.status === "fail").length, warns = checks.filter(c => c.status === "warn").length;
+  const scoreCls = score >= 80 ? "good" : score >= 50 ? "warn" : "bad";
+  const h1 = p.h1.length;
+  $("ov").innerHTML = `
+    <div class="card score-card">
+      <div class="mini-ring ${scoreCls}" style="--v:${score}"><b>${score}</b></div>
+      <div class="sc-text"><h4>SEO score ${score}/100</h4><p>${fails ? `<b class="t-bad">${fails} to fix</b> · ` : ""}${warns ? `<b class="t-warn">${warns} to improve</b> · ` : ""}${checks.length - fails - warns} passed</p></div>
+      <button class="btn primary small" id="see-fixes">${icon("wrench")} See fixes</button>
+    </div>
+    <div class="card">
+      ${item("pen", "Title", "The clickable headline in Google. Best at 30–60 characters, main keyword first.", p.title ? esc(p.title) : muted("Missing"), badge(len(tl, 30, 60), tl ? `${tl} characters` : "Missing"))}
+      ${item("chat", "Description", "The text under the title in Google. Best at 120–160 characters and written to earn the click.", p.description ? esc(p.description) : muted("Missing: Google will pick text from the page"), badge(len(dl, 70, 160), dl ? `${dl} characters` : "Missing"))}
+      ${item("link", "URL", "Whether Google is allowed to index this page (status, noindex and robots.txt).", esc(finalUrl), badge(indexable ? "good" : "bad", indexable ? "Indexable" : `Not indexable${why ? `: ${why}` : ""}`))}
+      ${item("target", "Canonical", "Tells Google which URL is the main version of this page.", p.canonical ? esc(p.canonicalAbs) : muted("Missing"), badge(!p.canonical ? "warn" : self ? "good" : "warn", !p.canonical ? "Missing" : self ? "Self-referencing" : "Canonicalised"))}
+    </div>
+    <div class="card grid2">
+      ${item("tag", "Robots tag", "Meta robots tag: index/noindex and follow/nofollow.", p.robots ? esc(p.robots) : muted("Not set (index, follow)"), noindex && /noindex/i.test(p.robots) ? badge("bad", "noindex") : "", "compact")}
+      ${item("server", "X-Robots-Tag", "Robots rules sent in the HTTP header.", p.headers?.xRobots ? esc(p.headers.xRobots) : muted("Missing"), "", "compact")}
+      ${item("type", "H1", "The main heading. Use exactly one.", h1 ? esc(p.h1[0]) : muted("Missing"), badge(h1 === 1 ? "good" : h1 ? "warn" : "bad", h1 === 1 ? "1 H1" : `${h1} H1`), "compact")}
+      ${item("words", "Word count", "Pages with 300+ words of useful text usually rank better.", `${p.wordCount.toLocaleString()} words`, badge(p.wordCount >= 300 ? "good" : "warn", p.wordCount >= 300 ? "Good" : "Thin"), "compact")}
+      ${item("server", "HTTP status", "The server's response code for this page.", status ? `${status}${p.headers.redirected ? " (redirected)" : ""}` : muted("Unknown"), status ? badge(status < 300 ? "good" : status < 400 ? "warn" : "bad", String(status)) : "", "compact")}
+      ${item("globe", "Language", "The lang attribute on the <html> tag.", p.lang ? esc(p.lang) : muted("Missing"), "", "compact")}
+      ${item("image", "Images", "Images without alt text can't be understood by Google or screen readers.", `${p.images.total} images · ${p.images.noAlt} without alt`, badge(p.images.noAlt ? "warn" : "good", p.images.noAlt ? `${p.images.noAlt} no alt` : "All have alt"), "compact")}
+      ${item("link", "Links", "Internal links help Google find your pages; nofollow links pass no credit.", `${p.links.internal} internal · ${p.links.external} external · ${p.links.nofollow} nofollow`, "", "compact")}
+      ${item("code", "Schema", "Structured data (JSON-LD) for rich results and AI answers.", p.schema.length ? esc(p.schema.slice(0, 5).join(", ")) : muted("None"), badge(p.schema.length ? "good" : "warn", p.schema.length ? `${p.schema.length} types` : "Missing"), "compact")}
+      ${item("share", "Open Graph", "How the page looks when shared on WhatsApp, Facebook and LinkedIn.", p.og.title ? esc(p.og.title) : muted("Missing"), badge(p.og.title && p.og.image ? "good" : "warn", p.og.title && p.og.image ? "Set" : "Incomplete"), "compact")}
+    </div>`;
+  $("ov").hidden = false;
+  $("see-fixes").addEventListener("click", () => selectTab("fixes"));
+}

@@ -26,18 +26,23 @@
   <!-- Website: one-page SEO check -->
   <section id="view-page" class="view" hidden>
     <nav class="tabs" role="tablist">
-      <button data-tab="overview" class="active">Overview</button>
-      <button data-tab="details">Details</button>
-      <button data-tab="keywords">Keywords</button>
-      <button data-tab="aeo">AI / AEO</button>
-      <button data-tab="tech">Tech</button>
-      <button data-tab="speed">Speed</button>
-      <button data-tab="authority">Authority</button>
+      <button data-tab="overview" class="active"><i data-icon="book"></i>Overview</button>
+      <button data-tab="fixes"><i data-icon="wrench"></i>Fixes <span class="tab-count" id="tab-fixes"></span></button>
+      <button data-tab="details"><i data-icon="hash"></i>Details</button>
+      <button data-tab="keywords"><i data-icon="words"></i>Keywords</button>
+      <button data-tab="aeo"><i data-icon="sparkle"></i>AI</button>
+      <button data-tab="tech"><i data-icon="cpu"></i>Tech</button>
+      <button data-tab="speed"><i data-icon="gauge"></i>Speed</button>
+      <button data-tab="authority"><i data-icon="award"></i>DA/PA</button>
     </nav>
 
-    <div class="tab" data-panel="overview">
+    <div class="tab plain" data-panel="overview">
       <div id="page-loading" class="loading"><div class="shimmer ring-shimmer wide"></div><div class="shimmer line"></div><div class="shimmer line"></div><div class="shimmer line"></div></div>
       <div id="page-error" class="status" hidden></div>
+      <div id="ov" hidden></div>
+    </div>
+
+    <div class="tab" data-panel="fixes" hidden>
       <div id="overview" hidden>
         <div class="score-row">
           <div class="gauge-ring big" id="score-ring"><span id="score">–</span><em>/100</em></div>

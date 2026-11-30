@@ -93,7 +93,7 @@ export default function DomainAuthorityChecker() {
           <div className="container">
             <span className="eyebrow">FREE SEO TOOL</span>
             <h1>DA PA Checker for up to 10 sites.</h1>
-            <p>Check Moz Domain Authority, Page Authority and Spam Score, plus Authority Score, Tranco rank and domain age. Check one domain free with no signup.</p>
+            <p>Check Moz Domain Authority, Page Authority and Spam Score, plus Authority Score, Tranco rank and domain age. Free: check up to 10 domains at once with a free account.</p>
           </div>
         </section>
         <section className="tool-section">

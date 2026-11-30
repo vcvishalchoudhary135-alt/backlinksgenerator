@@ -433,3 +433,7 @@ details.passed > summary { margin: 0 4px 8px; }
 [data-panel="speed"] .toggle, [data-panel="authority"] > .btn, [data-panel="speed"] > .btn { margin: 0 2px; }
 [data-panel="speed"] .toggle { padding: 12px 14px; border-radius: 14px; background: #fff; box-shadow: var(--shadow); font-size: 14px; }
 .status { font-size: 13.5px; }
+
+/* Tech tab: two columns of category cards */
+.tech { grid-template-columns: 1fr 1fr; align-items: start; }
+.tech > .hint { grid-column: 1 / -1; }

@@ -257,3 +257,16 @@ pre.json { max-height: 180px; overflow: auto; margin: 6px 0; padding: 9px; borde
 .go b.tile { width: 38px; height: 38px; border-radius: 12px; font-size: 19px; }
 .empty-icon.tile { font-size: 26px; border: 0; }
 .private { display: inline-flex; align-items: center; gap: 4px; }
+
+/* Light footer (matches the rest of the popup). */
+.foot { border-top: 1px solid var(--line); background: #fff; }
+.foot-links { background: #fff; }
+.foot-links a { color: var(--purple-d); }
+.foot-links a:hover { color: var(--purple); }
+.foot-brand { color: var(--ink) !important; font-weight: 800; }
+.foot-brand img { box-shadow: 0 0 0 1px var(--line); }
+.private { color: var(--muted); }
+.user-bar { color: var(--ink); background: linear-gradient(135deg, #f3f0ff, #ecf4ff); border-bottom: 1px solid var(--line); }
+.who small { color: var(--muted); }
+.avatar { box-shadow: 0 0 0 2px #fff, 0 2px 6px rgba(23, 21, 43, .15); }
+.user-btn { color: #fff; background: linear-gradient(135deg, var(--purple), var(--blue)); }

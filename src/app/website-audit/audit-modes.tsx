@@ -1,0 +1,215 @@
+"use client";
+
+// Multi-page modes of the dashboard audit: every page in a sitemap, a pasted URL list, or
+// 2–5 websites side by side. The batch counts as one audit; each page then runs the normal audit.
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { CircleAlert, CircleCheck, CircleX, Crown, Download, ExternalLink, Globe, ListTree, LoaderCircle, Plus, ScanSearch, Trash2, Trophy } from "lucide-react";
+import { supabase } from "../../lib/supabase";
+
+export type BatchMode = "pages" | "list" | "compare";
+type Status = "pass" | "warn" | "fail" | "info";
+// The parts of a single-page report this view uses (same shape as /api/tools/site-audit).
+export type PageReport = {
+  url: string; finalUrl: string; httpStatus: number; score: number; counts: Record<Status, number>;
+  categories: { key: string; name: string; score: number; passed: number; issues: number }[];
+  checks: { id: string; category: string; title: string; status: Status; value: string; advice: string; impact: "high" | "medium" | "low" }[];
+  page: { title: string; description: string; responseMs: number; bytes: number; words: number; favicon: string; canonical: string | null;
+    links: { total: number; internal: number; external: number; nofollow: number }; images: { total: number; missingAlt: number }; schemaTypes: string[] };
+};
+type Row = { url: string; state: "queued" | "running" | "done" | "error"; report?: PageReport; error?: string };
+
+const LIMITS = { free: { pages: 5, list: 5, compare: 3 }, pro: { pages: 25, list: 25, compare: 5 } };
+const tone = (n: number) => (n >= 80 ? "good" : n >= 50 ? "warn" : "bad");
+const host = (u: string) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return u; } };
+const path = (u: string) => { try { const x = new URL(u); return (x.pathname + x.search) || "/"; } catch { return u; } };
+
+async function api<T>(url: string, body: unknown): Promise<T> {
+  const token = (await supabase.auth.getSession()).data.session?.access_token;
+  const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify(body) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw Object.assign(new Error(data.error || `Request failed (${res.status}).`), { status: res.status });
+  return data as T;
+}
+
+export default function AuditModes({ mode, active = true, pro, signedIn, initialUrl, onOpen, onPaywall, onNeedSignIn }: {
+  mode: BatchMode; active?: boolean; pro: boolean; signedIn: boolean; initialUrl: string;
+  onOpen: (report: PageReport) => void; onPaywall: (message: string) => void; onNeedSignIn: () => void;
+}) {
+  const [site, setSite] = useState(initialUrl);
+  const [list, setList] = useState("");
+  const [sites, setSites] = useState<string[]>([initialUrl, ""]);
+  const [rows, setRows] = useState<Row[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
+  const [error, setError] = useState("");
+  const limit = LIMITS[pro ? "pro" : "free"][mode];
+  // Results go full width below the hero (the page gives us #am-results); the form stays in the hero.
+  const [target, setTarget] = useState<HTMLElement | null>(null);
+  useEffect(() => { setTarget(active ? document.getElementById("am-results") : null); }, [active]);
+
+  async function run(event?: React.FormEvent) {
+    event?.preventDefault();
+    if (!signedIn) return onNeedSignIn();
+    setError(""); setNote(""); setRows([]); setBusy(true);
+    try {
+      const start = await api<{ urls: string[]; found: number; truncated: boolean; sitemapFound: boolean; token: string }>("/api/tools/site-audit/batch",
+        mode === "pages" ? { mode, url: site } : { mode, urls: mode === "list" ? list : sites.filter(s => s.trim()) });
+      if (mode === "pages" && !start.sitemapFound) setNote("No sitemap found, so only the page you entered is checked. Paste more pages in URL list mode.");
+      else if (start.truncated) setNote(`Found ${start.found} ${mode === "compare" ? "sites" : "pages"}; checking the first ${start.urls.length}${pro ? "" : " on the free plan (Pro checks up to 25)"}.`);
+      const queue: Row[] = start.urls.map(url => ({ url, state: "queued" }));
+      setRows(queue);
+      let next = 0;
+      const worker = async () => {
+        while (next < queue.length) {
+          const i = next++;
+          queue[i] = { ...queue[i], state: "running" }; setRows([...queue]);
+          try { queue[i] = { ...queue[i], state: "done", report: await api<PageReport>("/api/tools/site-audit", { url: queue[i].url, batch: start.token }) }; }
+          catch (cause) { queue[i] = { ...queue[i], state: "error", error: (cause as Error).message }; }
+          setRows([...queue]);
+        }
+      };
+      await Promise.all(Array.from({ length: 3 }, worker));
+    } catch (cause) {
+      const status = (cause as { status?: number }).status;
+      if (status === 402) onPaywall((cause as Error).message);
+      else if (status === 401) onNeedSignIn();
+      else setError((cause as Error).message);
+    } finally { setBusy(false); }
+  }
+
+  const done = rows.filter(r => r.report);
+  const avg = done.length ? Math.round(done.reduce((s, r) => s + r.report!.score, 0) / done.length) : 0;
+  const progress = rows.length ? Math.round((rows.filter(r => r.state === "done" || r.state === "error").length / rows.length) * 100) : 0;
+
+  function csv() {
+    const cell = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const head = ["URL", "Status", "SEO score", "Failed", "Warnings", "Title", "Title length", "Description length", "Words", "Response ms", "Top issue"];
+    const lines = rows.map(r => { const p = r.report; return [r.url, p?.httpStatus ?? r.error ?? "", p?.score ?? "", p?.counts.fail ?? "", p?.counts.warn ?? "", p?.page.title ?? "", p?.page.title.length ?? "", p?.page.description.length ?? "", p?.page.words ?? "", p?.page.responseMs ?? "", p?.checks.find(c => c.status === "fail")?.title ?? ""].map(cell).join(","); });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(["﻿" + [head.map(cell).join(","), ...lines].join("\r\n")], { type: "text/csv" }));
+    a.download = `seo-${mode}-${host(rows[0]?.url || "audit")}.csv`; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+
+  return (
+    <div className="am">
+      <form className="audit-form am-form" onSubmit={run}>
+        {mode === "pages" && (
+          <label className="audit-input"><Globe /><input value={site} onChange={e => setSite(e.target.value)} required placeholder="yourwebsite.com or yourwebsite.com/sitemap.xml" aria-label="Website or sitemap URL" /></label>
+        )}
+        {mode === "list" && (
+          <textarea className="am-textarea" value={list} onChange={e => setList(e.target.value)} required rows={5} placeholder={"https://yourwebsite.com/\nhttps://yourwebsite.com/pricing\nhttps://yourwebsite.com/blog/post"} aria-label="URLs, one per line" />
+        )}
+        {mode === "compare" && (
+          <div className="am-sites">
+            {sites.map((s, i) => (
+              <div className="am-site-row" key={i}>
+                <span className="am-site-num">{i + 1}</span>
+                <label className="audit-input"><Globe /><input value={s} onChange={e => setSites(list => list.map((x, j) => (j === i ? e.target.value : x)))} placeholder={i === 0 ? "yourwebsite.com" : "competitor.com"} aria-label={`Website ${i + 1}`} /></label>
+                {sites.length > 2 && <button type="button" className="am-icon-btn" onClick={() => setSites(list => list.filter((_, j) => j !== i))} aria-label="Remove"><Trash2 /></button>}
+              </div>
+            ))}
+            {sites.length < limit && <button type="button" className="am-add" onClick={() => setSites(list => [...list, ""])}><Plus /> Add a website</button>}
+          </div>
+        )}
+        <div className="am-actions">
+          <button className="button button-primary button-large" disabled={busy}>{busy ? <><LoaderCircle className="spin" /> Checking…</> : <><ScanSearch /> {mode === "compare" ? "Compare websites" : mode === "pages" ? "Check all pages" : "Check these pages"}</>}</button>
+          <span className={`am-limit ${pro ? "pro" : ""}`}>{pro ? <><Crown /> Up to {limit} {mode === "compare" ? "sites" : "pages"}</> : <>Free: up to {limit} {mode === "compare" ? "sites" : "pages"}, counts as your free audit · <b>Pro: {LIMITS.pro[mode]}</b></>}</span>
+        </div>
+        {error && <div className="form-message">{error}</div>}
+        {note && <div className="am-note"><CircleAlert /> {note}</div>}
+      </form>
+
+      {(() => { const out = <div className="am am-out">
+      {rows.length > 0 && (
+        <div className="am-progress"><i style={{ width: `${progress}%` }} /><span>{progress < 100 ? `Checking ${rows.filter(r => r.state === "done" || r.state === "error").length + 1} of ${rows.length}…` : `Done: ${rows.length} ${mode === "compare" ? "sites" : "pages"} checked`}</span></div>
+      )}
+
+      {mode !== "compare" && rows.length > 0 && (
+        <>
+          <div className="am-stats">
+            <div className={`am-stat ${tone(avg)}`}><small>Average SEO score</small><b>{done.length ? avg : "–"}</b></div>
+            <div className="am-stat"><small>Pages checked</small><b>{done.length}/{rows.length}</b></div>
+            <div className={`am-stat ${done.some(r => r.report!.httpStatus >= 400) || rows.some(r => r.state === "error") ? "bad" : "good"}`}><small>Errors</small><b>{done.filter(r => r.report!.httpStatus >= 400).length + rows.filter(r => r.state === "error").length}</b></div>
+            <div className={`am-stat ${done.some(r => !r.report!.page.description) ? "warn" : "good"}`}><small>Missing description</small><b>{done.filter(r => !r.report!.page.description).length}</b></div>
+            <div className={`am-stat ${done.some(r => r.report!.counts.fail) ? "bad" : "good"}`}><small>Failed checks</small><b>{done.reduce((s, r) => s + r.report!.counts.fail, 0)}</b></div>
+          </div>
+          <div className="am-card">
+            <div className="am-card-head"><h3><ListTree /> Pages</h3><button type="button" className="button button-secondary" onClick={csv} disabled={!done.length}><Download /> CSV</button></div>
+            <div className="tool-table-wrap">
+              <table className="tool-table am-table">
+                <thead><tr><th>Page</th><th>Status</th><th>SEO</th><th>Issues</th><th>Title</th><th>Description</th><th>Words</th><th>Speed</th><th /></tr></thead>
+                <tbody>
+                  {[...rows].sort((a, b) => (a.report?.score ?? 999) - (b.report?.score ?? 999)).map(r => {
+                    const p = r.report;
+                    return (
+                      <tr key={r.url}>
+                        <td className="am-url"><a href={r.url} target="_blank" rel="noreferrer nofollow">{path(r.url)} <ExternalLink /></a>{p?.page.title && <small>{p.page.title}</small>}</td>
+                        <td>{p ? <span className={`am-badge ${p.httpStatus < 300 ? "good" : p.httpStatus < 400 ? "warn" : "bad"}`}>{p.httpStatus}</span> : r.state === "error" ? <span className="am-badge bad" title={r.error}>Error</span> : <LoaderCircle className={r.state === "running" ? "spin am-wait" : "am-wait"} />}</td>
+                        <td>{p && <span className={`am-score ${tone(p.score)}`}>{p.score}</span>}</td>
+                        <td>{p && <span className="am-issues">{p.counts.fail > 0 && <b className="bad"><CircleX /> {p.counts.fail}</b>}{p.counts.warn > 0 && <b className="warn"><CircleAlert /> {p.counts.warn}</b>}{!p.counts.fail && !p.counts.warn && <b className="good"><CircleCheck /> 0</b>}</span>}</td>
+                        <td>{p && <span className={`am-len ${!p.page.title ? "bad" : p.page.title.length < 30 || p.page.title.length > 60 ? "warn" : "good"}`}>{p.page.title.length}</span>}</td>
+                        <td>{p && <span className={`am-len ${!p.page.description ? "bad" : p.page.description.length < 70 || p.page.description.length > 160 ? "warn" : "good"}`}>{p.page.description.length}</span>}</td>
+                        <td>{p?.page.words.toLocaleString("en-IN")}</td>
+                        <td>{p && <span className={`am-len ${p.page.responseMs < 800 ? "good" : p.page.responseMs < 2000 ? "warn" : "bad"}`}>{p.page.responseMs} ms</span>}</td>
+                        <td>{p && <button type="button" className="button button-secondary am-open" onClick={() => onOpen(p)}>Full report</button>}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </>
+      )}
+
+      {mode === "compare" && rows.length > 0 && <Compare rows={rows} onOpen={onOpen} />}
+      </div>; return !active ? null : target ? createPortal(out, target) : out; })()}
+    </div>
+  );
+}
+
+function Compare({ rows, onOpen }: { rows: Row[]; onOpen: (r: PageReport) => void }) {
+  const reps = rows.map(r => r.report);
+  const best = (vals: (number | null)[], high = true) => { const v = vals.filter((x): x is number => x !== null); return v.length ? (high ? Math.max(...v) : Math.min(...v)) : null; };
+  const metric = (label: string, get: (p: PageReport) => number | null, opts: { high?: boolean; fmt?: (n: number) => string; tone?: (n: number) => string } = {}) => {
+    const vals = reps.map(p => (p ? get(p) : null));
+    const top = best(vals, opts.high ?? true);
+    return (
+      <tr key={label}><th>{label}</th>{vals.map((v, i) => <td key={i} className={v !== null && v === top && vals.filter(x => x !== null).length > 1 ? "am-best" : ""}>{v === null ? (rows[i].state === "error" ? "–" : <LoaderCircle className="spin am-wait" />) : <span className={opts.tone ? `am-len ${opts.tone(v)}` : ""}>{opts.fmt ? opts.fmt(v) : v}</span>}{v !== null && v === top && vals.filter(x => x !== null).length > 1 && <Trophy className="am-trophy" />}</td>)}</tr>
+    );
+  };
+  const cats = reps.find(Boolean)?.categories ?? [];
+  return (
+    <div className="am-card am-compare">
+      <div className="tool-table-wrap">
+        <table className="tool-table">
+          <thead>
+            <tr><th />{rows.map((r, i) => (
+              <th key={r.url} className="am-col">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={`https://www.google.com/s2/favicons?domain=${host(r.url)}&sz=64`} alt="" width={22} height={22} />
+                <strong>{host(r.url)}</strong>
+                {reps[i] ? <span className={`am-big ${tone(reps[i]!.score)}`}>{reps[i]!.score}<small>/100</small></span> : r.state === "error" ? <small className="am-err">{r.error}</small> : <LoaderCircle className="spin am-wait" />}
+              </th>
+            ))}</tr>
+          </thead>
+          <tbody>
+            {metric("SEO score", p => p.score, { tone })}
+            {cats.map(c => metric(c.name, p => p.categories.find(x => x.key === c.key)?.score ?? null, { tone }))}
+            {metric("Failed checks", p => p.counts.fail, { high: false })}
+            {metric("Response time", p => p.page.responseMs, { high: false, fmt: n => `${n} ms` })}
+            {metric("Words on page", p => p.page.words, { fmt: n => n.toLocaleString("en-IN") })}
+            {metric("Internal links", p => p.page.links.internal)}
+            {metric("Images without alt", p => p.page.images.missingAlt, { high: false })}
+            {metric("Schema types", p => p.page.schemaTypes.length)}
+            {metric("Title length", p => p.page.title.length, { tone: n => (!n ? "bad" : n < 30 || n > 60 ? "warn" : "good") })}
+            {metric("Description length", p => p.page.description.length, { tone: n => (!n ? "bad" : n < 70 || n > 160 ? "warn" : "good") })}
+            <tr><th /> {reps.map((p, i) => <td key={i}>{p && <button type="button" className="button button-secondary am-open" onClick={() => onOpen(p)}>Full report</button>}</td>)}</tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}

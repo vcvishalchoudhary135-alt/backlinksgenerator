@@ -3,6 +3,7 @@ import { fail, HttpError, isAdmin, optionalUser } from "../../../../lib/server/s
 import { logToolUse } from "../../../../lib/server/tool-log";
 import { attr, decode, metaContent, pageTitle, plain, visibleText } from "../../../../lib/server/html";
 import { consumeTeaser, consumeTool, toolUsage } from "../../../../lib/server/tool-quota";
+import { batchAllows } from "../../../../lib/server/audit-batch";
 import { assertPublic, linkStatus, parseUserUrl, readText, registrableDomain, safeFetch } from "../../../../lib/server/web";
 
 // Free Website Audit: one page plus the site-level files around it (robots.txt, sitemap,
@@ -193,6 +194,8 @@ export async function POST(request: Request) {
     try {
       // The admin's weekly re-audits of saved sites don't use up any quota.
       if (user && isAdmin(user)) usage = null;
+      // Pages of a multi-page audit: the batch already counted the one use.
+      else if (user && batchAllows(body.batch, user.id, pageUrl.href)) usage = null;
       else if (user) usage = await consumeTool(request, "site-audit", user);
       else if (!(await consumeTeaser(request, "site-audit"))) throw new HttpError(429, "You've seen today's free previews. Sign in free to run your full audit.");
     } catch (cause) {

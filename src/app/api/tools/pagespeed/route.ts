@@ -8,7 +8,7 @@ import { parseUserUrl } from "../../../../lib/server/web";
 // keyless quota, which is usually used up.
 export const maxDuration = 60;
 
-type Audit = { title?: string; numericValue?: number; displayValue?: string; details?: { type?: string; overallSavingsMs?: number } };
+type Audit = { title?: string; numericValue?: number; displayValue?: string; details?: { type?: string; overallSavingsMs?: number; data?: string; items?: { data?: string; timing?: number }[]; screenshot?: { data?: string; width?: number; height?: number } } };
 type Field = { percentile?: number; category?: string };
 
 export async function POST(request: Request) {
@@ -52,6 +52,13 @@ export async function POST(request: Request) {
         .map(a => ({ title: a.title ?? "", savingsMs: Math.round(a.details?.overallSavingsMs ?? 0) }))
         .sort((a, b) => b.savingsMs - a.savingsMs)
         .slice(0, 6),
+      // Google sends screenshots as base64 images inside the response (not links): the page once
+      // loaded, a filmstrip while it loads, and (on request, it's large) the full page.
+      screenshots: {
+        final: audits["final-screenshot"]?.details?.data ?? null,
+        filmstrip: (audits["screenshot-thumbnails"]?.details?.items ?? []).filter(i => i.data).map(i => ({ data: i.data as string, ms: Math.round(i.timing ?? 0) })).slice(0, 10),
+        fullPage: body.fullPage ? (data.lighthouseResult?.fullPageScreenshot?.screenshot?.data ?? audits["full-page-screenshot"]?.details?.screenshot?.data ?? null) : null,
+      },
     });
   } catch (cause) {
     return fail(cause);

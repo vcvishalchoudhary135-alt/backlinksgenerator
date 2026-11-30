@@ -11,7 +11,8 @@ import {
 import { supabase } from "../../lib/supabase";
 import { LIBRARY_LABEL, PRICE_MONTHLY, PRICE_MONTHLY_REGULAR } from "../../lib/site";
 import { SignInGate, UpgradeModal, useAuth } from "../routes";
-import { Bot as BotIcon, Gauge as GaugeIcon, Wrench as WrenchIcon } from "lucide-react";
+import { Bot as BotIcon, Gauge as GaugeIcon, Wrench as WrenchIcon, Columns3, Files, ListPlus, FileSearch, Image as ImageIcon, X as XIcon } from "lucide-react";
+import AuditModes, { type BatchMode, type PageReport } from "./audit-modes";
 
 type Status = "pass" | "warn" | "fail" | "info";
 type Check = { id: string; category: string; title: string; status: Status; value: string; advice: string; impact: "high" | "medium" | "low" };
@@ -46,6 +47,7 @@ type Speed = {
   lab: Record<"fcp" | "lcp" | "tbt" | "cls" | "si", Vital>;
   field: { overall: string | null; lcp: FieldVital; inp: FieldVital; cls: FieldVital } | null;
   opportunities: { title: string; savingsMs: number }[];
+  screenshots?: { final: string | null; filmstrip: { data: string; ms: number }[]; fullPage: string | null };
 };
 type Upsell = { title: string; copy: string };
 
@@ -192,6 +194,40 @@ function HeroPreview() {
   );
 }
 
+// Key facts in the Chrome extension's style: icon, title, value and a status badge.
+function FactsCard({ report }: { report: Report }) {
+  const p = report.page;
+  const check = (id: string) => report.checks.find(c => c.id === id);
+  const len = (n: number, lo: number, hi: number) => (!n ? "bad" : n < lo || n > hi ? "warn" : "good");
+  const badge = (t: string, text: string) => <span className={`fx-badge ${t}`}>{t === "good" ? <CircleCheck /> : t === "bad" ? <CircleX /> : <CircleAlert />} {text}</span>;
+  const indexable = check("indexable");
+  const self = p.canonical && p.canonical.replace(/\/$/, "") === report.finalUrl.replace(/\/$/, "");
+  const h1 = p.headings.filter(h => h.level === 1);
+  const items: [typeof Globe, string, React.ReactNode, React.ReactNode][] = [
+    [FileText, "Title", p.title || <em>Missing</em>, badge(len(p.title.length, 30, 60), p.title ? `${p.title.length} characters` : "Missing")],
+    [ListTree, "Description", p.description || <em>Missing: Google will pick text from the page</em>, badge(len(p.description.length, 70, 160), p.description ? `${p.description.length} characters` : "Missing")],
+    [Link2, "URL", report.finalUrl, indexable ? badge(indexable.status === "pass" ? "good" : "bad", indexable.status === "pass" ? "Indexable" : "Not indexable") : badge(report.httpStatus < 400 ? "good" : "bad", `HTTP ${report.httpStatus}`)],
+    [Globe, "Canonical", p.canonical || <em>Missing</em>, badge(!p.canonical ? "warn" : self ? "good" : "warn", !p.canonical ? "Missing" : self ? "Self-referencing" : "Canonicalised")],
+    [FileText, "H1", h1[0]?.text || <em>Missing</em>, badge(h1.length === 1 ? "good" : h1.length ? "warn" : "bad", `${h1.length} H1`)],
+    [ListTree, "Word count", `${p.words.toLocaleString("en-IN")} words`, badge(p.words >= 300 ? "good" : "warn", p.words >= 300 ? "Good" : "Thin")],
+    [Sparkles, "Images", `${p.images.total} images · ${p.images.missingAlt} without alt`, badge(p.images.missingAlt ? "warn" : "good", p.images.missingAlt ? `${p.images.missingAlt} no alt` : "All have alt")],
+    [Share2, "Schema", p.schemaTypes.join(", ") || <em>None</em>, badge(p.schemaTypes.length ? "good" : "warn", p.schemaTypes.length ? `${p.schemaTypes.length} types` : "Missing")],
+  ];
+  return (
+    <div className="audit-card fx-card">
+      <div className="audit-card-head"><h3>Page at a glance</h3><small>The facts Google reads first</small></div>
+      <div className="fx-grid">
+        {items.map(([Icon, title, value, b]) => (
+          <div className="fx-item" key={title}>
+            <div className="fx-head"><span className="fx-ic"><Icon /></span><strong>{title}</strong>{b}</div>
+            <div className="fx-val">{value}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 // mode "form": the public page; submitting opens the dashboard audit, which runs it.
 export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" }) {
   const router = useRouter();
@@ -213,6 +249,9 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
   const [downloading, setDownloading] = useState(false);
   const [signIn, setSignIn] = useState(false);
   const [signInNext, setSignInNext] = useState("/website-audit");
+  const [auditMode, setAuditMode] = useState<"single" | BatchMode>("single");
+  const [backTo, setBackTo] = useState<BatchMode | null>(null);
+  const [fullShot, setFullShot] = useState(false);
   const resumed = useRef(false);
   const resultsRef = useRef<HTMLDivElement>(null);
   const pro = usage?.pro || profile?.plan === "pro";
@@ -298,7 +337,7 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
       // Google's test is slow, so it starts once the audit is in and fills in when ready.
       if (withSpeed && !data.teaser) {
         setSpeedState("loading");
-        post<Speed>("/api/tools/pagespeed", { url: data.finalUrl })
+        post<Speed>("/api/tools/pagespeed", { url: data.finalUrl, fullPage: true })
           .then(result => { setSpeed(result); setSpeedState("idle"); })
           .catch(cause => { setSpeedError((cause as Error).message); setSpeedState("error"); });
       }
@@ -377,6 +416,22 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
             <span className="eyebrow"><ScanSearch /> FREE SEO TOOL</span>
             <h1>Website SEO Audit: <span>65+ checks</span> in one report.</h1>
             <p>Get an SEO score with clear fixes for meta tags, content, links, speed, security, Core Web Vitals and AI search. Sign in free and the audit opens in your dashboard; your first full audit is free.</p>
+            {mode === "full" && (
+              <div className="audit-modes" role="tablist" aria-label="Audit mode">
+                {([["single", FileSearch, "Single page"], ["pages", Files, "All pages (sitemap)"], ["list", ListPlus, "URL list"], ["compare", Columns3, "Compare sites"]] as const).map(([key, Icon, label]) => (
+                  <button type="button" role="tab" key={key} aria-selected={auditMode === key} className={auditMode === key ? "active" : ""} onClick={() => setAuditMode(key)}><Icon /> {label}</button>
+                ))}
+              </div>
+            )}
+            {mode === "full" && (["pages", "list", "compare"] as const).map(m => (
+              <div key={m} hidden={auditMode !== m}>
+                <AuditModes mode={m} active={auditMode === m} pro={!!pro} signedIn={!!session} initialUrl={url}
+                  onOpen={(r: PageReport) => { setReport(r as unknown as Report); setSpeed(null); setSpeedState("idle"); setStatus("issues"); setCategory("all"); setBackTo(m); setAuditMode("single"); requestAnimationFrame(() => resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })); }}
+                  onPaywall={message => { setPaywall(message); loadUsage(); }}
+                  onNeedSignIn={() => { setSignInNext(TOOL_PATHS.audit); setSignIn(true); }} />
+              </div>
+            ))}
+            {(mode !== "full" || auditMode === "single") && (
             <form className="audit-form" onSubmit={submit}>
               <div className="audit-form-row">
                 <label className="audit-input">
@@ -394,7 +449,7 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
                   {pro ? <><Crown /> Pro · unlimited audits</>
                     : usage?.remaining === 0 && session ? <><Lock /> Free audit used · Pro is unlimited</>
                     : session ? <><Zap /> 1 free full audit</>
-                    : <><Zap /> Free preview · full audit with a free account</>}
+                    : <><Zap /> Sign in free · your first audit is free</>}
                 </span>
               </div>
               {loading && (
@@ -404,6 +459,7 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
               )}
               {error && <div className="form-message">{error}</div>}
             </form>
+            )}
             {paywall && (
               <div className="audit-paywall">
                 <span className="audit-paywall-icon"><Lock /></span>
@@ -428,9 +484,12 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
         </div>
       </section>
 
-      {report && p && overall && (
+      {mode === "full" && auditMode !== "single" && <section className="audit-results-section am-section"><div className="container" id="am-results" /></section>}
+
+      {report && p && overall && auditMode === "single" && (
         <section className="audit-results-section" ref={resultsRef}>
           <div className="container audit-results">
+            {backTo && <button type="button" className="button button-secondary am-back" onClick={() => { setAuditMode(backTo); setReport(null); }}>← Back to {backTo === "compare" ? "the comparison" : "all pages"}</button>}
             <div className="audit-card audit-site-bar">
               <div className="audit-site">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -481,6 +540,8 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
               <div><Share2 /><span>Schema types</span><strong>{p.schemaTypes.length}</strong><small>{p.schemaTypes.slice(0, 2).join(", ") || "none"}</small></div>
             </div>
 
+            <FactsCard report={report} />
+
             {priorities.length > 0 && (
               <div className="audit-card">
                 <div className="audit-card-head"><h3>{report.teaser ? "Top issues found" : "Fix these first"}</h3><small>{report.teaser ? `${priorities.length} of ${report.counts.warn + report.counts.fail} issues shown` : "Failed and high-impact checks"}</small></div>
@@ -528,6 +589,23 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
                           <div key={key}><span>{label}</span><strong>{speed.lab[key].display}</strong></div>
                         ))}
                       </div>
+                      {speed.screenshots && (speed.screenshots.final || speed.screenshots.filmstrip.length > 0) && (
+                        <div className="audit-shots">
+                          {speed.screenshots.final && (
+                            <figure className="audit-shot-final">
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img src={speed.screenshots.final} alt={`Mobile screenshot of ${host}`} />
+                              <figcaption><ImageIcon /> Mobile view after loading{speed.screenshots.fullPage && <button type="button" onClick={() => setFullShot(true)}>See full page</button>}</figcaption>
+                            </figure>
+                          )}
+                          {speed.screenshots.filmstrip.length > 0 && (
+                            <div className="audit-filmstrip" aria-label="How the page loads">
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              {speed.screenshots.filmstrip.map(f => <figure key={f.ms}><img src={f.data} alt="" /><figcaption>{(f.ms / 1000).toFixed(1)} s</figcaption></figure>)}
+                            </div>
+                          )}
+                        </div>
+                      )}
                       {speed.opportunities.length > 0 && <ul className="audit-opps">{speed.opportunities.map(o => <li key={o.title}><Zap /> {o.title} <span>save ~{(o.savingsMs / 1000).toFixed(1)} s</span></li>)}</ul>}
                     </div>
                   </div>
@@ -630,6 +708,15 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
         </section>
       )}
 
+      {fullShot && speed?.screenshots?.fullPage && (
+        <div className="modal-backdrop audit-shot-modal" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setFullShot(false); }}>
+          <div className="audit-shot-sheet" role="dialog" aria-modal="true" aria-label="Full page screenshot">
+            <button type="button" className="audit-shot-close" onClick={() => setFullShot(false)} aria-label="Close"><XIcon /></button>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={speed.screenshots.fullPage} alt={`Full page screenshot of ${host}`} />
+          </div>
+        </div>
+      )}
       {upsell && <UpgradeModal title={upsell.title} copy={upsell.copy} onClose={() => setUpsell(null)} />}
       {signIn && <SignInGate
         title={!session ? "Sign in to run your audit" : "Unlock your full SEO report"}

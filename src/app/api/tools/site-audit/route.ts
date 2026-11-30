@@ -187,7 +187,7 @@ export async function POST(request: Request) {
     }
     const responseMs = Date.now() - started;
     // Charged only once the page loads, so typos and unreachable sites don't use up an audit.
-    // Guests get a teaser (score and top issues); the full report needs an account.
+    // Guests get the full report too, capped at TEASERS_DAILY audits a day per IP.
     const user = await optionalUser(request);
     let usage = null;
     try {
@@ -199,7 +199,7 @@ export async function POST(request: Request) {
       page.res.body?.cancel().catch(() => {});
       throw cause;
     }
-    const teaser = !user;
+    const teaser = false; // full results without signing in
     const { res, url: finalUrl } = page;
     const contentType = res.headers.get("content-type") || "text/html";
     if (!contentType.includes("html")) {

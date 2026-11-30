@@ -1,6 +1,6 @@
 // Free-use limits for the generator and the Website Audit, hard to dodge with extra accounts.
 //
-//   Guests:        must sign in first (401). The audit shows guests a teaser instead,
+//   Guests:        generator: must sign in first (401). Audit: full report without signing in,
 //                  capped at TEASERS_DAILY per IP.
 //   Free accounts: generator: one free run of FREE_LINKS links per DAY, per account AND per
 //                  device (resets at midnight UTC); audit: FREE_RUNS free use, ever. Then Pro.

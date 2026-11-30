@@ -129,7 +129,7 @@ function renderPage() {
 function renderDetails() {
   const p = page;
   const row = (k, v) => `<div class="kv"><span>${esc(k)}</span><b>${v ? esc(v) : "<em>missing</em>"}</b></div>`;
-  const heads = p.headings.slice(0, 60).map(h => `<li class="h${h.level}"><b>H${h.level}</b> ${esc(h.text) || "<em>empty</em>"}</li>`).join("");
+  const heads = p.headings.slice(0, 150).map((h, i) => `<li class="h${h.level} jump" data-i="${i}" title="Show on page"><b>H${h.level}</b> ${esc(h.text) || "<em>empty</em>"}<span class="go-ic">${icon("target")}</span></li>`).join("");
   $("details").dataset.ready = "1";
   $("details").innerHTML = `
     <details open><summary>Google preview</summary>
@@ -152,7 +152,7 @@ function renderDetails() {
       <button class="btn secondary small" id="broken-btn">Check for broken links</button><div id="broken-result"></div></details>
     <details><summary>Images (${p.images.total})</summary>
       <div class="stats small"><div><small>No alt</small><b>${p.images.noAlt}</b></div><div><small>No size</small><b>${p.images.noSize}</b></div><div><small>Lazy</small><b>${p.images.lazy}</b></div><div><small>Empty alt</small><b>${p.images.emptyAlt}</b></div></div>
-      ${p.images.missingAlt.length ? `<ul class="urls">${p.images.missingAlt.map(s => `<li>${esc(s)}</li>`).join("")}</ul>` : ""}</details>
+      ${imageListHtml(p)}</details>
     <details><summary>Social & schema</summary>
       ${p.og.image ? `<img class="og" src="${esc(p.og.image)}" alt="" />` : ""}
       ${row("og:title", p.og.title)}${row("og:description", p.og.description)}${row("og:image", p.og.image)}${row("og:type", p.og.type)}${row("twitter:card", p.twitter.card)}
@@ -171,6 +171,18 @@ function renderDetails() {
          ["Full website audit", `${SITE}/website-audit?url=${encodeURIComponent(p.url)}&ref=extension`]].map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)} ↗</a>`).join("")}</div></details>`;
   $("broken-btn").addEventListener("click", checkBroken);
   $("hl-btn").addEventListener("click", highlightLinks);
+  $("details").addEventListener("click", e => {
+    const im = e.target.closest("li.img-row");
+    if (im) {
+      for (const x of $("details").querySelectorAll("li.img-row.on")) x.classList.remove("on");
+      im.classList.add("on");
+      return jumpTo("img", +im.dataset.i, im.dataset.label);
+    }
+    const li = e.target.closest("li.jump"); if (!li) return;
+    for (const x of $("details").querySelectorAll("li.jump.on")) x.classList.remove("on");
+    li.classList.add("on");
+    jumpToHeading(+li.dataset.i, li.querySelector("b").textContent);
+  });
   $("links-csv").addEventListener("click", () => csv(`links-${p.host}.csv`, ["URL", "Anchor text", "rel", "Type"], p.links.list.map(l => [l.href, l.text, l.rel, l.internal ? "internal" : "external"])));
   for (const s of $("details").querySelectorAll("summary")) if (/^Headings/.test(s.textContent)) {
     const b = document.createElement("button"); b.className = "copy"; b.textContent = "Copy";
@@ -190,21 +202,49 @@ let highlighted = false;
 async function highlightLinks() {
   highlighted = !highlighted;
   await chrome.scripting.executeScript({ target: { tabId: tab.id }, args: [highlighted], func: on => {
-    document.getElementById("bg-link-hl")?.remove();
-    document.getElementById("bg-link-legend")?.remove();
+    for (const id of ["bg-link-hl", "bg-link-legend", "bg-link-tip"]) document.getElementById(id)?.remove();
+    if (window.__bgLinkOff) { window.__bgLinkOff(); window.__bgLinkOff = null; }
+    for (const a of document.querySelectorAll("[data-bg-link]")) delete a.dataset.bgLink;
     if (!on) return;
     const host = location.hostname.replace(/^www\./, "");
+    const count = { int: 0, ext: 0, nofollow: 0, paid: 0 };
     for (const a of document.querySelectorAll("a[href]")) {
-      let ext = false; try { ext = new URL(a.href).hostname.replace(/^www\./, "") !== host; } catch { /* ignore */ }
-      a.dataset.bgLink = ext ? "ext" : "int";
+      let ext = false; try { ext = new URL(a.href).hostname.replace(/^www\./, "") !== host; } catch { continue; }
+      const rel = (a.getAttribute("rel") || "").toLowerCase();
+      const type = /sponsored|ugc/.test(rel) ? "paid" : /nofollow/.test(rel) ? "nofollow" : ext ? "ext" : "int";
+      a.dataset.bgLink = type; count[type]++;
     }
+    const C = { int: "#16a34a", ext: "#2563eb", nofollow: "#e11d48", paid: "#f59e0b" };
     const st = document.createElement("style"); st.id = "bg-link-hl";
-    st.textContent = 'a[data-bg-link="int"]{outline:2px solid #16a34a!important;outline-offset:1px}a[data-bg-link="ext"]{outline:2px solid #2563eb!important;outline-offset:1px}a[rel~="nofollow" i]{outline:2px dashed #e11d48!important;background:rgba(225,29,72,.08)!important}a[rel~="sponsored" i],a[rel~="ugc" i]{outline:2px dashed #f59e0b!important}';
+    st.textContent = Object.entries(C).map(([t, c]) => `a[data-bg-link="${t}"]{outline:3px ${t === "int" || t === "ext" ? "solid" : "dashed"} ${c}!important;outline-offset:2px!important;background-color:${c}22!important;border-radius:4px!important;box-shadow:0 0 0 6px ${c}14!important}`).join("") +
+      `a[data-bg-link]:hover{outline-width:4px!important;background-color:transparent!important}
+      #bg-link-tip{position:fixed;z-index:2147483647;max-width:340px;padding:10px 12px;border-radius:12px;background:#17142e;color:#fff;font:500 12.5px/1.45 system-ui,sans-serif;box-shadow:0 12px 30px rgba(0,0,0,.35);pointer-events:none}
+      #bg-link-tip b{display:inline-block;margin-bottom:4px;padding:2px 9px;border-radius:999px;font-size:11.5px;color:#fff}
+      #bg-link-tip .u{display:block;margin-top:4px;color:#b9b3e8;word-break:break-all}
+      #bg-link-tip .r{margin-left:6px;color:#fde68a}
+      #bg-link-legend{position:fixed;z-index:2147483646;right:14px;bottom:14px;display:flex;gap:6px;align-items:center;padding:8px 10px;border-radius:14px;background:#17142e;color:#fff;font:700 12.5px system-ui,sans-serif;box-shadow:0 10px 28px rgba(0,0,0,.35)}
+      #bg-link-legend span{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.08)}
+      #bg-link-legend i{width:10px;height:10px;border-radius:3px;display:inline-block}`;
     document.head.append(st);
+    const label = { int: "Internal link", ext: "External link (dofollow)", nofollow: "Nofollow link", paid: "Sponsored / UGC link" };
     const lg = document.createElement("div"); lg.id = "bg-link-legend";
-    lg.style.cssText = "position:fixed;z-index:2147483647;right:12px;bottom:12px;padding:8px 12px;border-radius:10px;background:#17142e;color:#fff;font:600 12px system-ui;box-shadow:0 6px 20px rgba(0,0,0,.3)";
-    lg.innerHTML = '<span style="color:#4ade80">■ internal</span> · <span style="color:#60a5fa">■ external</span> · <span style="color:#fb7185">▭ nofollow</span> · <span style="color:#fbbf24">▭ sponsored/ugc</span>';
+    lg.innerHTML = Object.entries(C).map(([t, c]) => `<span><i style="background:${c}"></i>${label[t].split(" (")[0].replace(" link", "")} ${count[t]}</span>`).join("");
     document.body.append(lg);
+    const tip = document.createElement("div"); tip.id = "bg-link-tip"; tip.hidden = true; document.body.append(tip);
+    const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    const over = e => {
+      const a = e.target.closest?.("a[data-bg-link]"); if (!a) { tip.hidden = true; return; }
+      const t = a.dataset.bgLink, rel = a.getAttribute("rel") || "", text = (a.textContent || "").replace(/\s+/g, " ").trim() || (a.querySelector("img")?.alt ? `Image: ${a.querySelector("img").alt}` : "(no anchor text)");
+      tip.innerHTML = `<b style="background:${C[t]}">${label[t]}</b>${rel ? `<span class="r">rel="${esc(rel)}"</span>` : ""}${a.target === "_blank" ? `<span class="r">new tab</span>` : ""}<div>“${esc(text.slice(0, 90))}”</div><span class="u">${esc(a.href)}</span>`;
+      tip.hidden = false;
+      const r = a.getBoundingClientRect(), w = Math.min(340, innerWidth - 16);
+      tip.style.left = `${Math.max(8, Math.min(r.left, innerWidth - w - 8))}px`;
+      tip.style.top = `${r.bottom + 10 + tip.offsetHeight < innerHeight ? r.bottom + 10 : Math.max(8, r.top - tip.offsetHeight - 10)}px`;
+    };
+    const hide = () => { tip.hidden = true; };
+    document.addEventListener("mouseover", over, true);
+    addEventListener("scroll", hide, true);
+    window.__bgLinkOff = () => { document.removeEventListener("mouseover", over, true); removeEventListener("scroll", hide, true); };
   } });
   $("hl-btn").innerHTML = highlighted ? `${icon("x")} Remove highlights` : `${icon("pen")} Highlight links on page`;
 }
@@ -657,3 +697,49 @@ function scanSteps(title) {
   }, 900);
 }
 scanSteps("Checking this page…");
+
+// Scroll the page to an element (nth match of a selector) and flash a highlight with a label.
+async function jumpTo(selector, index, label) {
+  await chrome.scripting.executeScript({ target: { tabId: tab.id }, args: [selector, index, label], func: (sel, i, label) => {
+    document.querySelector("[data-bg-jump]")?.removeAttribute("data-bg-jump");
+    document.getElementById("bg-jump-tag")?.remove();
+    if (!document.getElementById("bg-jump-css")) {
+      const st = document.createElement("style"); st.id = "bg-jump-css";
+      st.textContent = `[data-bg-jump]{outline:4px solid #6a59f0!important;outline-offset:5px!important;border-radius:6px!important;animation:bgJump 1.2s ease-in-out 3!important;scroll-margin:120px!important}
+        h1[data-bg-jump],h2[data-bg-jump],h3[data-bg-jump],h4[data-bg-jump],h5[data-bg-jump],h6[data-bg-jump]{background:rgba(106,89,240,.12)!important}
+        @keyframes bgJump{0%,100%{box-shadow:0 0 0 0 rgba(106,89,240,.6)}50%{box-shadow:0 0 0 16px rgba(106,89,240,0)}}
+        #bg-jump-tag{position:absolute;z-index:2147483647;max-width:320px;padding:5px 10px;border-radius:8px;background:#6a59f0;color:#fff;font:800 12px/1.3 system-ui,sans-serif;box-shadow:0 6px 16px rgba(106,89,240,.45);pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}`;
+      document.head.append(st);
+    }
+    const el = document.querySelectorAll(sel)[i]; if (!el) return;
+    el.setAttribute("data-bg-jump", "");
+    el.scrollIntoView({ behavior: "smooth", block: "center" });
+    const tag = document.createElement("div"); tag.id = "bg-jump-tag"; tag.textContent = label;
+    document.body.append(tag);
+    const place = () => { const r = el.getBoundingClientRect(); tag.style.left = `${Math.max(4, r.left + scrollX - 6)}px`; tag.style.top = `${Math.max(4, r.top + scrollY - 36)}px`; };
+    place(); setTimeout(place, 450); setTimeout(place, 900);
+    clearTimeout(window.__bgJumpT);
+    window.__bgJumpT = setTimeout(() => { el.removeAttribute("data-bg-jump"); tag.remove(); }, 6000);
+  } }).catch(() => {});
+}
+const jumpToHeading = (i, label) => jumpTo("h1,h2,h3,h4,h5,h6", i, label);
+
+function imageListHtml(p) {
+  const list = p.imageList || [];
+  if (!list.length) return `<p class="hint">No images on this page.</p>`;
+  const name = src => { try { return decodeURIComponent(new URL(src).pathname.split("/").pop()) || src; } catch { return src || "(no src)"; } };
+  const rows = [...list].sort((a, b) => (a.alt === null ? 0 : a.alt === "" ? 1 : 2) - (b.alt === null ? 0 : b.alt === "" ? 1 : 2)).map(im => {
+    const tags = [
+      im.alt === null ? `<span class="t bad">No alt</span>` : im.alt === "" ? `<span class="t warn" title="Empty alt is fine for decorative images">Empty alt</span>` : "",
+      !im.w || !im.h ? `<span class="t warn">No size</span>` : "",
+      im.lazy ? `<span class="t ok">Lazy</span>` : "",
+      im.nw ? `<span class="t">${im.nw}×${im.nh}</span>` : "",
+    ].join("");
+    const label = im.alt ? `IMG · ${im.alt.slice(0, 50)}` : `IMG · ${im.alt === null ? "no alt" : "empty alt"}`;
+    return `<li class="img-row" data-i="${im.i}" data-label="${esc(label)}" title="Show on page">
+      <span class="thumb">${im.src ? `<img src="${esc(im.src)}" alt="" loading="lazy" />` : ""}</span>
+      <span class="img-info"><b>${im.alt ? esc(im.alt) : im.alt === null ? `<em class="miss">Missing alt text</em>` : `<em class="soft">Empty alt (decorative)</em>`}</b><small>${esc(name(im.src))}</small><span class="tags">${tags}</span></span>
+      <span class="go-ic">${icon("target")}</span></li>`;
+  }).join("");
+  return `<ul class="img-list">${rows}</ul>${(p.images.total > list.length) ? `<p class="hint">Showing the first ${list.length} of ${p.images.total} images.</p>` : ""}<p class="hint">Click an image to find it on the page.</p>`;
+}

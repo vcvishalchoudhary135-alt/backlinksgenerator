@@ -73,6 +73,8 @@
     const tables = [...doc.querySelectorAll("table")].filter(t => t.rows.length >= 2 && !t.closest("nav,footer")).length;
     return {
       standardPages, consent, author, dates, questionHeadings, lists, tables,
+      imageList: images.slice(0, 120).map((im, i) => ({ i, src: abs(im.currentSrc || im.getAttribute("src") || im.getAttribute("data-src") || ""), alt: im.hasAttribute("alt") ? im.getAttribute("alt") : null,
+        w: im.getAttribute("width") || "", h: im.getAttribute("height") || "", nw: im.naturalWidth || 0, nh: im.naturalHeight || 0, lazy: im.getAttribute("loading") === "lazy" })),
       keywords: bgKeywords(words),
       firstWords: words.slice(0, 100).join(" "),
       fullText: words.join(" ").slice(0, 400000),

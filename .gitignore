@@ -8,3 +8,6 @@ out/
 .env
 template-check.json
 backlink-check.json
+
+# Chrome extension release builds (python scripts/build-extension.py)
+release/

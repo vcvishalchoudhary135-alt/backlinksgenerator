@@ -33,8 +33,8 @@ async function api<T>(url: string, body: unknown): Promise<T> {
   return data as T;
 }
 
-export default function AuditModes({ mode, active = true, onRan, onNew, pro, signedIn, initialUrl, onOpen, onPaywall, onNeedSignIn }: {
-  mode: BatchMode; active?: boolean; onRan?: () => void; onNew?: () => void; pro: boolean; signedIn: boolean; initialUrl: string;
+export default function AuditModes({ mode, active = true, onRan, onNew, onUpgrade, pro, signedIn, initialUrl, onOpen, onPaywall, onNeedSignIn }: {
+  mode: BatchMode; active?: boolean; onRan?: () => void; onNew?: () => void; onUpgrade?: () => void; pro: boolean; signedIn: boolean; initialUrl: string;
   onOpen: (report: PageReport) => void; onPaywall: (message: string) => void; onNeedSignIn: () => void;
 }) {
   const [site, setSite] = useState(initialUrl);
@@ -102,6 +102,19 @@ export default function AuditModes({ mode, active = true, onRan, onNew, pro, sig
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
 
+  if (!pro && !rows.length) {
+    const what = mode === "pages" ? "every page in your sitemap" : mode === "list" ? "your own list of up to 25 URLs" : "up to 5 websites side by side";
+    return (
+      <div className="audit-form am-locked">
+        <span className="am-lock-ic"><Crown /></span>
+        <div>
+          <strong>{mode === "pages" ? "All pages (sitemap)" : mode === "list" ? "URL list" : "Compare sites"} is a Pro feature</strong>
+          <p>Audit {what} in one run, with charts, a results table and CSV export. Single page audits stay free.</p>
+        </div>
+        <button type="button" className="button button-gold" onClick={onUpgrade}><Crown /> Upgrade to Pro</button>
+      </div>
+    );
+  }
   return (
     <div className="am">
       <form className="audit-form am-form" onSubmit={run}>
@@ -125,7 +138,7 @@ export default function AuditModes({ mode, active = true, onRan, onNew, pro, sig
         )}
         <div className="am-actions">
           <button className="button button-primary button-large" disabled={busy}>{busy ? <><LoaderCircle className="spin" /> Checking…</> : <><ScanSearch /> {mode === "compare" ? "Compare websites" : mode === "pages" ? "Check all pages" : "Check these pages"}</>}</button>
-          <span className={`am-limit ${pro ? "pro" : ""}`}>{pro ? <><Crown /> Up to {limit} {mode === "compare" ? "sites" : "pages"}</> : <>Free: up to {limit} {mode === "compare" ? "sites" : "pages"}, counts as your free audit · <b>Pro: {LIMITS.pro[mode]}</b></>}</span>
+          <span className={`am-limit ${pro ? "pro" : ""}`}>{pro ? <><Crown /> Up to {limit} {mode === "compare" ? "sites" : "pages"}</> : <>Pro feature</>}</span>
         </div>
         {error && <div className="form-message">{error}</div>}
         {note && <div className="am-note"><CircleAlert /> {note}</div>}

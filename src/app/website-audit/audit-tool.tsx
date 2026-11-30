@@ -495,13 +495,13 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
             {mode === "full" && (
               <div className="audit-modes" role="tablist" aria-label="Audit mode">
                 {([["single", FileSearch, "Single page"], ["pages", Files, "All pages (sitemap)"], ["list", ListPlus, "URL list"], ["compare", Columns3, "Compare sites"]] as const).map(([key, Icon, label]) => (
-                  <button type="button" role="tab" key={key} aria-selected={auditMode === key} className={auditMode === key ? "active" : ""} onClick={() => setAuditMode(key)}><Icon /> {label}</button>
+                  <button type="button" role="tab" key={key} aria-selected={auditMode === key} className={auditMode === key ? "active" : ""} onClick={() => setAuditMode(key)}><Icon /> {label}{key !== "single" && !pro && <span className="mode-pro"><Crown /> PRO</span>}</button>
                 ))}
               </div>
             )}
             {mode === "full" && (["pages", "list", "compare"] as const).map(m => (
               <div key={`${m}-${resetKey}`} hidden={auditMode !== m}>
-                <AuditModes mode={m} active={auditMode === m} onNew={newAudit} onRan={() => setBatchRan(r => ({ ...r, [m]: true }))} pro={!!pro} signedIn={!!session} initialUrl={url}
+                <AuditModes mode={m} active={auditMode === m} onNew={newAudit} onUpgrade={() => setUpsell({ title: "Audit many pages at once", copy: "Pro checks every page in your sitemap, your own URL list (up to 25 pages) or up to 5 websites side by side, with charts and CSV export. Plus unlimited single-page audits and PDF reports." })} onRan={() => setBatchRan(r => ({ ...r, [m]: true }))} pro={!!pro} signedIn={!!session} initialUrl={url}
                   onOpen={(r: PageReport) => { setReport(r as unknown as Report); setSpeed(null); setSpeedState("idle"); setStatus("issues"); setCategory("all"); setBackTo(m); setAuditMode("single"); requestAnimationFrame(() => resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })); }}
                   onPaywall={message => { setPaywall(message); loadUsage(); }}
                   onNeedSignIn={() => { setSignInNext(TOOL_PATHS.audit); setSignIn(true); }} />
@@ -635,7 +635,7 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
             <AiSection ai={p.ai} score={report.categories.find(c => c.key === "ai")?.score} checks={report.checks.filter(c => c.category === "ai")} />
             <PageMakeup links={p.links} images={p.images} />
             {p.tech && p.tech.length > 0 && <BuiltWith tech={p.tech} />}
-            <ToolPromos url={report.finalUrl} which={["links", "pages"]} onAllPages={() => { setUrl(new URL(report.finalUrl).origin); setAuditMode("pages"); window.scrollTo({ top: 0, behavior: "smooth" }); }} />
+            <ToolPromos url={report.finalUrl} which={["links", "pages"]} pro={!!pro} onUpgrade={() => setUpsell(PRO_UPSELL)} onAllPages={() => { setUrl(new URL(report.finalUrl).origin); setAuditMode("pages"); window.scrollTo({ top: 0, behavior: "smooth" }); }} />
 
             {priorities.length > 0 && (
               <div className="audit-card">
@@ -785,6 +785,9 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
 
             </>}
 
+            <ToolPromos url={report.finalUrl} which={["compare", "pdf"]} pro={!!pro} onUpgrade={() => setUpsell(PRO_UPSELL)}
+              onCompare={() => { setUrl(new URL(report.finalUrl).origin); setAuditMode("compare"); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+              onPdf={downloadReport} />
             <MoreDetails url={report.finalUrl} standardPages={p.standardPages} hreflang={p.hreflang} />
             <ExtensionBanner />
 

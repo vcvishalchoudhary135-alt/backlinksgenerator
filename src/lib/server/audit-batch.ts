@@ -1,5 +1,5 @@
-// Multi-page website audits (sitemap pages, a URL list, or several sites to compare).
-// Starting a batch counts as ONE audit use (free accounts get one in total); the batch then
+// Multi-page website audits (sitemap pages, a URL list, or several sites to compare): Pro only.
+// The batch
 // hands the browser a signed pass that lets /api/tools/site-audit check each listed URL
 // without counting again. The pass names the user and the exact URLs, and expires.
 import { createHmac, timingSafeEqual } from "node:crypto";

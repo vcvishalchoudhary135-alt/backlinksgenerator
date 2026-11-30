@@ -2,7 +2,7 @@
 
 // AI search section and tool promo cards for the Website Audit results.
 import { useRouter } from "next/navigation";
-import { ArrowRight, Bot, CircleAlert, CircleCheck, CircleX, Gauge, Info, Link2, Sparkles, Zap } from "lucide-react";
+import { ArrowRight, Bot, CircleAlert, CircleCheck, CircleX, Columns3, Crown, FileDown, Gauge, Info, Link2, Sparkles, Zap } from "lucide-react";
 import { saveToolIntent, TOOL_PATHS } from "../../lib/tool-intent";
 
 type Status = "pass" | "warn" | "fail" | "info";
@@ -91,25 +91,29 @@ export function AiSection({ ai, checks, score }: { ai?: AiData; checks: AiCheck[
 }
 
 // Promo cards that open other tools with this website filled in.
-export function ToolPromos({ url, which, onAllPages }: { url: string; which: ("generator" | "authority" | "links" | "pages")[]; onAllPages?: () => void }) {
+type PromoKey = "generator" | "authority" | "links" | "pages" | "compare" | "pdf";
+export function ToolPromos({ url, which, onAllPages, onCompare, onPdf, pro = true, onUpgrade }: { url: string; which: PromoKey[]; onAllPages?: () => void; onCompare?: () => void; onPdf?: () => void; pro?: boolean; onUpgrade?: () => void }) {
   const router = useRouter();
   let host = url;
   try { host = new URL(url).hostname.replace(/^www\./, ""); } catch { /* keep */ }
   const cards = {
     generator: { icon: Zap, tone: "amber", title: "Generate backlinks for this site", copy: `Submit ${host} to public lookup and SEO pages so Google and Bing find it sooner.`, cta: "Generate backlinks", go: () => router.push(`/generator?url=${encodeURIComponent(url)}`) },
     authority: { icon: Gauge, tone: "purple", title: "Check DA / PA", copy: `See ${host}'s Domain Authority, Page Authority and spam score, and compare it with competitors.`, cta: "Check DA / PA", go: () => { saveToolIntent("authority", { domains: host }); router.push(TOOL_PATHS.authority); } },
-    pages: { icon: Sparkles, tone: "green", title: "Audit every page", copy: `Check all pages in ${host}'s sitemap at once and see which ones need work.`, cta: "Audit all pages", go: () => onAllPages?.() },
+    pages: { icon: Sparkles, tone: "green", title: "Audit every page", copy: `Check all pages in ${host}'s sitemap at once and see which ones need work.`, cta: "Audit all pages", go: () => onAllPages?.(), proOnly: true },
+    compare: { icon: Columns3, tone: "gold", title: "Compare with your competitors", copy: `Put ${host} next to up to 4 competitors: scores, speed, content and links side by side.`, cta: "Compare sites", go: () => onCompare?.(), proOnly: true },
+    pdf: { icon: FileDown, tone: "dark", title: "Branded PDF report", copy: "A client-ready PDF with desktop and mobile screenshots, charts and every fix explained.", cta: "Download PDF", go: () => onPdf?.(), proOnly: true },
     links: { icon: Link2, tone: "blue", title: "Find broken links", copy: `Check every link on this page: broken, nofollow, internal and external.`, cta: "Check links", go: () => { saveToolIntent("links", { url, checkStatus: true }); router.push(TOOL_PATHS.links); } },
   };
   return (
     <div className={`promo-row n${which.length}`}>
       {which.map(k => {
-        const c = cards[k];
+        const c = cards[k] as (typeof cards)[keyof typeof cards] & { proOnly?: boolean };
+        const locked = c.proOnly && !pro;
         return (
-          <button type="button" key={k} className={`promo-card ${c.tone}`} onClick={c.go}>
+          <button type="button" key={k} className={`promo-card ${c.tone}${locked ? " locked" : ""}`} onClick={locked ? onUpgrade : c.go}>
             <span className="promo-ic"><c.icon /></span>
-            <span className="promo-text"><strong>{c.title}</strong><small>{c.copy}</small></span>
-            <span className="promo-cta">{c.cta} <ArrowRight /></span>
+            <span className="promo-text"><strong>{c.title} {locked && <em className="promo-pro"><Crown /> PRO</em>}</strong><small>{c.copy}</small></span>
+            <span className="promo-cta">{locked ? <><Crown /> Unlock with Pro</> : c.cta} <ArrowRight /></span>
             <Sparkles className="promo-spark" aria-hidden="true" />
           </button>
         );

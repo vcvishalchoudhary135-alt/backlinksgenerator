@@ -1,11 +1,11 @@
 import { fail, HttpError, isAdmin, requireUser } from "../../../../../lib/server/supabase-admin";
-import { consumeTool, toolUsage } from "../../../../../lib/server/tool-quota";
+import { toolUsage } from "../../../../../lib/server/tool-quota";
 import { BATCH_LIMITS, type BatchMode, createBatchToken, normalize, sitemapPages } from "../../../../../lib/server/audit-batch";
 import { parseUserUrl } from "../../../../../lib/server/web";
 
-// Starts a multi-page audit: works out the URLs (sitemap pages, a pasted list, or sites to
-// compare), applies the plan's limit, counts ONE audit use, and returns a signed pass the
-// browser sends with each page's /api/tools/site-audit request.
+// Starts a multi-page audit (Pro only): works out the URLs (sitemap pages, a pasted list, or
+// sites to compare), applies the limit, and returns a signed pass the browser sends with each
+// page's /api/tools/site-audit request.
 export const maxDuration = 60;
 
 export async function POST(request: Request) {
@@ -16,7 +16,8 @@ export async function POST(request: Request) {
     if (!mode) throw new HttpError(400, "Choose a mode: pages, list or compare.");
     const usage = await toolUsage(request, "site-audit");
     const pro = usage.pro || isAdmin(user);
-    const limit = BATCH_LIMITS[pro ? "pro" : "free"][mode];
+    if (!pro) throw new HttpError(402, "All pages, URL list and Compare sites are part of Pro. Upgrade to check up to 25 pages (or 5 sites) at once.");
+    const limit = BATCH_LIMITS.pro[mode];
 
     let urls: string[] = [], found = 0, sitemapFound = true;
     if (mode === "pages") {
@@ -35,8 +36,7 @@ export async function POST(request: Request) {
     }
     if (!urls.length) throw new HttpError(422, "No pages found. Check the URL, or paste your pages in URL list mode.");
 
-    // One use for the whole batch (unlimited on paid plans; free accounts have one in total).
-    const after = pro ? usage : await consumeTool(request, "site-audit", user);
+    const after = usage;
     return Response.json({ mode, urls, found, limit, truncated: found > urls.length, sitemapFound, pro, token: createBatchToken(user.id, urls), usage: after });
   } catch (cause) {
     return fail(cause);

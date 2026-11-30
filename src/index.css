@@ -4737,3 +4737,24 @@ footer .logo-badge { color: #c3cddb; }
 .audit-priorities li { align-items: center; }
 .audit-priorities .audit-num { align-self: center; flex: none; }
 .ext-chrome { width: 22px; height: 22px; padding: 2px; border-radius: 50%; background: #fff; }
+
+/* Pro-only audit modes */
+.mode-pro { display: inline-flex; align-items: center; gap: 3px; margin-left: 4px; padding: 1px 6px; border-radius: 999px; font-size: 10px; font-weight: 900; color: #3c2905; background: #f7c948; }
+.mode-pro svg { width: 11px !important; height: 11px !important; }
+.am-locked { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 20px; }
+.am-locked > div { flex: 1; min-width: 220px; }
+.am-locked strong { display: block; font-size: 16px; color: var(--ink); }
+.am-locked p { margin: 4px 0 0; font-size: 13.5px; color: var(--muted); }
+.am-lock-ic { flex: none; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 14px; color: #3c2905; background: linear-gradient(135deg, #f9d55b, #efb83f); }
+.am-lock-ic svg { width: 22px; height: 22px; }
+
+/* Pro promo cards */
+.promo-card.gold { color: #2b1d02; background: linear-gradient(135deg, #fde68a, #f5b72e); }
+.promo-card.gold .promo-text small { color: rgba(43, 29, 2, .78); }
+.promo-card.gold .promo-ic { background: rgba(255, 255, 255, .45); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .6); }
+.promo-card.dark { background: linear-gradient(135deg, #1b1838, #3b2c8a); }
+.promo-pro { display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; padding: 2px 8px; border-radius: 999px; font-style: normal; font-size: 11px; font-weight: 900; color: #3c2905; background: #fde047; vertical-align: 2px; }
+.promo-pro svg { width: 12px; height: 12px; }
+.promo-card.locked .promo-cta { color: #3c2905; background: linear-gradient(135deg, #fde68a, #f5b72e); }
+.promo-card.gold.locked .promo-cta { color: #fff; background: #17142e; }
+.promo-cta svg { flex: none; }

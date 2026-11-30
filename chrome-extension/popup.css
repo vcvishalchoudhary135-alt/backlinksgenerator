@@ -72,3 +72,7 @@ footer { display: flex; justify-content: center; gap: 8px; padding: 10px 16px 14
 footer a { color: var(--purple); font-weight: 700; text-decoration: none; }
 footer a:hover { text-decoration: underline; }
 [hidden] { display: none !important; }
+
+/* Only one gauge (no PA): let it fill the row. */
+.gauges.single { grid-template-columns: 1fr; }
+.status.info { color: #5b4bd6; background: #f1efff; }

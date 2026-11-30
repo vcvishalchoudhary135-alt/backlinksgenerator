@@ -44,17 +44,34 @@ $("check").addEventListener("click", async () => {
     if (!res.ok || !row) throw new Error(data.error || "Couldn't check this site right now. Please try again.");
     $("loading").hidden = true;
     $("result").hidden = false;
-    gauge("da", row.moz_da === null ? null : Math.round(row.moz_da));
-    gauge("pa", row.moz_pa === null ? null : Math.round(row.moz_pa));
+    // Moz DA/PA when available; otherwise the estimated Authority Score (from OpenPageRank or
+    // Tranco popularity), clearly labelled, instead of empty dashes.
+    const hasMoz = row.moz_da !== null;
+    const daLabel = $("da-gauge").querySelector("small");
+    if (hasMoz) {
+      daLabel.textContent = "Domain Authority";
+      gauge("da", Math.round(row.moz_da));
+    } else {
+      daLabel.textContent = row.basis === "popularity" ? "Authority score (est.)" : "Authority score";
+      gauge("da", typeof row.score === "number" ? row.score : null);
+    }
+    $("pa-gauge").hidden = row.moz_pa === null;
+    $("result").querySelector(".gauges").classList.toggle("single", row.moz_pa === null);
+    if (row.moz_pa !== null) gauge("pa", Math.round(row.moz_pa));
     const spam = row.spam_score === null ? null : Math.round(row.spam_score);
     $("spam").textContent = spam === null ? "–" : `${spam}%`;
     $("spam").className = `pill ${spam === null ? "" : spam <= 30 ? "low" : spam <= 60 ? "medium" : "high"}`;
+    $("spam").parentElement.hidden = spam === null;
     $("opr").textContent = row.open_page_rank === null ? "–" : `${row.open_page_rank}/10`;
+    $("opr").parentElement.hidden = row.open_page_rank === null;
+    status(hasMoz ? "" : "Moz DA/PA isn't available right now, so this shows an estimated authority score.");
+    $("status").className = hasMoz ? "status" : "status info";
     $("tranco").textContent = row.tranco_rank ? `#${Number(row.tranco_rank).toLocaleString()}` : "Not top 1M";
     $("age").textContent = row.registered_at ? `${Math.max(0, Math.floor((Date.now() - new Date(row.registered_at).getTime()) / 31557600000))} yrs` : "–";
     $("check").querySelector("span").textContent = "Check again";
   } catch (error) {
     $("loading").hidden = true;
+    $("status").className = "status";
     status(error.message || "Couldn't check this site right now. Please try again.");
   } finally {
     $("check").disabled = false;

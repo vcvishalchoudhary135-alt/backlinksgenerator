@@ -358,3 +358,78 @@ body { font-size: 14.5px; background: #eef0f8; }
 .tip::before { content: ""; position: absolute; top: -6px; left: calc(var(--arrow, 50%) - 6px); width: 12px; height: 12px; background: #1b1838; transform: rotate(45deg); border-radius: 2px; }
 .tip.above::before { top: auto; bottom: -6px; }
 @keyframes tip-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+
+/* ═══ Every tab in the Overview card style ═══ */
+.tab { padding: 0 2px 4px; background: none; box-shadow: none; }
+.tab > h3, .tab h3 { margin: 14px 4px 8px; font-size: 13px; letter-spacing: .5px; color: #6b6785; }
+.tab > .hint { margin: 8px 4px; }
+
+/* Score panels */
+.score-row { padding: 14px 16px; border-radius: 16px; background: #fff; box-shadow: var(--shadow); }
+.score-summary strong { font-size: 18px; }
+.counts { font-size: 13.5px; }
+
+/* Check lists → card with big rows, icon tiles and status badges */
+.checks, #kw-checks, #maps-checks, .serp { grid-template-columns: 1fr; }
+.checks { gap: 0; padding: 4px 16px; border-radius: 16px; background: #fff; box-shadow: var(--shadow); }
+.checks:empty { display: none; }
+.check { position: relative; align-items: flex-start; gap: 12px; padding: 13px 0; border: 0; border-bottom: 1px solid #f0eef7; border-radius: 0; background: none !important; }
+.check:last-child { border-bottom: 0; }
+.check i { width: 34px; height: 34px; margin-top: 0; border-radius: 10px; font-size: 15px; }
+.check.pass i { color: #16a34a; background: #dcfce7; } .check.warn i { color: #d97706; background: #fef3c7; } .check.fail i { color: #dc2626; background: #fee2e2; }
+.check div { flex: 1; padding-right: 92px; gap: 3px; }
+.check strong { font-size: 15.5px; font-weight: 750; }
+.check small { font-size: 14px; color: #3b3757; }
+.check p { margin-top: 6px; padding: 8px 10px; border-radius: 9px; font-size: 13.5px; color: #4b4669; background: #f6f5fb; }
+.check::after { position: absolute; top: 15px; right: 0; padding: 4px 11px; border-radius: 999px; font-size: 12px; font-weight: 750; color: #fff; }
+.check.pass::after { content: "✓ Passed"; background: #22c55e; }
+.check.warn::after { content: "! Improve"; background: #f59e0b; }
+.check.fail::after { content: "✕ Fix"; background: #ef4444; }
+#speed-opps .check.warn::after { content: "Opportunity"; }
+details.passed { margin-top: 12px; padding: 0; border: 0; background: none; box-shadow: none; }
+details.passed > summary { margin: 0 4px 8px; }
+
+/* Details sections → cards */
+#details details, .tab details:not(.passed) { margin: 0 0 10px; padding: 0 16px; border: 0; border-radius: 16px; background: #fff; box-shadow: var(--shadow); }
+#details details[open] { padding-bottom: 14px; }
+#details summary { padding: 14px 0; font-size: 16.5px; font-weight: 750; }
+#details summary::before { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 9px; color: var(--purple); background: #efecff; font-size: 12px; }
+.kv { grid-template-columns: 130px 1fr; padding: 9px 0; font-size: 14px; border-top-color: #f0eef7; }
+.kv span { font-size: 13.5px; }
+.kv b { font-weight: 600; color: #2d2a45; }
+.snippet { box-shadow: none; border-color: #ebe8f6; }
+.snippet strong { font-size: 18px; } .snippet p { font-size: 14px; }
+.heads { font-size: 14px; } .heads li { padding: 7px 0; }
+.urls { font-size: 12.5px; } .urls li { padding: 6px 9px; }
+.std-pages { gap: 8px; } .sp, .bot { padding: 6px 12px; font-size: 13px; }
+.tools a { padding: 10px 11px; font-size: 13px; border-radius: 11px; }
+
+/* Stats → small white cards */
+.stats { gap: 8px; }
+.stats div { padding: 12px 14px; border-radius: 14px; background: #fff; box-shadow: var(--shadow); }
+.stats small { font-size: 12.5px; } .stats b { font-size: 19px; }
+#details .stats div { background: #f6f5fb; box-shadow: none; }
+
+/* Keywords */
+.kw-form { padding: 12px; border-radius: 16px; background: #fff; box-shadow: var(--shadow); }
+.kw-form input { padding: 10px 12px; font-size: 14.5px; }
+.kw-form .btn { height: 42px; padding: 0 18px; font-size: 14px; }
+.seg { margin: 0 4px; background: #fff; box-shadow: var(--shadow); }
+.seg button { padding: 6px 12px; font-size: 13px; }
+.seg button.active { color: #fff; background: #1b1838; }
+.kw-table { margin-top: 10px; border-radius: 16px; overflow: hidden; background: #fff; box-shadow: var(--shadow); font-size: 14.5px; }
+.kw-table th { padding: 11px 16px; font-size: 11.5px; background: #faf9fe; }
+.kw-table td { padding: 10px 16px; border-top-color: #f0eef7; }
+
+/* AI bots, tech, authority, speed */
+.bots { padding: 14px 16px; border-radius: 16px; background: #fff; box-shadow: var(--shadow); }
+.tech { gap: 10px; margin-top: 4px; }
+.tech-group { padding: 14px 16px; border-radius: 16px; background: #fff; box-shadow: var(--shadow); }
+.tech-group small { font-size: 12px; margin-bottom: 8px; }
+.tech-group span { padding: 6px 12px 6px 6px; font-size: 14px; }
+.tech-logo { width: 20px; height: 20px; }
+.gauge { background: #fff; box-shadow: var(--shadow); }
+.gauge small { font-size: 13px; }
+[data-panel="speed"] .toggle, [data-panel="authority"] > .btn, [data-panel="speed"] > .btn { margin: 0 2px; }
+[data-panel="speed"] .toggle { padding: 12px 14px; border-radius: 14px; background: #fff; box-shadow: var(--shadow); font-size: 14px; }
+.status { font-size: 13.5px; }

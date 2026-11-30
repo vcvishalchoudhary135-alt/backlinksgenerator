@@ -51,9 +51,6 @@ chrome.tabs.query({ active: true, currentWindow: true }, async ([t]) => {
 
 // ── Website: one-page SEO check ──
 async function pageView(url) {
-  $("domain").textContent = host;
-  $("page-path").textContent = url.pathname + url.search || "/";
-  $("favicon").src = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(url.hostname)}&sz=64`;
   try {
     // Page variables (Shopify, React, gtag…) can only be seen from the page's own context.
     const [{ result: globals }] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, world: "MAIN", func: () => ({

@@ -6,11 +6,6 @@
   <link rel="stylesheet" href="popup.css" />
 </head>
 <body>
-  <header class="top">
-    <img class="logo" src="icons/icon48.png" alt="" width="34" height="34" />
-    <div class="brand"><strong>Backlink Generator</strong><small id="mode-label">Free SEO toolkit</small></div>
-    <a class="open" href="https://www.backlinkgenerator.in/dashboard?ref=extension" target="_blank" rel="noopener" title="Open dashboard">↗</a>
-  </header>
 
   <!-- Not a web page (new tab, settings, store) -->
   <section id="view-none" class="view" hidden>
@@ -22,7 +17,6 @@
 
   <!-- Website: one-page SEO check -->
   <section id="view-page" class="view" hidden>
-    <div class="site"><img id="favicon" class="favicon" alt="" width="22" height="22" /><div class="site-text"><strong id="domain">example.com</strong><small id="page-path">/</small></div></div>
     <nav class="tabs" role="tablist">
       <button data-tab="overview" class="active">Overview</button>
       <button data-tab="details">Details</button>
@@ -134,6 +128,7 @@
       <a id="user-action" class="user-btn" href="https://www.backlinkgenerator.in/login?ref=extension" target="_blank" rel="noopener">Sign in</a>
     </div>
     <nav class="foot-links">
+      <a class="foot-brand" href="https://www.backlinkgenerator.in/?ref=extension" target="_blank" rel="noopener"><img src="icons/icon16.png" alt="" width="12" height="12" />Backlink Generator</a><span class="mode" id="mode-label">SEO check</span>
       <a href="https://www.backlinkgenerator.in/dashboard?ref=extension" target="_blank" rel="noopener">Dashboard</a>
       <a href="https://www.backlinkgenerator.in/website-audit?ref=extension" target="_blank" rel="noopener">Full audit</a>
       <a href="https://www.backlinkgenerator.in/support?ref=extension" target="_blank" rel="noopener">Help</a>

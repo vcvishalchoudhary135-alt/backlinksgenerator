@@ -213,3 +213,11 @@ pre.json { max-height: 180px; overflow: auto; margin: 6px 0; padding: 9px; borde
 .foot { margin-top: 8px; }
 .user-bar { padding: 8px 14px; }
 .foot-links { padding: 6px 14px 8px; }
+
+/* No header: views start at the top; brand sits small in the footer. */
+.view { margin-top: 0; padding-top: 10px; }
+.tabs { margin-top: 0; }
+.foot-links { gap: 10px; font-size: 11px; }
+.foot-brand { display: inline-flex; align-items: center; gap: 5px; color: #fff !important; }
+.foot-brand img { border-radius: 3px; background: #fff; }
+.foot-links .mode { padding: 0 6px; border-radius: 999px; font-size: 9.5px; font-weight: 800; letter-spacing: .4px; text-transform: uppercase; color: #1d1940; background: var(--lime); }

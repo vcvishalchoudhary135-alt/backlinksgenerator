@@ -108,3 +108,8 @@ td.empty { padding: 24px; text-align: center; color: var(--muted); }
 .chip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 700; text-decoration: none; }
 .chip.ok { color: #137a45; background: #dcfce7; } .chip.bad { color: #b42318; background: #fee4e2; }
 @media (max-width: 800px) { .site-grid { grid-template-columns: 1fr; } }
+
+/* AI crawler chips with real logos */
+.bot, .chip { gap: 6px; }
+.bot-logo { width: 18px; height: 18px; flex: none; padding: 1px; border-radius: 5px; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.06); }
+.bot .st, .chip .st { width: 13px; height: 13px; stroke-width: 3; }

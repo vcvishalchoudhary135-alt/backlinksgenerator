@@ -52,6 +52,7 @@ chrome.tabs.query({ active: true, currentWindow: true }, async ([t]) => {
 
 // ── Website: one-page SEO check ──
 async function pageView(url) {
+  $("page-error").hidden = true;
   try {
     // Page variables (Shopify, React, gtag…) can only be seen from the page's own context.
     const [{ result: globals }] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, world: "MAIN", func: () => ({
@@ -102,7 +103,7 @@ async function pageView(url) {
   }
   const { autoSpeed } = await chrome.storage.local.get("autoSpeed");
   $("auto-speed").checked = !!autoSpeed;
-  if (autoSpeed) runSpeed();
+  if (!(await loadSavedSpeed()) && autoSpeed) runSpeed();
 }
 
 function renderPage() {
@@ -271,22 +272,45 @@ async function checkBroken() {
 // Page speed: only when asked (button), or automatically if the toggle is on.
 $("auto-speed").addEventListener("change", e => chrome.storage.local.set({ autoSpeed: e.target.checked }));
 $("speed-btn").addEventListener("click", runSpeed);
+// Results are kept for this browser session (per page URL), so reopening the popup shows them
+// without running Google's test again. "Run again" refreshes.
+const speedKey = () => `speed:${(tab?.url || "").split("#")[0]}`;
+function ago(t) {
+  const m = Math.round((Date.now() - t) / 60000);
+  return m < 1 ? "just now" : m < 60 ? `${m} min ago` : `${Math.round(m / 60)} h ago`;
+}
+function renderSpeed(d, at) {
+  const num = v => (v && typeof v === "object" ? v.value : v);
+  const ms = v => (typeof num(v) === "number" ? (num(v) >= 1000 ? `${(num(v) / 1000).toFixed(1)} s` : `${Math.round(num(v))} ms`) : "–");
+  const lab = d.lab || {}, cls = num(lab.cls);
+  $("speed-score").textContent = d.score ?? "–"; ring($("speed-ring"), d.score);
+  $("speed-field").textContent = d.field?.overall ? `Real users: ${String(d.field.overall).toLowerCase()}` : "Not enough real-user data yet";
+  $("speed-when").textContent = `Checked ${ago(at)} · saved for this session`;
+  $("speed-stats").innerHTML = [["LCP", ms(lab.lcp), "Largest content shows"], ["CLS", typeof cls === "number" ? cls.toFixed(3) : "–", "Layout shift"], ["TBT", ms(lab.tbt), "Blocking time"], ["FCP", ms(lab.fcp), "First content shows"]]
+    .map(([k, v, t]) => `<div data-tip="${t}"><small>${k}</small><b>${esc(v)}</b></div>`).join("");
+  $("speed-stats").hidden = false;
+  const opps = d.opportunities || [];
+  $("speed-opps-title").hidden = !opps.length;
+  $("speed-opps").innerHTML = opps.map(o => `<li class="check warn"><i></i><div><strong>${esc(o.title)}</strong><small>Could save ${ms(o.savingsMs)}</small></div></li>`).join("");
+  $("speed-btn").innerHTML = `${icon("gauge")} Run again`;
+  $("speed-intro").hidden = true;
+}
+async function loadSavedSpeed() {
+  const key = speedKey();
+  const saved = chrome.storage.session ? (await chrome.storage.session.get(key).catch(() => ({})))[key] : null;
+  if (saved?.d) { renderSpeed(saved.d, saved.at); return true; }
+  return false;
+}
 async function runSpeed() {
   if (!tab?.url) return;
-  $("speed-btn").disabled = true; $("speed-loading").hidden = false; $("speed-result").hidden = true; $("speed-error").hidden = true;
+  $("speed-btn").disabled = true; $("speed-loading").hidden = false; $("speed-error").hidden = true;
   try {
     const res = await fetch(`${SITE}/api/tools/pagespeed`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: tab.url }) });
     const d = await res.json();
     if (!res.ok) throw new Error(d.error || "PageSpeed test failed.");
-    $("speed-score").textContent = d.score ?? "–"; ring($("speed-ring"), d.score);
-    const num = v => (v && typeof v === "object" ? v.value : v);
-    const ms = v => (typeof num(v) === "number" ? (num(v) >= 1000 ? `${(num(v) / 1000).toFixed(1)} s` : `${Math.round(num(v))} ms`) : "–");
-    const lab = d.lab || {};
-    const cls = num(lab.cls);
-    $("speed-stats").innerHTML = [["LCP", ms(lab.lcp)], ["CLS", typeof cls === "number" ? cls.toFixed(3) : "–"], ["TBT", ms(lab.tbt)], ["FCP", ms(lab.fcp)]].map(([k, v]) => `<div><small>${k}</small><b>${esc(v)}</b></div>`).join("");
-    $("speed-field").textContent = d.field?.overall ? `Real users: ${String(d.field.overall).toLowerCase()}` : "Not enough real-user data yet";
-    $("speed-opps").innerHTML = (d.opportunities || []).map(o => `<li class="check warn"><i></i><div><strong>${esc(o.title)}</strong><small>Could save ${ms(o.savingsMs)}</small></div></li>`).join("");
-    $("speed-result").hidden = false;
+    const at = Date.now();
+    chrome.storage.session?.set({ [speedKey()]: { d, at } }).catch(() => {});
+    renderSpeed(d, at);
   } catch (error) {
     $("speed-error").hidden = false; $("speed-error").textContent = error.message;
   } finally { $("speed-btn").disabled = false; $("speed-loading").hidden = true; }
@@ -311,6 +335,7 @@ $("check").addEventListener("click", async () => {
   try {
     const [row] = await authority([host]);
     $("loading").hidden = true; $("result").hidden = false;
+    $("auth-intro").hidden = true;
     const hasMoz = row.moz_da !== null;
     $("da-gauge").querySelector("small").textContent = hasMoz ? "Domain Authority" : "Authority score (est.)";
     gauge("da", hasMoz ? Math.round(row.moz_da) : row.score);
@@ -449,7 +474,7 @@ function renderAeo() {
   $("aeo-label").textContent = score >= 80 ? "Ready for AI answers" : score >= 50 ? "Partly ready" : "Hard for AI to use";
   const order = { fail: 0, warn: 1, pass: 2 };
   $("aeo-checks").innerHTML = [...checks].sort((a, b) => order[a.status] - order[b.status]).map(c => `<li class="check ${c.status}"><i></i><div><strong>${esc(c.title)}</strong><small>${esc(c.detail)}</small>${c.fix ? `<p>${esc(c.fix)}</p>` : ""}</div></li>`).join("");
-  $("aeo-bots").innerHTML = (page.aiBots || []).map(b => `<span class="bot ${b.blocked ? "blocked" : "allowed"}" title="${esc(b.agent)}">${icon(b.blocked ? "x" : "check")}${esc(b.label)}</span>`).join("") || `<p class="hint">robots.txt couldn't be read.</p>`;
+  $("aeo-bots").innerHTML = (page.aiBots || []).map(b => `<span class="bot ${b.blocked ? "blocked" : "allowed"}" title="${esc(b.agent)}">${b.site ? `<img class="bot-logo" src="https://www.google.com/s2/favicons?domain=${b.site}&sz=64" alt="" />` : ""}${esc(b.label)}${icon(b.blocked ? "x" : "check", "st")}</span>`).join("") || `<p class="hint">robots.txt couldn't be read.</p>`;
   $("aeo-llms").innerHTML = page.llms?.exists ? `<a href="${esc(new URL("/llms.txt", page.url).href)}" target="_blank" rel="noopener">View llms.txt ${icon("external")}</a>` : "";
 }
 
@@ -493,7 +518,7 @@ function renderOverview(score, checks) {
     <div class="card score-card">
       <div class="mini-ring ${scoreCls}" style="--v:${score}"><b>${score}</b></div>
       <div class="sc-text"><h4>SEO score ${score}/100</h4><p>${fails ? `<b class="t-bad">${fails} to fix</b> · ` : ""}${warns ? `<b class="t-warn">${warns} to improve</b> · ` : ""}${checks.length - fails - warns} passed</p></div>
-      <button class="btn primary small" id="see-fixes">${icon("wrench")} See fixes</button>
+      <div class="sc-btns"><button class="btn secondary small" id="recheck" data-tip="Reload the page and run every check again">${icon("refresh")} Recheck</button><button class="btn primary small" id="see-fixes">${icon("wrench")} See fixes</button></div>
     </div>
     <div class="card">
       ${item("pen", "Title", "The clickable headline in Google. Best at 30–60 characters, main keyword first.", p.title ? esc(p.title) : muted("Missing"), badge(len(tl, 30, 60), tl ? `${tl} characters` : "Missing"))}
@@ -515,6 +540,7 @@ function renderOverview(score, checks) {
     </div>`;
   $("ov").hidden = false;
   $("see-fixes").addEventListener("click", () => selectTab("fixes"));
+  $("recheck").addEventListener("click", recheck);
 }
 
 // Label bubbles for the "?" marks: shown on hover, focus or click; positioned so they never get cut off.
@@ -538,3 +564,24 @@ document.addEventListener("focusin", e => { const h = e.target.closest?.("[data-
 document.addEventListener("focusout", hideTip);
 document.addEventListener("click", e => { const h = e.target.closest?.("[data-tip]"); if (h) { e.preventDefault(); tipFor === h && !tipEl.hidden ? hideTip() : showTip(h); } });
 document.addEventListener("scroll", hideTip, true);
+
+// Recheck: reload the tab, wait until it has loaded, then run every check again (popup stays open).
+async function recheck() {
+  if (!tab) return;
+  selectTab("overview");
+  $("ov").hidden = true; $("page-loading").hidden = false; $("page-error").hidden = true;
+  $("details").dataset.ready = ""; highlighted = false;
+  const loaded = new Promise(resolve => {
+    const done = () => { chrome.tabs.onUpdated.removeListener(onUpd); clearTimeout(timer); resolve(); };
+    const onUpd = (id, info) => { if (id === tab.id && info.status === "complete") done(); };
+    const timer = setTimeout(done, 30000);
+    chrome.tabs.onUpdated.addListener(onUpd);
+  });
+  await chrome.tabs.reload(tab.id, { bypassCache: true });
+  await loaded;
+  await new Promise(r => setTimeout(r, 600)); // let the page's scripts settle
+  const [fresh] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (fresh) tab = fresh;
+  await pageView(new URL(tab.url));
+  if (!$("page-error").hidden) $("page-error").textContent = "The page reloaded. Click the extension icon again to see the fresh results.";
+}

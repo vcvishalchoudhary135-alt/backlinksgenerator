@@ -319,7 +319,7 @@ function siteHtml() {
   const st = rows.site; if (!st) return "";
   const PAGES = [["about", "About"], ["contact", "Contact"], ["privacy", "Privacy policy"], ["terms", "Terms"], ["refund", "Refund / returns"], ["shipping", "Shipping"], ["disclaimer", "Disclaimer"], ["cookies", "Cookie policy"], ["faq", "FAQ"], ["blog", "Blog"]];
   const pages = PAGES.map(([k, l]) => st.standardPages[k] ? `<a class="chip ok" href="${esc(st.standardPages[k])}" target="_blank" rel="noopener">${icon("check")}${l}</a>` : `<span class="chip bad">${icon("x")}${l}</span>`).join("");
-  const bots = st.aiBots.map(b => `<span class="chip ${b.blocked ? "bad" : "ok"}" title="${esc(b.agent)} · ${b.kind === "search" ? "AI search" : "AI training"}">${icon(b.blocked ? "x" : "check")}${esc(b.label)}</span>`).join("");
+  const bots = st.aiBots.map(b => `<span class="chip ${b.blocked ? "bad" : "ok"}" title="${esc(b.agent)} · ${b.kind === "search" ? "AI search" : "AI training"}">${b.site ? `<img class="bot-logo" src="https://www.google.com/s2/favicons?domain=${b.site}&sz=64" alt="" />` : ""}${esc(b.label)}${icon(b.blocked ? "x" : "check", "st")}</span>`).join("");
   return `<div class="site-grid"><div><h2>Standard pages</h2><div class="chips">${pages}</div><p class="hint">Cookie banner: ${esc(st.consent || "not found")}</p></div>
     <div><h2>AI crawlers (robots.txt)</h2><div class="chips">${bots}</div><p class="hint">llms.txt: ${st.llms.exists ? `found (${st.llms.lines} lines)` : "not found (optional)"}</p></div></div>`;
 }

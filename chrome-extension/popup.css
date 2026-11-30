@@ -437,3 +437,67 @@ details.passed > summary { margin: 0 4px 8px; }
 /* Tech tab: two columns of category cards */
 .tech { grid-template-columns: 1fr 1fr; align-items: start; }
 .tech > .hint { grid-column: 1 / -1; }
+
+/* Speed tab: everything in one card */
+.speed-card { padding: 16px; }
+.speed-head { display: flex; align-items: center; gap: 16px; }
+.speed-head .gauge-ring.big .ic { width: 26px; height: 26px; color: var(--purple); }
+.speed-text { flex: 1; min-width: 0; }
+.speed-text h4 { margin: 0; font-size: 18px; font-weight: 750; }
+.speed-text p { margin: 3px 0 0; font-size: 14px; color: #3b3757; }
+.speed-text small { display: block; margin-top: 4px; font-size: 12.5px; color: var(--muted); }
+.speed-head .btn { width: auto; flex: none; height: 40px; margin: 0; padding: 0 16px; font-size: 13.5px; }
+.speed-loading { display: flex; align-items: center; gap: 10px; margin-top: 14px; padding: 12px 14px; border-radius: 12px; font-size: 14px; font-weight: 600; color: var(--purple-d); background: #f1efff; }
+.spinner { width: 18px; height: 18px; border: 2.5px solid #d6d0ff; border-top-color: var(--purple); border-radius: 50%; animation: spin-s .8s linear infinite; }
+@keyframes spin-s { to { transform: rotate(360deg); } }
+.speed-card .stats { margin-top: 14px; }
+.speed-card .stats div { background: #f6f5fb; box-shadow: none; cursor: help; }
+.speed-toggle { margin-top: 14px; padding-top: 12px; border-top: 1px solid #f0eef7; font-size: 14px; color: #3b3757; }
+[data-panel="speed"] .speed-toggle { padding: 12px 0 0; border-radius: 0; background: none; box-shadow: none; }
+
+/* ── Fun empty states (DA/PA and Speed) ── */
+.intro { text-align: center; }
+.card.intro { padding: 18px 18px 8px; }
+.intro h4 { margin: 4px 0 4px; font-size: 18px; font-weight: 800; }
+.intro > p { margin: 0 auto 6px; max-width: 460px; font-size: 14px; color: #4b4669; }
+.why { list-style: none; margin: 12px 0 6px; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; text-align: left; }
+.speed-intro .why { grid-template-columns: 1fr 1fr 1fr; }
+.why li { display: flex; gap: 10px; align-items: flex-start; padding: 11px 12px; border-radius: 13px; background: #f7f6fc; font-size: 13px; line-height: 1.45; color: #4b4669; }
+.why .tile { flex: none; width: 32px; height: 32px; border-radius: 10px; font-size: 16px; }
+.why strong { display: block; margin-bottom: 2px; font-size: 13.5px; color: var(--ink); }
+.big-cta { height: 46px; margin-top: 10px; font-size: 15px; }
+.speed-intro { margin-top: 12px; }
+
+/* Bars growing + star popping */
+.art { position: relative; margin: 0 auto 6px; }
+.art-bars { width: 130px; height: 86px; display: flex; align-items: flex-end; justify-content: center; gap: 9px; }
+.bar { width: 18px; border-radius: 6px 6px 3px 3px; background: linear-gradient(180deg, #8b7bff, #4a8ef0); transform-origin: bottom; animation: grow 2.6s ease-in-out infinite; }
+.b1 { height: 26px; animation-delay: 0s; } .b2 { height: 42px; animation-delay: .15s; } .b3 { height: 58px; animation-delay: .3s; } .b4 { height: 76px; animation-delay: .45s; background: linear-gradient(180deg, #4ade80, #16a34a); }
+@keyframes grow { 0% { transform: scaleY(.15); } 35%, 75% { transform: scaleY(1); } 100% { transform: scaleY(.15); } }
+.art-star { position: absolute; right: 12px; top: -10px; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; color: #fff; font-size: 16px;
+  background: linear-gradient(135deg, #fcd34d, #f59e0b); box-shadow: 0 6px 14px rgba(245, 158, 11, .45); animation: pop-star 2.6s ease-in-out infinite; }
+@keyframes pop-star { 0%, 30% { transform: scale(0) rotate(-40deg); } 45% { transform: scale(1.2) rotate(10deg); } 55%, 80% { transform: scale(1) rotate(0); } 100% { transform: scale(0); } }
+.spark { position: absolute; width: 7px; height: 7px; border-radius: 50%; background: #c8ff62; animation: twinkle 2.6s ease-in-out infinite; }
+.s1 { left: 8px; top: 18px; } .s2 { right: 0; top: 40px; animation-delay: .5s; background: #fb7aa6; } .s3 { left: 30px; top: -4px; animation-delay: 1s; background: #5fb0ff; }
+@keyframes twinkle { 0%, 100% { transform: scale(0); opacity: 0; } 50% { transform: scale(1); opacity: 1; } }
+
+/* Speedometer needle sweeping */
+.art-gauge { width: 150px; height: 92px; }
+.art-gauge svg { width: 150px; height: 88px; overflow: visible; }
+.art-gauge .arc { stroke-dashoffset: 151; animation: fill-arc 3s ease-in-out infinite; }
+@keyframes fill-arc { 0% { stroke-dashoffset: 151; } 50%, 70% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 151; } }
+.art-gauge .needle { transform-origin: 60px 62px; animation: sweep 3s ease-in-out infinite; }
+@keyframes sweep { 0% { transform: rotate(-80deg); } 50%, 70% { transform: rotate(72deg); } 100% { transform: rotate(-80deg); } }
+.zoom { position: absolute; left: -6px; height: 3px; border-radius: 2px; background: #c9c3f5; animation: zoom 1.2s linear infinite; }
+.z1 { top: 30px; width: 26px; } .z2 { top: 46px; width: 18px; animation-delay: .3s; } .z3 { top: 62px; width: 22px; animation-delay: .6s; }
+@keyframes zoom { from { transform: translateX(10px); opacity: 0; } 40% { opacity: 1; } to { transform: translateX(-16px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .bar, .art-star, .spark, .art-gauge .arc, .art-gauge .needle, .zoom { animation: none; } .art-star { transform: none; } .art-gauge .arc { stroke-dashoffset: 40; } }
+.speed-card:has(#speed-intro:not([hidden])) #speed-ring { display: none; }
+
+.sc-btns { display: flex; gap: 8px; }
+.sc-btns .btn { width: auto; margin: 0; padding: 0 14px; height: 36px; font-size: 13px; }
+
+/* AI crawler chips with real logos */
+.bot, .chip { gap: 6px; }
+.bot-logo { width: 18px; height: 18px; flex: none; padding: 1px; border-radius: 5px; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.06); }
+.bot .st, .chip .st { width: 13px; height: 13px; stroke-width: 3; }

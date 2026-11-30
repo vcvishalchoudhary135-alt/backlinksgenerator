@@ -397,7 +397,8 @@
     ["Applebot-Extended", "Apple AI training", "training"], ["CCBot", "Common Crawl", "training"], ["Bytespider", "ByteDance", "training"], ["meta-externalagent", "Meta AI", "training"],
   ];
   function bgAiBots(robots, path) {
-    return AI_BOTS.map(([agent, label, kind]) => ({ agent, label, kind, blocked: robots ? bgRobotsBlocks(robots, path, agent) : false }));
+    const SITES = {"OAI-SearchBot": "chatgpt.com", "ChatGPT-User": "chatgpt.com", "PerplexityBot": "perplexity.ai", "Claude-SearchBot": "claude.ai", "Claude-User": "claude.ai", "Googlebot": "google.com", "Bingbot": "bing.com", "GPTBot": "openai.com", "ClaudeBot": "anthropic.com", "Google-Extended": "gemini.google.com", "Applebot-Extended": "apple.com", "CCBot": "commoncrawl.org", "Bytespider": "bytedance.com", "meta-externalagent": "meta.com"};
+    return AI_BOTS.map(([agent, label, kind]) => ({ agent, label, kind, site: SITES[agent] || "", blocked: robots ? bgRobotsBlocks(robots, path, agent) : false }));
   }
 
   // AEO / AI readiness: can AI answer engines read, understand and quote this page?

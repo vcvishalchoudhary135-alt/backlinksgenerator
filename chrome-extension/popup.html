@@ -86,21 +86,55 @@
     </div>
 
     <div class="tab" data-panel="speed" hidden>
-      <label class="toggle"><input type="checkbox" id="auto-speed" /><span></span> Check speed automatically when I open this</label>
-      <button class="btn primary" id="speed-btn">Check page speed</button>
-      <div id="speed-loading" class="loading" hidden><div class="shimmer ring-shimmer wide"></div><div class="shimmer line"></div></div>
-      <div id="speed-result" hidden>
-        <div class="score-row"><div class="gauge-ring big" id="speed-ring"><span id="speed-score">–</span><em>mobile</em></div>
-          <div class="score-summary"><strong>Google PageSpeed</strong><div class="counts" id="speed-field"></div></div></div>
-        <div class="stats" id="speed-stats"></div>
-        <ul class="checks" id="speed-opps"></ul>
+      <div class="card speed-card">
+        <div class="speed-head">
+          <div class="gauge-ring big" id="speed-ring"><span id="speed-score"><i data-icon="gauge"></i></span><em id="speed-sub">mobile</em></div>
+          <div class="speed-text">
+            <h4>Google PageSpeed</h4>
+            <p id="speed-field">Google's mobile speed test for this page. Takes 10–30 seconds.</p>
+            <small id="speed-when"></small>
+          </div>
+          <button class="btn primary small" id="speed-btn"><i data-icon="gauge"></i> Check page speed</button>
+        </div>
+        <div class="intro speed-intro" id="speed-intro">
+          <div class="art art-gauge" aria-hidden="true">
+            <svg viewBox="0 0 120 70"><defs><linearGradient id="gg" x1="0" x2="1"><stop offset="0" stop-color="#ef4444"/><stop offset=".5" stop-color="#f59e0b"/><stop offset="1" stop-color="#22c55e"/></linearGradient></defs>
+              <path d="M12 62a48 48 0 0 1 96 0" fill="none" stroke="#eceaf6" stroke-width="12" stroke-linecap="round"/>
+              <path d="M12 62a48 48 0 0 1 96 0" fill="none" stroke="url(#gg)" stroke-width="12" stroke-linecap="round" stroke-dasharray="151" class="arc"/>
+              <g class="needle"><path d="M60 62 60 22" stroke="#1b1838" stroke-width="4" stroke-linecap="round"/></g><circle cx="60" cy="62" r="6" fill="#1b1838"/></svg>
+            <span class="zoom z1"></span><span class="zoom z2"></span><span class="zoom z3"></span>
+          </div>
+          <ul class="why">
+            <li><b class="tile t-amber"><i data-icon="bolt"></i></b><span><strong>Visitors leave slow pages</strong> Google research: over half of mobile visits are abandoned when a page takes more than 3 seconds.</span></li>
+            <li><b class="tile t-green"><i data-icon="trend"></i></b><span><strong>It's a Google ranking signal</strong> Core Web Vitals (LCP, CLS, INP) are part of page experience.</span></li>
+            <li><b class="tile t-blue"><i data-icon="wrench"></i></b><span><strong>You get the fixes</strong> the test lists what slows the page and how much time each fix saves.</span></li>
+          </ul>
+        </div>
+        <div id="speed-loading" class="speed-loading" hidden><span class="spinner"></span> Running Google's test… this takes 10–30 seconds.</div>
+        <div class="stats" id="speed-stats" hidden></div>
+        <p class="status" id="speed-error" hidden></p>
+        <label class="toggle speed-toggle"><input type="checkbox" id="auto-speed" /><span></span> Check speed automatically when I open this</label>
       </div>
-      <p class="status" id="speed-error" hidden></p>
-      <p class="hint">Runs Google's PageSpeed test (mobile). It takes 10–30 seconds.</p>
+      <h3 id="speed-opps-title" hidden>Ways to speed it up</h3>
+      <ul class="checks" id="speed-opps"></ul>
     </div>
 
     <div class="tab" data-panel="authority" hidden>
-      <button class="btn primary" id="check"><span>Check DA / PA</span></button>
+      <div class="card intro" id="auth-intro">
+        <div class="art art-bars" aria-hidden="true">
+          <span class="bar b1"></span><span class="bar b2"></span><span class="bar b3"></span><span class="bar b4"></span>
+          <span class="art-star"><i data-icon="star"></i></span><span class="spark s1"></span><span class="spark s2"></span><span class="spark s3"></span>
+        </div>
+        <h4>How strong is this website?</h4>
+        <p>See the authority scores SEOs use to judge a site before ranking against it or getting a backlink from it.</p>
+        <ul class="why">
+          <li><b class="tile t-purple"><i data-icon="award"></i></b><span><strong>Domain Authority (DA)</strong> 1–100 score by Moz for how well the whole site can rank. Higher = stronger.</span></li>
+          <li><b class="tile t-blue"><i data-icon="file"></i></b><span><strong>Page Authority (PA)</strong> the same score for this one page.</span></li>
+          <li><b class="tile t-pink"><i data-icon="alert"></i></b><span><strong>Spam score</strong> share of sites like this one that Google penalised. Under 30% is fine.</span></li>
+          <li><b class="tile t-green"><i data-icon="trend"></i></b><span><strong>Why it matters</strong> compare with competitors, pick good backlink sites and track your own growth.</span></li>
+        </ul>
+      </div>
+      <button class="btn primary big-cta" id="check"><span>Check DA / PA</span></button>
       <div id="loading" class="loading" hidden><div class="shimmer ring-shimmer"></div><div class="shimmer ring-shimmer"></div></div>
       <div id="result" hidden>
         <div class="gauges">

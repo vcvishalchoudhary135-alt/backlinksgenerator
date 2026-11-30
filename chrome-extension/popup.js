@@ -215,12 +215,13 @@ function grade() {
   $("kw-checks").innerHTML = [...g.checks].sort((a, b) => a.ok - b.ok).map(c => `<li class="check ${c.ok ? "pass" : "fail"}"><i></i><div><strong>${esc(c.title)}</strong>${c.ok ? "" : `<p>${esc(c.fix)}</p>`}</div></li>`).join("");
 }
 
+const techLogo = t => `<img class="tech-logo" src="https://www.google.com/s2/favicons?domain=${encodeURIComponent((t.site || "").split("/")[0])}&sz=64" alt="" loading="lazy" />`;
 function renderTech() {
   const list = page.tech || [];
   if (!list.length) { $("tech-list").innerHTML = `<p class="hint">Nothing recognised. The site may be custom-built.</p>`; return; }
   const groups = {};
-  for (const t of list) (groups[t.category] ||= []).push(t.name);
-  $("tech-list").innerHTML = Object.entries(groups).map(([cat, names]) => `<div class="tech-group"><small>${esc(cat)}</small><div>${names.map(n => `<span>${esc(n)}</span>`).join("")}</div></div>`).join("");
+  for (const t of list) (groups[t.category] ||= []).push(t);
+  $("tech-list").innerHTML = Object.entries(groups).map(([cat, items]) => `<div class="tech-group"><small>${esc(cat)}</small><div>${items.map(t => `<span title="${esc(t.site)}">${t.site ? techLogo(t) : ""}${esc(t.name)}</span>`).join("")}</div></div>`).join("");
 }
 
 // Broken links: needs permission to request other sites (asked only when clicked).

@@ -212,8 +212,8 @@ function renderAll() {
   $("summary").innerHTML = cards.map(([k, v, c]) => `<div class="stat ${c}"><small>${k}</small><b>${v}</b></div>`).join("");
   if (rows.tech?.length) {
     const groups = {};
-    for (const t of rows.tech) (groups[t.category] ||= []).push(t.name);
-    $("tech").innerHTML = `<h2>Built with</h2><div class="tech-groups">${Object.entries(groups).map(([c, n]) => `<div><small>${esc(c)}</small>${n.map(x => `<span>${esc(x)}</span>`).join("")}</div>`).join("")}</div>`;
+    for (const t of rows.tech) (groups[t.category] ||= []).push(t);
+    $("tech").innerHTML = `<h2>Built with</h2><div class="tech-groups">${Object.entries(groups).map(([c, n]) => `<div><small>${esc(c)}</small>${n.map(t => `<span>${t.site ? `<img class="tech-logo" src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(t.site.split("/")[0])}&sz=64" alt="" loading="lazy" />` : ""}${esc(t.name)}</span>`).join("")}</div>`).join("")}</div>`;
   }
   renderRows();
 }

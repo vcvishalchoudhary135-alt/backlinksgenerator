@@ -98,3 +98,7 @@ td.empty { padding: 24px; text-align: center; color: var(--muted); }
 
 .ic { width: 1.1em; height: 1.1em; vertical-align: -.18em; }
 .mode .ic, .btn .ic { margin-right: 3px; }
+
+/* Real logos on technology chips */
+.tech-group span, .tech-groups span { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 5px; color: var(--ink); background: #fff; border: 1px solid var(--line); box-shadow: 0 1px 3px rgba(23, 21, 43, .06); }
+.tech-logo { width: 18px; height: 18px; flex: none; padding: 1px; border-radius: 5px; background: #fff; object-fit: contain; }

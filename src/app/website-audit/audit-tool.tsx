@@ -160,6 +160,11 @@ function CategoryBars({ categories, active, onPick }: { categories: Report["cate
             <span className="audit-bar-name"><Icon /> <span className="audit-bar-text">{cat.name}{CATEGORY_DESC[cat.key] && <small>{CATEGORY_DESC[cat.key]}</small>}</span></span>
             <span className="audit-bar-track"><i style={{ width: `${Math.max(cat.score, 2)}%` }} /></span>
             <span className="audit-bar-value"><b.Icon /> {cat.score}</span>
+            <svg className={`audit-bar-ring ${b.tone}`} viewBox="0 0 48 48" aria-hidden="true">
+              <circle cx="24" cy="24" r="20" className="track" />
+              <circle cx="24" cy="24" r="20" className="fill" strokeDasharray={`${(cat.score / 100) * 125.66} 125.66`} transform="rotate(-90 24 24)" />
+              <text x="24" y="25" textAnchor="middle" dominantBaseline="middle">{cat.score}</text>
+            </svg>
           </button>
         );
       })}
@@ -567,21 +572,24 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
               )}
             </div>
 
-            <div className="audit-overview">
+            <div className="audit-overview ov2">
               <div className={`audit-card audit-score-card ${overall.tone}`}>
                 <ScoreRing score={report.score} size={150} label="SEO score" />
                 <div>
                   <span className={`audit-pill ${overall.tone}`}><overall.Icon /> {overall.label}</span>
-                  <h2>SEO score for {host}</h2>
+                  <h2>SEO score for {host.replace(/^www\./, "")}</h2>
                   <p>{report.checks.length + (report.hiddenChecks ?? 0)} checks · {new Date(report.checkedAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</p>
                   <StatusStack counts={report.counts} />
                 </div>
+              </div>
+              <div className="audit-card sw-card">
+                <div className="audit-card-head"><h3>Areas at a glance</h3><small>Each spoke is one area, scored out of 100</small></div>
                 <div className="sw-wrap"><ScoreWeb categories={report.categories} /></div>
               </div>
-              <div className="audit-card">
-                <div className="audit-card-head"><h3>Score by area</h3><small>Click an area to filter the checks</small></div>
-                <CategoryBars categories={report.categories} active={category} onPick={key => { setCategory(key); setStatus(key === "all" ? "issues" : "all"); document.getElementById("audit-checks")?.scrollIntoView({ behavior: "smooth", block: "start" }); }} />
-              </div>
+            </div>
+            <div className="audit-card area-card">
+              <div className="audit-card-head"><h3>Score by area</h3><small>Click an area to see its checks</small></div>
+              <CategoryBars categories={report.categories} active={category} onPick={key => { setCategory(key); setStatus(key === "all" ? "issues" : "all"); document.getElementById("audit-checks")?.scrollIntoView({ behavior: "smooth", block: "start" }); }} />
             </div>
 
             <StatTiles page={p} />

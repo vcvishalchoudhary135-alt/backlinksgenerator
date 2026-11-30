@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { takeToolIntent, TOOL_PATHS } from "../../lib/tool-intent";
 import { SignInGate, useAuth } from "../routes";
+import { ToolPromos } from "../website-audit/audit-extras";
 import { CheckCircle2, Clock3, Download, Gauge, Globe, Info, LoaderCircle, ShieldCheck } from "lucide-react";
 
 type Row = {
@@ -245,6 +246,12 @@ export default function AuthorityTool({ mode = "full", hero = false }: { mode?: 
             </table>
           </div>
         </section>
+      )}
+      {/* Other tools for the first domain checked (dashboard only). */}
+      {data && mode === "full" && data.results.length > 0 && (
+        <div className="da-promos">
+          <ToolPromos url={`https://${data.results[0].domain}`} which={["generator", "audit"]} />
+        </div>
       )}
     </>
   );

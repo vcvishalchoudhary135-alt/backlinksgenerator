@@ -2,7 +2,7 @@
 
 // AI search section and tool promo cards for the Website Audit results.
 import { useRouter } from "next/navigation";
-import { ArrowRight, Bot, CircleAlert, CircleCheck, CircleX, Columns3, Crown, FileDown, Gauge, Info, Link2, Sparkles, Zap } from "lucide-react";
+import { ArrowRight, Bot, CircleAlert, CircleCheck, CircleX, Columns3, Crown, FileDown, Gauge, Info, Link2, Puzzle, ScanSearch, Sparkles, Zap } from "lucide-react";
 import { saveToolIntent, TOOL_PATHS } from "../../lib/tool-intent";
 
 type Status = "pass" | "warn" | "fail" | "info";
@@ -91,7 +91,7 @@ export function AiSection({ ai, checks, score }: { ai?: AiData; checks: AiCheck[
 }
 
 // Promo cards that open other tools with this website filled in.
-type PromoKey = "generator" | "authority" | "links" | "pages" | "compare" | "pdf";
+type PromoKey = "generator" | "authority" | "links" | "pages" | "compare" | "pdf" | "audit" | "extension";
 export function ToolPromos({ url, which, onAllPages, onCompare, onPdf, pro = true, onUpgrade }: { url: string; which: PromoKey[]; onAllPages?: () => void; onCompare?: () => void; onPdf?: () => void; pro?: boolean; onUpgrade?: () => void }) {
   const router = useRouter();
   let host = url;
@@ -102,6 +102,8 @@ export function ToolPromos({ url, which, onAllPages, onCompare, onPdf, pro = tru
     pages: { icon: Sparkles, tone: "green", title: "Audit every page", copy: `Check all pages in ${host}'s sitemap at once and see which ones need work.`, cta: "Audit all pages", go: () => onAllPages?.(), proOnly: true },
     compare: { icon: Columns3, tone: "gold", title: "Compare with your competitors", copy: `Put ${host} next to up to 4 competitors: scores, speed, content and links side by side.`, cta: "Compare sites", go: () => onCompare?.(), proOnly: true },
     pdf: { icon: FileDown, tone: "dark", title: "Branded PDF report", copy: "A client-ready PDF with desktop and mobile screenshots, charts and every fix explained.", cta: "Download PDF", go: () => onPdf?.(), proOnly: true },
+    audit: { icon: ScanSearch, tone: "green", title: "Run a full SEO audit", copy: `90+ checks on ${host}: score out of 100, Core Web Vitals, AI readiness and a fix for every issue.`, cta: "Audit this site", go: () => router.push(`${TOOL_PATHS.audit}?url=${encodeURIComponent(url)}`) },
+    extension: { icon: Puzzle, tone: "dark", title: "Check any page from your browser", copy: "Our free Chrome extension shows SEO score, fixes, tech stack and DA / PA for whatever page you're on.", cta: "Get the extension", go: () => router.push("/chrome-extension") },
     links: { icon: Link2, tone: "blue", title: "Find broken links", copy: `Check every link on this page: broken, nofollow, internal and external.`, cta: "Check links", go: () => { saveToolIntent("links", { url, checkStatus: true }); router.push(TOOL_PATHS.links); } },
   };
   return (

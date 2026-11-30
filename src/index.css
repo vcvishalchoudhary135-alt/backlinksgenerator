@@ -4758,3 +4758,6 @@ footer .logo-badge { color: #c3cddb; }
 .promo-card.locked .promo-cta { color: #3c2905; background: linear-gradient(135deg, #fde68a, #f5b72e); }
 .promo-card.gold.locked .promo-cta { color: #fff; background: #17142e; }
 .promo-cta svg { flex: none; }
+
+/* DA/PA checker: other tools under the results */
+.da-promos { display: grid; gap: 16px; margin-top: 22px; }

@@ -9,8 +9,6 @@ Click the icon on any tab:
   button is clicked or the "check automatically" toggle is on) and an Authority tab (DA/PA, or an
   estimated score when Moz data isn't available).
 - **Google search results:** authority of the top 10 results, plus a full SEO check of any result.
-- **Google Maps listing:** local SEO checklist (category, website, phone, address, hours, photos,
-  rating, reviews, claimed).
 - **Check all pages (sitemap):** full-tab report (`report.html`) for every page in a sitemap or a
   custom list of URLs: status, indexable yes/no with the reason, SEO score, title/description/H1,
   word count, duplicate titles, optional page speed (first 10 pages), a "Check" link that searches
@@ -33,10 +31,8 @@ Files: `collect.js` (shared engine: page facts, tech detection, scoring, robots.
   JavaScript, nosnippet, answer schema, entity schema, question headings, lists/tables, author, dates.
 - **Trust checks:** standard pages (about, contact, privacy, terms, refund, shipping…) and cookie banner.
 - **Sitemap report:** AI score per page, "Low AI score" filter, site cards for AI bots, llms.txt, cookie banner.
-- **Google results strip** (`serp.js` content script on Google search pages + `background.js`): position,
-  DA/PA on click, SEO check under every organic result. Auto-loading DA is an opt-in toggle because it
-  sends the result domains to backlinkgenerator.in. Store justification for the Google host access:
-  "Shows SEO information under Google search results; result domains are only sent when the user asks."
+- **Google search pages:** nothing is added to Google's page; the popup lists the results and checks their
+  authority when you click. **Google Maps is not checked** (open the business website instead).
 
 ## Try it locally
 1. Open `chrome://extensions`, turn on **Developer mode**.

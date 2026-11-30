@@ -11,12 +11,12 @@
   <section id="view-none" class="view" hidden>
     <div class="empty">
       <div class="fun-icon" aria-hidden="true"><span class="planet"><i data-icon="rocket"></i></span><span class="orb o1 t-blue"><i data-icon="search"></i></span><span class="orb o2 t-green"><i data-icon="trend"></i></span><span class="orb o3 t-pink"><i data-icon="pin"></i></span><span class="orb o4 t-amber"><i data-icon="bolt"></i></span></div>
-      <strong>Let's check some SEO!</strong>
-      <p>Open any website and click this icon. It also works on Google search results and Google Maps listings.</p>
+      <strong id="none-title">Let's check some SEO!</strong>
+      <p id="none-text">Open any website and click this icon for a full SEO check. On a Google search page it shows the authority of each result.</p>
       <div class="go-grid">
         <button class="go" data-go="https://www.backlinkgenerator.in/?ref=extension"><b class="tile t-purple"><i data-icon="globe"></i></b><span>Try on a website</span></button>
         <button class="go" data-go="https://www.google.com/search?q=best+seo+tools"><b class="tile t-blue"><i data-icon="search"></i></b><span>Google search</span></button>
-        <button class="go" data-go="https://www.google.com/maps/search/restaurants+near+me"><b class="tile t-pink"><i data-icon="pin"></i></b><span>Google Maps</span></button>
+        <button class="go" data-go="https://www.backlinkgenerator.in/free-seo-tools?ref=extension"><b class="tile t-pink"><i data-icon="sparkle"></i></b><span>Free SEO tools</span></button>
         <button class="go" id="open-report-empty"><b class="tile t-green"><i data-icon="map"></i></b><span>Full site audit</span></button>
       </div>
       <p class="hint">Tip: after the page opens, click the extension icon again.</p>
@@ -185,21 +185,9 @@
     <button class="btn primary" id="serp-check">Check authority of these results</button>
     <p class="status" id="serp-status" hidden></p>
     <ol class="serp" id="serp-list"></ol>
-    <label class="toggle serp-toggle"><input type="checkbox" id="serp-auto" /><span></span> Show DA under Google results automatically</label>
-    <p class="hint">Every Google result gets a strip with its position, a DA / PA button and an SEO check. With the switch on, DA loads by itself (the result domains are sent to backlinkgenerator.in to look them up).</p>
+    <p class="hint">Reads the results on this page only when you click. Nothing is added to Google's page.</p>
   </section>
 
-  <!-- Google Maps business listing -->
-  <section id="view-maps" class="view" hidden>
-    <div id="maps-empty" class="empty" hidden><div class="empty-icon tile t-pink"><i data-icon="pin"></i></div><strong>Open a business listing</strong><p>Click a business on Google Maps, then open this again to check its local SEO.</p></div>
-    <div id="maps-result" hidden>
-      <div class="site"><div class="site-text"><small id="maps-category">Business</small><strong id="maps-name">…</strong></div></div>
-      <div class="score-row"><div class="gauge-ring big" id="maps-ring"><span id="maps-score">–</span><em>/100</em></div>
-        <div class="score-summary"><strong>Local SEO score</strong><div class="counts" id="maps-rating"></div></div></div>
-      <ul class="checks" id="maps-checks"></ul>
-      <button class="btn primary" id="maps-website" hidden>Check this business's website</button>
-    </div>
-  </section>
 
   <footer class="foot">
     <div class="user-bar" id="user-bar" hidden>

@@ -1,5 +1,5 @@
 // Popup: works on any website (full one-page SEO check), Google search results (authority of
-// each result) and Google Maps listings (local SEO checklist). Page reading happens only when the
+// each result). Page reading happens only when the
 // user clicks the icon (activeTab + scripting). Authority and speed use backlinkgenerator.in's APIs.
 const SITE = "https://www.backlinkgenerator.in";
 const $ = id => document.getElementById(id);
@@ -44,7 +44,11 @@ chrome.tabs.query({ active: true, currentWindow: true }, async ([t]) => {
   try { url = new URL(t?.url || ""); if (!/^https?:$/.test(url.protocol)) throw 0; } catch { return show("none"); }
   origin = url.origin; host = url.hostname.replace(/^www\./, "");
   const google = /(^|\.)google\.[a-z.]+$/.test(url.hostname);
-  if (google && url.pathname.startsWith("/maps")) { $("mode-label").textContent = "Google Maps check"; show("maps"); return mapsView(); }
+  if (google && url.pathname.startsWith("/maps")) {
+    $("none-title").textContent = "Open the business's website";
+    $("none-text").textContent = "Google Maps isn't checked. Click the website link on the listing, then click this icon on that site for a full SEO check.";
+    return show("none");
+  }
   if (google && url.pathname === "/search") { $("mode-label").textContent = "Google results check"; show("serp"); return serpView(url); }
   $("mode-label").textContent = "One-page SEO check";
   show("page");
@@ -435,78 +439,11 @@ $("serp-check").addEventListener("click", async () => {
     const rows = await authority(domains);
     const map = {}; rows.forEach((r, i) => { map[domains[i]] = r; });
     renderSerp(map);
-    // Show the numbers under each result on Google too: the results strip (serp.js) does it;
-    // on Google domains it doesn't run on, inject simple badges instead.
-    try { await chrome.tabs.sendMessage(tab.id, { type: "bg-serp-load" }); }
-    catch {
-      await chrome.scripting.executeScript({ target: { tabId: tab.id }, args: [map], func: m => {
-        document.querySelectorAll(".bg-serp-badge").forEach(e => e.remove());
-        let pos = 0; const seen = new Set();
-        for (const a of document.querySelectorAll("#search a, #rso a")) {
-          const h3 = a.querySelector("h3"); if (!h3) continue;
-          let d; try { d = new URL(a.href).hostname.replace(/^www\./, ""); } catch { continue; }
-          if (/google\./.test(d) || seen.has(a.href)) continue; seen.add(a.href); pos++;
-          const r = m[d]; if (!r || pos > 10) continue;
-          const b = document.createElement("div"); b.className = "bg-serp-badge";
-          b.style.cssText = "display:inline-flex;gap:6px;margin:4px 0;padding:3px 9px;border-radius:999px;font:700 12px system-ui;color:#fff;background:linear-gradient(135deg,#6a59f0,#4a8ef0)";
-          const val = r.moz_da !== null ? `DA ${Math.round(r.moz_da)}${r.moz_pa !== null ? ` · PA ${Math.round(r.moz_pa)}` : ""}` : r.score !== null ? `Authority ~${r.score}` : "No data";
-          b.textContent = `#${pos} · ${val}${r.spam_score !== null ? ` · Spam ${Math.round(r.spam_score)}%` : ""}`;
-          a.parentElement.insertBefore(b, a.nextSibling);
-        }
-      } }).catch(() => {});
-    }
     $("serp-status").textContent = rows.some(r => r.moz_da === null) ? "~ means an estimated authority score (Moz DA unavailable)." : "Moz Domain Authority for each result.";
   } catch (error) { $("serp-status").className = "status"; $("serp-status").textContent = error.message; }
   finally { $("serp-check").disabled = false; }
 });
 
-// ── Google Maps business listing ──
-async function mapsView() {
-  let biz = null;
-  try {
-    const [{ result }] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: () => {
-      const q = s => document.querySelector(s);
-      const name = q("h1")?.textContent.trim();
-      if (!name) return null;
-      const ratingText = [...document.querySelectorAll('[role="img"][aria-label*="star" i]')].map(e => e.getAttribute("aria-label")).find(Boolean) || "";
-      const reviewsText = [...document.querySelectorAll('button[aria-label*="review" i], span[aria-label*="review" i]')].map(e => e.getAttribute("aria-label")).find(t => /\d/.test(t)) || "";
-      const item = id => q(`[data-item-id^="${id}"]`);
-      return {
-        name,
-        category: q('button[jsaction*="category"]')?.textContent.trim() || "",
-        rating: parseFloat((ratingText.match(/[\d.]+/) || [])[0]) || null,
-        reviews: parseInt((reviewsText.replace(/,/g, "").match(/\d+/) || [])[0], 10) || 0,
-        website: item("authority")?.getAttribute("href") || "",
-        phone: (item("phone")?.getAttribute("aria-label") || "").replace(/^[^:]*:\s*/, ""),
-        address: (item("address")?.getAttribute("aria-label") || "").replace(/^[^:]*:\s*/, ""),
-        hours: !!(q('[aria-label*="hours" i]') || q('[data-item-id="oh"]')),
-        photos: !!q('button[aria-label*="photo" i]'),
-        claimed: !document.body.innerText.includes("Claim this business"),
-      };
-    } });
-    biz = result;
-  } catch { /* ignore */ }
-  if (!biz) { $("maps-empty").hidden = false; return; }
-  const checks = [
-    ["Business category", !!biz.category, biz.category || "Missing", "Set a precise primary category.", 3],
-    ["Website link", !!biz.website, biz.website ? biz.website.replace(/^https?:\/\//, "").split("/")[0] : "Missing", "Add your website to the profile.", 4],
-    ["Phone number", !!biz.phone, biz.phone || "Missing", "Add a phone number customers can call.", 3],
-    ["Address", !!biz.address, biz.address || "Missing", "Add a full address (or a service area).", 3],
-    ["Opening hours", biz.hours, biz.hours ? "Listed" : "Missing", "Add opening hours, including holidays.", 3],
-    ["Photos", biz.photos, biz.photos ? "Has photos" : "No photos found", "Upload real photos of your place, team and work.", 2],
-    ["Rating", (biz.rating || 0) >= 4, biz.rating ? `${biz.rating}/5` : "No rating yet", "Ask happy customers for reviews and reply to every review.", 3],
-    ["Reviews", biz.reviews >= 25, `${biz.reviews} reviews`, "Aim for 25+ reviews; ask after every happy job.", 3],
-    ["Profile claimed", biz.claimed, biz.claimed ? "Claimed" : "Not claimed", "Claim the profile at business.google.com.", 4],
-  ];
-  const total = checks.reduce((s, c) => s + c[4], 0), got = checks.reduce((s, c) => s + (c[1] ? c[4] : 0), 0);
-  const score = Math.round((got / total) * 100);
-  $("maps-result").hidden = false;
-  $("maps-name").textContent = biz.name; $("maps-category").textContent = biz.category || "Business";
-  $("maps-score").textContent = score; ring($("maps-ring"), score);
-  $("maps-rating").textContent = biz.rating ? `Rated ${biz.rating}/5 · ${biz.reviews} reviews` : "No reviews yet";
-  $("maps-checks").innerHTML = [...checks].sort((a, b) => a[1] - b[1]).map(([t, ok, d, fix]) => `<li class="check ${ok ? "pass" : "fail"}"><i></i><div><strong>${esc(t)}</strong><small>${esc(d)}</small>${ok ? "" : `<p>${esc(fix)}</p>`}</div></li>`).join("");
-  if (biz.website) { $("maps-website").hidden = false; $("maps-website").addEventListener("click", () => openReport(biz.website)); }
-}
 
 // ── AI / AEO tab ──
 function renderAeo() {
@@ -529,13 +466,6 @@ function toggleFab(open) {
 $("fab").addEventListener("click", e => { e.stopPropagation(); toggleFab(); });
 document.addEventListener("click", e => { if (!e.target.closest(".fab-wrap")) toggleFab(false); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") toggleFab(false); });
-
-// Google results strip: load DA automatically (off by default: it sends result domains to our API).
-chrome.storage.local.get("serpAuto").then(({ serpAuto }) => { $("serp-auto").checked = !!serpAuto; });
-$("serp-auto").addEventListener("change", e => {
-  chrome.storage.local.set({ serpAuto: e.target.checked });
-  if (e.target.checked && tab) chrome.tabs.sendMessage(tab.id, { type: "bg-serp-load" }).catch(() => {});
-});
 
 // ── Overview: one card per key fact, with a status badge (easy to scan) ──
 function renderOverview(score, checks) {

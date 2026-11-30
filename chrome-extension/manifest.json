@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "Backlink Generator: SEO Checker, DA PA & Sitemap Indexing",
   "short_name": "Backlink Generator",
-  "version": "2.1.0",
-  "description": "One-click SEO check for any page, sitemap indexability, tech detection, page speed, DA/PA, Google results and Maps listings.",
+  "version": "2.2.0",
+  "description": "One-click SEO check for any page: fixes, AI search readiness, tech detection, page speed, DA/PA and the Google results on a search page.",
   "homepage_url": "https://www.backlinkgenerator.in/?ref=extension",
   "action": {
     "default_title": "Backlink Generator: check this page",
@@ -41,37 +41,6 @@
         "account.js"
       ],
       "run_at": "document_idle"
-    },
-    {
-      "matches": [
-        "https://www.google.com/search*",
-        "https://www.google.co.in/search*",
-        "https://www.google.co.uk/search*",
-        "https://www.google.ca/search*",
-        "https://www.google.com.au/search*",
-        "https://www.google.de/search*",
-        "https://www.google.fr/search*",
-        "https://www.google.ae/search*",
-        "https://www.google.com.sg/search*",
-        "https://www.google.co.nz/search*",
-        "https://www.google.ie/search*",
-        "https://www.google.nl/search*",
-        "https://www.google.es/search*",
-        "https://www.google.it/search*",
-        "https://www.google.com.br/search*",
-        "https://www.google.co.za/search*",
-        "https://www.google.com.pk/search*",
-        "https://www.google.com.bd/search*",
-        "https://www.google.lk/search*",
-        "https://www.google.com.np/search*"
-      ],
-      "js": [
-        "serp.js"
-      ],
-      "run_at": "document_idle"
     }
-  ],
-  "background": {
-    "service_worker": "background.js"
-  }
+  ]
 }

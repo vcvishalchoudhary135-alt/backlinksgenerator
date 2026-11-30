@@ -5,7 +5,14 @@
 // Everything runs locally; nothing is sent anywhere.
 (() => {
   const text = el => (el?.textContent || "").replace(/\s+/g, " ").trim();
-  const spaced = el => { const out = []; const w = el.ownerDocument.createTreeWalker(el, 4); for (let n = w.nextNode(); n; n = w.nextNode()) out.push(n.nodeValue); return out.join(" ").replace(/\s+/g, " ").trim(); };
+  // Link text as people see it: on the live page use the rendered text (line breaks between blocks become spaces);
+  // on fetched HTML join the text pieces with spaces, but keep split digits together ("0" + "1" → "01").
+  const spaced = el => {
+    if (el.ownerDocument.defaultView && typeof el.innerText === "string" && el.isConnected && el.getClientRects?.().length) return el.innerText.replace(/\s+/g, " ").trim();
+    let out = ""; const w = el.ownerDocument.createTreeWalker(el, 4);
+    for (let n = w.nextNode(); n; n = w.nextNode()) { const t = n.nodeValue.replace(/\s+/g, " ").trim(); if (!t) continue; out += out && !(/\d$/.test(out) && /^\d/.test(t)) ? ` ${t}` : t; }
+    return out;
+  };
   const attr = (doc, sel, name) => doc.querySelector(sel)?.getAttribute(name)?.trim() || "";
 
   function bgCollect(doc, url) {

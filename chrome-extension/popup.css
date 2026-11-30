@@ -594,3 +594,8 @@ body { width: 740px; }
 /* Toast */
 .toast { position: fixed; left: 50%; bottom: 60px; z-index: 2000; transform: translateX(-50%); padding: 10px 16px; border-radius: 12px; font-size: 14px; font-weight: 700; color: #fff;
   background: #1b1838; box-shadow: 0 12px 28px rgba(23, 21, 43, .35); animation: pop .2s ease-out; }
+
+/* No bottom margin on cards: space only between cards, none after the last one */
+.card { margin-bottom: 0; }
+.card + .card { margin-top: 10px; }
+.tab > :last-child { margin-bottom: 0; }

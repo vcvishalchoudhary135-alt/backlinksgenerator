@@ -3,7 +3,7 @@
   "name": "Backlink Generator: SEO Checker, DA PA & Sitemap Indexing",
   "short_name": "Backlink Generator",
   "version": "2.2.0",
-  "description": "One-click SEO check for any page: fixes, AI search readiness, tech detection, page speed, DA/PA and the Google results on a search page.",
+  "description": "One-click SEO check for any page: fixes, AI search readiness, tech stack detection, page speed, DA/PA and sitemap indexing.",
   "homepage_url": "https://www.backlinkgenerator.in/?ref=extension",
   "action": {
     "default_title": "Backlink Generator: check this page",

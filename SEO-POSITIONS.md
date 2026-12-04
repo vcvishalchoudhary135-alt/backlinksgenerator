@@ -69,7 +69,7 @@ Checked on 4 December 2026. These sites came up in a US web search, so the order
 |---|---|---|---|
 | youtube backlink generator | [Lenostube](https://www.lenostube.com/en/youtube-backlink-generator/), [WildandFree](https://wildandfreetools.com/youtube-tools/youtube-video-backlink-generator/), [MiniTool](https://youtubedownload.minitool.com/news/youtube-backlink-generator.html) | A free tool with a box to paste the video link. Ours now has one too (built 4 Dec 2026), but it asks for a free account. | **Yes, best chance** |
 | how to promote youtube shorts for free | [RightBlogger](https://rightblogger.com/blog/how-to-promote-youtube-shorts), [Riverside](https://riverside.fm/blog/how-to-promote-youtube-shorts), [CapCut](https://www.capcut.com/resource/how-to-promote-youtube-shorts) | A full guide about Shorts. We only have a general video guide. | Possible for longer, specific searches |
-| da pa checker | [Sitechecker](https://sitechecker.pro/page-authority), [Solvid](https://solvid.co.uk/?p=25546763), [LinkGraph](https://linkgraph.labs.searchatlas.com/bulk-da-checker) | Their tools are built to show scores. Ours shows no DA, PA or spam score, because the data keys are missing. | Not until our tool works |
+| da pa checker | [Sitechecker](https://sitechecker.pro/page-authority), [Solvid](https://solvid.co.uk/?p=25546763), [LinkGraph](https://linkgraph.labs.searchatlas.com/bulk-da-checker) | Their tools are built to show scores. Ours shows our own estimated score, not Moz DA or PA. | Not until our tool works |
 | free backlink generator | [Sitechecker](https://sitechecker.pro/backlinks-generator/), [W3Era](https://www.w3era.com/tool/en/backlink-maker) | Older, better-known sites. | Hard, leave for later |
 
 ## Plan
@@ -119,3 +119,4 @@ Write down each SEO change here, so we can see what moved the positions.
 |---|---|
 | 4 Dec 2026 | Started tracking. Found the DA/PA checker without data and the YouTube tool behind a paid plan. |
 | 4 Dec 2026 | Built, not live yet: free YouTube links (3 a day) with a video box on `/youtube-backlink-generator`, a new title on that page, and one DA/PA check and one audit without signing in. Add the date it goes live here. |
+| 5 Dec 2026 | Built, not live yet: the DA/PA checker is now an authority checker with our own estimated score, and has a new title. |

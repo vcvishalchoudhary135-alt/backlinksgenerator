@@ -40,7 +40,7 @@ const body = `
 - **Missing anchor text.** Image links need alt text, which acts as the anchor text.
 - **A page-level nofollow.** A robots meta tag with "nofollow" silently turns every link on the page into a nofollow link.
 
-Want to judge the sites linking to you? Use our free [DA PA Checker](/domain-authority-checker). Building new discovery links? Try the [backlink generator](/). For a step-by-step walkthrough, read [how to check internal and external links](/blog/check-internal-external-links), or browse all our [free SEO tools](/free-seo-tools).
+Want to judge the sites linking to you? Use our free [Authority Checker](/domain-authority-checker). Building new discovery links? Try the [backlink generator](/). For a step-by-step walkthrough, read [how to check internal and external links](/blog/check-internal-external-links), or browse all our [free SEO tools](/free-seo-tools).
 `;
 
 const jsonLd = {

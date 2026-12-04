@@ -98,12 +98,12 @@ export function ToolPromos({ url, which, onAllPages, onCompare, onPdf, pro = tru
   try { host = new URL(url).hostname.replace(/^www\./, ""); } catch { /* keep */ }
   const cards = {
     generator: { icon: Zap, tone: "amber", title: "Generate backlinks for this site", copy: `Submit ${host} to public lookup and SEO pages so Google and Bing find it sooner.`, cta: "Generate backlinks", go: () => router.push(`/generator?url=${encodeURIComponent(url)}`) },
-    authority: { icon: Gauge, tone: "purple", title: "Check DA / PA", copy: `See ${host}'s Domain Authority, Page Authority and spam score, and compare it with competitors.`, cta: "Check DA / PA", go: () => { saveToolIntent("authority", { domains: host }); router.push(TOOL_PATHS.authority); } },
+    authority: { icon: Gauge, tone: "purple", title: "Check authority", copy: `See ${host}'s estimated authority score, and compare it with competitors.`, cta: "Check authority", go: () => { saveToolIntent("authority", { domains: host }); router.push(TOOL_PATHS.authority); } },
     pages: { icon: Sparkles, tone: "green", title: "Audit every page", copy: `Check all pages in ${host}'s sitemap at once and see which ones need work.`, cta: "Audit all pages", go: () => onAllPages?.(), proOnly: true },
     compare: { icon: Columns3, tone: "gold", title: "Compare with your competitors", copy: `Put ${host} next to up to 4 competitors: scores, speed, content and links side by side.`, cta: "Compare sites", go: () => onCompare?.(), proOnly: true },
     pdf: { icon: FileDown, tone: "dark", title: "Branded PDF report", copy: "A client-ready PDF with desktop and mobile screenshots, charts and every fix explained.", cta: "Download PDF", go: () => onPdf?.(), proOnly: true },
     audit: { icon: ScanSearch, tone: "green", title: "Run a full SEO audit", copy: `90+ checks on ${host}: score out of 100, Core Web Vitals, AI readiness and a fix for every issue.`, cta: "Audit this site", go: () => router.push(`${TOOL_PATHS.audit}?url=${encodeURIComponent(url)}`) },
-    extension: { icon: Puzzle, tone: "dark", title: "Check any page from your browser", copy: "Our free Chrome extension shows SEO score, fixes, tech stack and DA / PA for whatever page you're on.", cta: "Get the extension", go: () => router.push("/chrome-extension") },
+    extension: { icon: Puzzle, tone: "dark", title: "Check any page from your browser", copy: "Our free Chrome extension shows SEO score, fixes, tech stack and authority for whatever page you're on.", cta: "Get the extension", go: () => router.push("/chrome-extension") },
     links: { icon: Link2, tone: "blue", title: "Find broken links", copy: `Check every link on this page: broken, nofollow, internal and external.`, cta: "Check links", go: () => { saveToolIntent("links", { url, checkStatus: true }); router.push(TOOL_PATHS.links); } },
   };
   return (
@@ -209,12 +209,12 @@ export function ExtensionBanner() {
         <span className="ext-ring"><b>97</b><small>%</small></span>
         <span className="ext-chip c1"><CircleCheck /> Indexable</span>
         <span className="ext-chip c2"><Bot /> AI ready</span>
-        <span className="ext-chip c3"><Gauge /> DA / PA</span>
+        <span className="ext-chip c3"><Gauge /> Authority</span>
       </div>
       <div className="ext-copy">
         <span className="gen-badge light"><Sparkles /> Free Chrome extension</span>
         <h3>Check any page&apos;s SEO in one click, right from your browser.</h3>
-        <p>SEO score, fixes, AI readiness, tech stack, page speed and DA/PA for whatever page you&apos;re on. Works on pages behind logins and bot firewalls too.</p>
+        <p>SEO score, fixes, AI readiness, tech stack, page speed and authority for whatever page you&apos;re on. Works on pages behind logins and bot firewalls too.</p>
         <a className="ext-btn" href="/chrome-extension">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/chrome/chrome-original.svg" alt="" width={22} height={22} className="ext-chrome" /> Get the extension

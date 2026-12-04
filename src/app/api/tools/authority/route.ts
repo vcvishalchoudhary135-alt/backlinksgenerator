@@ -138,6 +138,11 @@ async function mozMetrics(domain: string) {
 function authorityScore(m: Metrics) {
   if (m.open_page_rank !== null) return { score: Math.round(m.open_page_rank * 10), basis: "links" as const };
   if (m.tranco_rank) return { score: Math.max(1, Math.min(100, Math.round(100 - 12 * Math.log10(m.tranco_rank)))), basis: "popularity" as const };
+  // Too small for both lists: below every ranked site (#1,000,000 = 28), and it grows slowly with age.
+  if (m.registered_at) {
+    const years = Math.max(0, Date.now() - new Date(m.registered_at).getTime()) / (365.25 * 86_400_000);
+    return { score: Math.min(20, 1 + Math.round(years)), basis: "age" as const };
+  }
   return { score: null, basis: null };
 }
 

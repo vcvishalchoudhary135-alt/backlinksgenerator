@@ -56,7 +56,7 @@ Most free audit tools show nothing until you sign up. Here your first full repor
 
 For a full walkthrough of every check and what to fix first, read our [website SEO audit checklist](/blog/website-seo-audit-checklist).
 
-After fixing on-page issues, build authority: check every link on a page with the [Link Checker](/link-checker), compare sites with the [DA PA Checker](/domain-authority-checker), and create discovery links with the [backlink generator](/). See all our [free SEO tools](/free-seo-tools).
+After fixing on-page issues, build authority: check every link on a page with the [Link Checker](/link-checker), compare sites with the [Authority Checker](/domain-authority-checker), and create discovery links with the [backlink generator](/). See all our [free SEO tools](/free-seo-tools).
 `;
 
 const jsonLd = {

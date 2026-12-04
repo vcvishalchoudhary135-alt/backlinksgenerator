@@ -5,7 +5,7 @@ import { MarketingShell } from "../routes";
 import { SITE_NAME, SITE_URL } from "../../lib/site";
 
 const path = "/free-seo-tools";
-const title = "Free SEO Tools – Website Audit, Backlink Generator, Link & DA PA Checker";
+const title = "Free SEO Tools – Website Audit, Backlink Generator, Link & Authority Checker";
 const description = "Free SEO tools: audit any website with 65+ checks, create discovery backlinks with a free account, check the links on any page, and compare the authority of up to 10 domains.";
 
 export const metadata: Metadata = {
@@ -30,9 +30,9 @@ const tools = [
     guide: ["Website SEO audit checklist", "/blog/website-seo-audit-checklist"],
   },
   {
-    name: "DA PA Checker", href: "/domain-authority-checker", icon: Gauge, badge: "Free",
+    name: "Authority Checker", href: "/domain-authority-checker", icon: Gauge, badge: "Free",
     copy: "Compare the strength of up to 10 websites at once before you chase a link.",
-    features: ["Moz Domain & Page Authority", "Spam Score", "Authority Score, Tranco rank and domain age"],
+    features: ["Estimated authority score", "Tranco popularity rank", "Domain age"],
     guide: ["How to check domain authority for free", "/blog/check-domain-authority-free"],
   },
   {
@@ -43,7 +43,7 @@ const tools = [
   },
   {
     name: "SEO Chrome Extension", href: "/chrome-extension", icon: Puzzle, badge: "Free",
-    copy: "Check any page you're on in one click: SEO score, fixes, AI readiness, tech, speed and DA/PA.",
+    copy: "Check any page you're on in one click: SEO score, fixes, AI readiness, tech, speed and authority.",
     features: ["Works on Google results and Maps", "120+ technologies detected", "No login needed"],
     guide: ["Free website SEO audit", "/website-audit"],
   },

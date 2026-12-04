@@ -13,7 +13,7 @@ type Row = {
   moz_pa: number | null;
   spam_score: number | null;
   score: number | null;
-  basis: "links" | "popularity" | null;
+  basis: "links" | "popularity" | "age" | null;
   open_page_rank: number | null;
   opr_rank: number | null;
   referring_domains: number | null;
@@ -64,7 +64,7 @@ function download(rows: Row[]) {
   )].join("\n");
   const anchor = document.createElement("a");
   anchor.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
-  anchor.download = "da-pa-checker-results.csv";
+  anchor.download = "authority-checker-results.csv";
   anchor.click();
   URL.revokeObjectURL(anchor.href);
 }
@@ -72,7 +72,7 @@ function download(rows: Row[]) {
 // mode "form": the public page; submitting opens the dashboard tool, which runs the check.
 // Sample result for the banner (clearly labelled), in the Website audit's card style.
 function AuthorityPreview() {
-  const rows = [["Domain Authority", 42], ["Page Authority", 38], ["Authority Score", 46], ["OpenPageRank", 51]] as const;
+  const rows = [["Popularity", 64], ["Domain age", 46]] as const;
   const r = 52, c = 2 * Math.PI * r;
   return (
     <div className="audit-hero-visual" aria-hidden="true">
@@ -82,16 +82,16 @@ function AuthorityPreview() {
           <circle cx="60" cy="60" r={r} className="track" />
           <circle cx="60" cy="60" r={r} className="fill" strokeDasharray={c} strokeDashoffset={c * (1 - 42 / 100)} />
           <text x="60" y="62" textAnchor="middle" className="num">42</text>
-          <text x="60" y="80" textAnchor="middle" className="of">DA</text>
+          <text x="60" y="80" textAnchor="middle" className="of">of 100</text>
         </svg>
-        <div><strong>Good authority</strong><small>Spam score 1% · low</small><div className="audit-stack"><i className="pass" style={{ width: "96%" }} /><i className="fail" style={{ width: "4%" }} /></div></div>
+        <div><strong>Good authority</strong><small>Estimated score</small><div className="audit-stack"><i className="pass" style={{ width: "96%" }} /><i className="fail" style={{ width: "4%" }} /></div></div>
       </div>
       <div className="audit-bars static">
         {rows.map(([name, value]) => (
           <div className={`audit-bar-row ${value >= 50 ? "strong" : "fair"}`} key={name}>
             <span className="audit-bar-name">{name}</span>
             <span className="audit-bar-track"><i style={{ width: `${value}%` }} /></span>
-            <span className="audit-bar-value">{name === "OpenPageRank" ? `${value / 10}` : value}</span>
+            <span className="audit-bar-value">{value}</span>
           </div>
         ))}
       </div>
@@ -169,7 +169,7 @@ export default function AuthorityTool({ mode = "full", hero = false }: { mode?: 
 
   // Without any Moz data the three Moz columns would only show dashes.
   const hasMoz = data?.results.some(r => r.moz_da !== null || r.moz_pa !== null || r.spam_score !== null);
-  const estimated = data?.results.some(r => r.basis === "popularity");
+  const estimated = data?.results.some(r => r.basis === "popularity" || r.basis === "age");
 
   const form = (
       <form className={hero ? "audit-form tool-hero-form" : "tool-form stacked"} onSubmit={submit}>
@@ -179,7 +179,7 @@ export default function AuthorityTool({ mode = "full", hero = false }: { mode?: 
         </label>
         <div className="tool-form-foot">
           <small className={count > MAX_DOMAINS ? "over" : ""}>{count} / {MAX_DOMAINS} domains</small>
-          <button className="button button-primary button-large" disabled={loading || count > MAX_DOMAINS || count === 0}>{loading ? <><LoaderCircle className="spin" /> Checking...</> : <><Gauge /> Check DA PA</>}</button>
+          <button className="button button-primary button-large" disabled={loading || count > MAX_DOMAINS || count === 0}>{loading ? <><LoaderCircle className="spin" /> Checking...</> : <><Gauge /> Check authority</>}</button>
         </div>
       </form>
   );
@@ -188,9 +188,8 @@ export default function AuthorityTool({ mode = "full", hero = false }: { mode?: 
       {data && (
         <section className="tool-results da-pa-results">
           {data.invalid.length > 0 && <div className="tool-note warn"><Info /> Skipped invalid domain(s): {data.invalid.join(", ")}</div>}
-          {!hasMoz ? <div className="tool-note warn"><Info /> DA, PA and Spam Score aren't available right now{data.mozMetrics === "quota" ? " because the free limit is used up" : ""}. Here is the other data we found.</div>
-            : data.mozMetrics !== "ok" && data.mozMetrics !== "not-configured" && <div className="tool-note warn"><Info /> DA/PA data could not be fetched for some domains{data.mozMetrics === "quota" ? " (limit reached)" : ""}. Please try again later.</div>}
-          {estimated && <div className="tool-note"><Info /> Some results show estimated Authority Score based on Tranco popularity due to missing link data.</div>}
+          {hasMoz && data.mozMetrics !== "ok" && data.mozMetrics !== "not-configured" && <div className="tool-note warn"><Info /> DA/PA data could not be fetched for some domains{data.mozMetrics === "quota" ? " (limit reached)" : ""}. Please try again later.</div>}
+          {estimated && <div className="tool-note"><Info /> “Est.” means our own estimate, worked out from how popular the website is or, for small sites, how old its domain is. It is not Moz DA.</div>}
           <div className="tool-toolbar">
             <strong>Results for {data.results.length} domain{data.results.length > 1 ? "s" : ""}</strong>
             <div className="tool-actions"><button type="button" className="button button-secondary" onClick={() => download(data.results)}><Download /> Export CSV</button></div>
@@ -245,7 +244,7 @@ export default function AuthorityTool({ mode = "full", hero = false }: { mode?: 
                       {row.score === null ? <span className="da-pa-muted">–</span> : (
                         <div className="da-pa-auth">
                           <span className="da-pa-auth-value">{row.score}</span>
-                          {row.basis === "popularity" && <span className="da-pa-auth-est">Est.</span>}
+                          {row.basis !== "links" && <span className="da-pa-auth-est">Est.</span>}
                         </div>
                       )}
                     </td>
@@ -269,12 +268,12 @@ export default function AuthorityTool({ mode = "full", hero = false }: { mode?: 
 
   const gate = signIn && (
     <SignInGate
-      title="Sign in to check DA / PA"
+      title="Sign in to check authority"
       copy="Create your free account in seconds. Your check starts right here as soon as you're in."
       site={input.split(/[\n,]+/).map(d => d.trim()).filter(Boolean).slice(0, 3).join(", ") + (count > 3 ? ` +${count - 3} more` : "")}
       perks={[
-        [<Gauge key="g" />, "Moz DA, PA and Spam Score", "For up to 10 domains at once, side by side"],
-        [<ShieldCheck key="s" />, "Authority Score and Tranco rank", "A second opinion from open link data"],
+        [<Gauge key="g" />, "Estimated authority score", "For up to 10 domains at once, side by side"],
+        [<ShieldCheck key="s" />, "Tranco rank and domain age", "Real public data behind each score"],
         [<Download key="d" />, "Export to CSV", "Keep every result in your free dashboard"],
       ]}
       ready={count > 1 ? `${count} domains ready to check` : "Ready to check"}
@@ -289,13 +288,13 @@ export default function AuthorityTool({ mode = "full", hero = false }: { mode?: 
           <div className="container audit-hero-grid">
             <div className="audit-hero-copy">
               <span className="eyebrow"><Gauge /> FREE SEO TOOL</span>
-              <h1>DA PA Checker: <span>10 domains</span> at once.</h1>
-              <p>Check Moz Domain Authority, Page Authority and Spam Score, plus OpenPageRank, Tranco rank and domain age, side by side in one table.</p>
+              <h1>Authority Checker: <span>10 domains</span> at once.</h1>
+              <p>See an estimated authority score, Tranco popularity rank and domain age for each website, side by side in one table.</p>
               {form}
               {error && <div className="form-message">{error}</div>}
               <ul className="audit-hero-proof">
-                <li><CheckCircle2 /> Moz DA, PA and spam score</li>
-                <li><Gauge /> OpenPageRank and Tranco rank</li>
+                <li><CheckCircle2 /> Estimated authority score</li>
+                <li><Gauge /> Tranco popularity rank</li>
                 <li><Clock3 /> Domain age</li>
                 <li><Download /> CSV export</li>
               </ul>

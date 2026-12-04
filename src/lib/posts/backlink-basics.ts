@@ -64,7 +64,7 @@ Not all backlinks are equal. In general, a backlink is more valuable when:
 - The link was given freely by an editor, not bought or swapped.
 - The anchor text describes your page naturally.
 
-We go deeper on this in [what makes a high-quality backlink](/blog/high-quality-backlinks). To compare the strength of linking sites quickly, our free [DA PA Checker](/domain-authority-checker) scores up to 10 domains at once.
+We go deeper on this in [what makes a high-quality backlink](/blog/high-quality-backlinks). To compare the strength of linking sites quickly, our free [Authority Checker](/domain-authority-checker) scores up to 10 domains at once.
 
 ## Backlinks vs internal links
 
@@ -300,7 +300,7 @@ If your link is missing, the page may have changed, the link may be added by Jav
 
 Finding backlinks is half the job. The other half is judging whether they help. Look at each important linking site with these questions:
 
-- **Authority.** Is the linking site reasonably strong? Paste up to 10 domains into our free [DA PA Checker](/domain-authority-checker) to compare them quickly. DA and similar scores are third-party estimates, not Google metrics, so use them for comparison, not as a verdict. See [Domain Authority explained](/blog/domain-authority-explained).
+- **Authority.** Is the linking site reasonably strong? Paste up to 10 domains into our free [Authority Checker](/domain-authority-checker) to compare them quickly. DA and similar scores are third-party estimates, not Google metrics, so use them for comparison, not as a verdict. See [Domain Authority explained](/blog/domain-authority-explained).
 - **Relevance.** Is the site, or at least the linking page, about a topic related to yours? Relevance matters more than a big score on an unrelated site.
 - **Follow type.** Dofollow links can pass ranking signals. Nofollow, sponsored and ugc links are hints Google may or may not use. Both are normal in a healthy profile. Read [dofollow vs nofollow backlinks](/blog/dofollow-vs-nofollow-backlinks).
 - **Anchor text.** Brand names, URLs and descriptive phrases are natural. A large share of exact-match commercial keywords can look manipulative. See [anchor text best practices](/blog/anchor-text-best-practices).
@@ -354,7 +354,7 @@ Do not expect every one of those links to appear in Search Console. Lookup pages
 
 1. Export external links from Google Search Console.
 2. Check Bing Webmaster Tools or Ahrefs Webmaster Tools for new and lost referring domains.
-3. Spot-check important new links with the [Link Checker](/link-checker) and score the linking sites with the [DA PA Checker](/domain-authority-checker).
+3. Spot-check important new links with the [Link Checker](/link-checker) and score the linking sites with the [Authority Checker](/domain-authority-checker).
 4. Fix links pointing to broken pages.
 5. Run one or two competitors through a free checker and add new ideas to your outreach list.
 6. Investigate further only if you see a sudden, unexplained spike of spammy links.
@@ -440,7 +440,7 @@ Third-party metrics help you compare sites quickly:
 - **Moz Domain Authority (DA)** and **Ahrefs Domain Rating (DR)** estimate the strength of a site's backlink profile.
 - **Tranco rank** shows how popular a domain is, based on several traffic and popularity lists combined.
 
-None of these are Google metrics, and Google does not use them. They are useful shortcuts, not verdicts. Our explainer on [Domain Authority vs Domain Rating vs Tranco rank](/blog/domain-authority-explained) covers how each is calculated. To compare up to 10 sites at once, use our free [DA PA Checker](/domain-authority-checker).
+None of these are Google metrics, and Google does not use them. They are useful shortcuts, not verdicts. Our explainer on [Domain Authority vs Domain Rating vs Tranco rank](/blog/domain-authority-explained) covers how each is calculated. To compare up to 10 sites at once, use our free [Authority Checker](/domain-authority-checker).
 
 ## 7. Link attributes
 
@@ -573,7 +573,7 @@ Discovery backlinks come from public lookup pages such as site statistics, WHOIS
 Google has said for years that its systems are built to ignore spammy links and that negative SEO rarely works. If you see a large attack and are worried, monitoring is reasonable, but disavowing is rarely needed.
 
 ### Should I disavow all links with a low DA or DR?
-No. Low authority does not mean harmful. Many small, real websites have low scores and send perfectly natural links. If a domain looks suspicious, check its score, popularity and age together in our free [DA PA Checker](/domain-authority-checker).
+No. Low authority does not mean harmful. Many small, real websites have low scores and send perfectly natural links. If a domain looks suspicious, check its score, popularity and age together in our free [Authority Checker](/domain-authority-checker).
 
 ### How long does a disavow take to work?
 Google applies it as it recrawls the linking pages, which can take several weeks or longer. There is no instant effect.
@@ -693,7 +693,7 @@ Key points:
 - Scores can change when Moz updates its index or model, even if nothing changed on your site.
 - It is a comparative metric: it makes most sense when you compare your site with competitors.
 
-You can check DA with Moz Link Explorer or the free MozBar extension. For a free alternative that scores up to 10 domains at once, try our [DA PA Checker](/domain-authority-checker); our guide on [how to check domain authority for free](/blog/check-domain-authority-free) explains how its score differs from DA.
+You can check DA with Moz Link Explorer or the free MozBar extension. For a free alternative that scores up to 10 domains at once, try our [Authority Checker](/domain-authority-checker); our guide on [how to check domain authority for free](/blog/check-domain-authority-free) explains how its score differs from DA.
 
 ## Ahrefs Domain Rating (DR)
 

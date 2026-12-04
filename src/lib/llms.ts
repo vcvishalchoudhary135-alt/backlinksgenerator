@@ -13,7 +13,7 @@ const pages: [string, string, string][] = [
   ["Free SEO tools", "/free-seo-tools", "Hub of the free tools: backlink generator, website audit, link checker, domain authority checker"],
   ["Website Audit", "/website-audit", "Free tool: SEO score and fixes from 65+ checks on meta tags, content, links, speed, SSL, security, exposed files, structured data, accessibility, Core Web Vitals and AI search readiness"],
   ["Link Checker", "/link-checker", "Free tool: lists every link on a page as internal or external, dofollow or nofollow, with anchor text and broken-link status"],
-  ["DA PA Checker", "/domain-authority-checker", "Free tool: Moz Domain Authority, Page Authority and Spam Score, plus an open-data Authority Score, Tranco rank and domain age, for up to 10 domains"],
+  ["Authority Checker", "/domain-authority-checker", "Free tool: an estimated authority score (not Moz DA), Tranco rank and domain age, for up to 10 domains"],
   ["Pricing", "/pricing", `Free plan, ${PLANS.lite.name} (₹${PLANS.lite.monthly}/30 days), ${PLANS.mid.name} (₹${PLANS.mid.monthly}/30 days) and ${PLANS.pro.name} (₹${PLANS.pro.monthly}/30 days)`],
   ["How it works", "/platform", "URL validation, live activity log, run controls and reports"],
   ["Use cases", "/solutions", "New website launches, content updates, YouTube videos and agency reporting"],

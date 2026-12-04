@@ -5,7 +5,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const STALE_MS = 3 * 60_000;
 
 // One saved site for its detail page: the site, its runs, its SEO score history and the
-// last authority check stored for its domain (only if someone has run the DA/PA checker on it).
+// last authority check stored for its domain (only if someone has run the Authority checker on it).
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const user = await requireUser(request);

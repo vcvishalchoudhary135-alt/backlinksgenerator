@@ -74,7 +74,7 @@ The same tool confirms a backlink someone promised you:
 2. Choose the **External** filter and search for your domain.
 3. Check that the link exists, that its anchor text makes sense and whether it is dofollow.
 
-If the link is there, check how strong the linking site is with our free [DA PA Checker](/domain-authority-checker). To find links you don't know about yet, follow our guide on [how to check your backlinks for free](/blog/how-to-check-backlinks-free).
+If the link is there, check how strong the linking site is with our free [Authority Checker](/domain-authority-checker). To find links you don't know about yet, follow our guide on [how to check your backlinks for free](/blog/how-to-check-backlinks-free).
 
 ## How often should you check?
 
@@ -115,21 +115,16 @@ For the full background, read [Domain Authority vs Domain Rating vs Tranco rank 
 
 ## How to check authority for free
 
-1. Open the free [DA PA Checker](/domain-authority-checker).
+1. Open the free [Authority Checker](/domain-authority-checker).
 2. Enter up to 10 domains or URLs, one per line. Paths are ignored, so you can paste full links.
-3. Click **Check DA PA**. Each domain takes about a second.
+3. Click **Check authority**. Each domain takes about a second.
 4. Compare the results, and download them as a CSV if you want to keep a record.
 
 For each domain you see:
 
 | Metric | What it tells you |
 |---|---|
-| Domain Authority (DA) | Moz's 1–100 score for the whole domain |
-| Page Authority (PA) | Moz's 1–100 score for the home page |
-| Spam Score | Share of similar sites that Google penalised; 1–30% is low |
-| Authority Score (0–100) | Our second opinion from open data (Open PageRank). Marked "estimated" when it is based on popularity instead |
-| Open PageRank (0–10) | PageRank calculated on the open Common Crawl link graph |
-| Referring domains | Roughly how many websites link to the domain |
+| Authority score (0–100) | Our own estimate, based on Tranco popularity or, for small sites, domain age. It is not Moz DA |
 | Tranco rank | How popular the site is compared with others. Lower is more popular |
 | Domain age | Time since the domain was first registered |
 
@@ -137,7 +132,7 @@ For each domain you see:
 
 DA, PA and Spam Score come from Moz, so they match what you would see in Moz's own tools. Next to them we show our **Authority Score**, a second opinion built from open data: **Open PageRank**, a 0–10 score from the Common Crawl web graph, multiplied by 10. When the two disagree a lot, look more closely at the site's links.
 
-When open link data isn't available, we estimate the Authority Score from the domain's **Tranco rank**, a research ranking of popular websites, and label it "estimated". New and small sites often have little data at all, which is normal.
+The score comes from the domain's **Tranco rank**, a research ranking of popular websites. Small sites aren't in that list, so they get a score from 1 to 20 based on how old the domain is. New sites score very low, which is normal.
 
 ## How to judge a link opportunity
 
@@ -166,7 +161,7 @@ Read our [free backlink strategies](/blog/free-backlink-strategies) for a full p
 
 - DA, DR and similar scores are third-party estimates, not Google metrics.
 - Compare websites within one tool only.
-- The free [DA PA Checker](/domain-authority-checker) shows Moz DA, PA and Spam Score, plus our Authority Score, Tranco rank and domain age, for up to 10 sites at once.
+- The free [Authority Checker](/domain-authority-checker) shows our estimated authority score, Tranco rank and domain age for up to 10 sites at once.
 - Use authority as a first filter, then judge relevance, traffic and the linking page itself.
 `,
   },
@@ -290,7 +285,7 @@ Don't try to fix everything at once. Work in this order:
 4. Speed problems on mobile, starting with the server and the largest images.
 5. Everything else, from structured data to accessibility.
 
-Audit again after each round of fixes to confirm the score improves. Then build authority: compare linking sites with the [DA PA Checker](/domain-authority-checker), and create discovery links with the [backlink generator](/).
+Audit again after each round of fixes to confirm the score improves. Then build authority: compare linking sites with the [Authority Checker](/domain-authority-checker), and create discovery links with the [backlink generator](/).
 
 ## Key takeaways
 

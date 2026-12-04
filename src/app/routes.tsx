@@ -317,7 +317,7 @@ function PublicHeader() {
     setActiveMenu("");
   }, [location.pathname]);
   // Opened from the "Free SEO tools" button in the header actions, not from the nav row.
-  const toolsMenu = { name: "Free SEO tools", href: "/free-seo-tools", summary: "Free SEO checkers and generators. Results open in your free dashboard.", links: [["Backlink generator", "/generator", "3 free discovery backlinks every day"], ["Website audit", "/website-audit", "SEO score with 65+ checks and fixes"], ["DA PA checker", "/domain-authority-checker", "Moz DA, PA and Spam Score for 10 sites"], ["Backlink & link checker", "/link-checker", "Internal, external, nofollow and broken links"], ["YouTube backlink generator", "/youtube-backlink-generator", "Discovery links for your videos"], ["How to check domain authority", "/blog/check-domain-authority-free", "Free DA alternatives explained"], ["How to check page links", "/blog/check-internal-external-links", "Find broken and nofollow links"], ["How to check your backlinks", "/blog/how-to-check-backlinks-free", "Free backlink checkers, step by step"], ["All free SEO tools", "/free-seo-tools", "Every tool and guide in one place"]] };
+  const toolsMenu = { name: "Free SEO tools", href: "/free-seo-tools", summary: "Free SEO checkers and generators. Results open in your free dashboard.", links: [["Backlink generator", "/generator", "3 free discovery backlinks every day"], ["Website audit", "/website-audit", "SEO score with 65+ checks and fixes"], ["Authority checker", "/domain-authority-checker", "Estimated authority score for 10 sites"], ["Backlink & link checker", "/link-checker", "Internal, external, nofollow and broken links"], ["YouTube backlink generator", "/youtube-backlink-generator", "Discovery links for your videos"], ["How to check domain authority", "/blog/check-domain-authority-free", "Free DA alternatives explained"], ["How to check page links", "/blog/check-internal-external-links", "Find broken and nofollow links"], ["How to check your backlinks", "/blog/how-to-check-backlinks-free", "Free backlink checkers, step by step"], ["All free SEO tools", "/free-seo-tools", "Every tool and guide in one place"]] };
   const menus = [
     { name: "Platform", summary: "Explore the complete Backlink Generator workflow.", links: [["Platform overview", "/platform", "One workflow from URL to report"], ["URL intelligence", "/platform#capabilities", "Validate website and YouTube targets"], ["Live activity log", "/platform#workflow", "See each destination as it is sent"], ["Reports and exports", "/platform#reporting", "Search, copy, CSV, and TXT"], ["Run controls", "/platform#workflow", "Pause, resume, and stop instantly"], ["Speed and ordering", "/platform#capabilities", "Control pacing and shuffle links"], ["YouTube backlink generator", "/youtube-backlink-generator", "Pro video discovery workflows"], ["Template security", "/privacy", "Protected server-side delivery"]] },
     { name: "Solutions", summary: "Discovery patterns for different growth teams.", links: [["New website launches", "/solutions#launch", "Build initial public discovery paths"], ["Content refreshes", "/solutions#refresh", "Repeat discovery after major changes"], ["YouTube discovery", "/youtube-backlink-generator", "Validated Pro video workflows"], ["Agency reporting", "/solutions#agencies", "Clear client-ready run records"], ["SaaS teams", "/solutions#launch", "Support a new product launch"], ["E-commerce", "/solutions#refresh", "Refresh changing store pages"], ["Publishers", "/solutions#launch", "Support new editorial content"], ["Local business", "/solutions#refresh", "Refresh public business URLs"]] },
@@ -386,7 +386,7 @@ function Footer() {
       <div className="container footer-grid">
         <div>
           <BrandLockup />
-          <p className="footer-tagline"><strong>Discovery links, made transparent.</strong> Backlink Generator sends your website or YouTube video to public lookup, WHOIS and SEO pages so Google and Bing find it sooner, and shows you every link live. Start with 3 free backlinks every day, plus a free SEO audit, DA/PA checker and broken link checker. No credit card needed.</p>
+          <p className="footer-tagline"><strong>Discovery links, made transparent.</strong> Backlink Generator sends your website or YouTube video to public lookup, WHOIS and SEO pages so Google and Bing find it sooner, and shows you every link live. Start with 3 free backlinks every day, plus a free SEO audit, authority checker and broken link checker. No credit card needed.</p>
           <Link className="button button-primary" to="/generator">Start free <ArrowRight /></Link>
         </div>
         <div>
@@ -397,7 +397,7 @@ function Footer() {
           <Link to="/free-seo-tools">Free SEO tools</Link>
           <Link to="/website-audit">Website audit</Link>
           <Link to="/link-checker">Link checker</Link>
-          <Link to="/domain-authority-checker">DA PA checker</Link>
+          <Link to="/domain-authority-checker">Authority checker</Link>
           <Link to="/website-indexing-tool">Website indexing tool</Link>
           <Link to="/chrome-extension">Chrome extension</Link>
           <Link to="/submit-website-to-search-engines">Submit website to search engines</Link>
@@ -493,9 +493,9 @@ const TOOL_VISUALS: Record<keyof typeof TOOL_ICONS, ReactNode> = {
   authority: (
     <BannerCard title="example.com" example>
       <div className="bcard-meters">
-        {[["Domain Authority", 42], ["Page Authority", 38], ["OpenPageRank", 51]].map(([label, value]) => <div key={label}><span>{label}</span><i><b style={{ width: `${value}%` }} /></i><strong>{label === "OpenPageRank" ? `${Number(value) / 10}/10` : value}</strong></div>)}
+        {[["Authority score (est.)", 42]].map(([label, value]) => <div key={label}><span>{label}</span><i><b style={{ width: `${value}%` }} /></i><strong>{value}</strong></div>)}
       </div>
-      <div className="bcard-foot"><span>Spam score 1%</span><span>Tranco #48,210</span></div>
+      <div className="bcard-foot"><span>9 years old</span><span>Tranco #48,210</span></div>
     </BannerCard>
   ),
   links: (
@@ -1241,7 +1241,7 @@ export function SignInGate({ title, copy, next, onClose, site, perks, ready = "R
   const target = encodeURIComponent(next);
   let host = "";
   try { host = site ? new URL(/^https?:\/\//i.test(site) ? site : `https://${site}`).hostname.replace(/^www\./, "") : ""; } catch { host = ""; }
-  // A list of domains (DA/PA checker) is shown as written.
+  // A list of domains (Authority checker) is shown as written.
   if (site && /[,\s]/.test(site.trim())) host = site.trim();
   // Rendered into <body> so it sits above the dashboard header and sidebar.
   return createPortal(
@@ -1757,7 +1757,7 @@ function AppShell({ children }: { children: ReactNode }) {
           <NavLink title="Backlink history" data-tone="teal" to="/history"><HistoryIcon /> Backlink history</NavLink>
           <span className="dash-nav-label">SEO tools</span>
           <NavLink title="Website audit" data-tone="green" to="/tools/audit"><ShieldCheck /> Website audit</NavLink>
-          <NavLink title="DA/PA checker" data-tone="orange" to="/tools/authority"><Activity /> DA/PA checker</NavLink>
+          <NavLink title="Authority checker" data-tone="orange" to="/tools/authority"><Activity /> Authority checker</NavLink>
           <NavLink title="Broken links" data-tone="red" to="/tools/links"><Link2 /> Broken links</NavLink>
           <span className="dash-nav-label">Account</span>
           <a href="#upgrade" data-tone="gold" onClick={event => { event.preventDefault(); openUpgrade(); }}><Crown /> {upgradeLabel}</a>
@@ -1829,7 +1829,7 @@ function pageTitle(path: string) {
   if (path.startsWith("/support")) return "Support";
   if (path === "/referrals") return "Refer & earn";
   if (path === "/tools/audit") return "Website audit";
-  if (path === "/tools/authority") return "DA/PA checker";
+  if (path === "/tools/authority") return "Authority checker";
   if (path === "/tools/links") return "Broken link checker";
   if (path.startsWith("/history/")) return "Backlink run";
   if (path.includes("history")) return "Backlink history";
@@ -3166,7 +3166,7 @@ function SiteDetailPage({ id }: { id: string }) {
     try { localStorage.setItem("linkpulse-audit-intent", site.url); } catch { /* Storage can be blocked. */ }
     navigate("/tools/audit");
   };
-  // The DA/PA checker opens with this site's domain and checks it straight away.
+  // The Authority checker opens with this site's domain and checks it straight away.
   const checkAuthority = () => saveToolIntent("authority", { domains: site.host });
   const toggleWeekly = async () => {
     if (!paid) return openUpgrade();
@@ -3291,7 +3291,7 @@ function SiteDetailPage({ id }: { id: string }) {
               <button type="button" onClick={runGenerator}><span className="dash-stat-icon blue"><Zap /></span><div><strong>Run the generator</strong><small>Send it to more lookup and SEO pages</small></div><ArrowRight /></button>
               {!youtube && <>
                 <button type="button" onClick={runAudit}><span className="dash-stat-icon green"><ShieldCheck /></span><div><strong>Website audit</strong><small>90+ checks, score out of 100</small></div><ArrowRight /></button>
-                <Link to="/tools/authority" onClick={checkAuthority}><span className="dash-stat-icon gold"><Activity /></span><div><strong>Check authority</strong><small>Moz DA/PA, OpenPageRank, Tranco</small></div><ArrowRight /></Link>
+                <Link to="/tools/authority" onClick={checkAuthority}><span className="dash-stat-icon gold"><Activity /></span><div><strong>Check authority</strong><small>Estimated score, Tranco, age</small></div><ArrowRight /></Link>
                 <Link to="/tools/links"><span className="dash-stat-icon red"><Link2 /></span><div><strong>Broken links</strong><small>Broken and nofollow links on a page</small></div><ArrowRight /></Link>
               </>}
             </div>
@@ -3321,10 +3321,10 @@ function SiteDetailPage({ id }: { id: string }) {
 
           {!youtube && (
             <section className="panel ws-card">
-              <div className="ws-card-head"><div><h2>Authority</h2><p>{authority ? `Checked ${shortDate(authority.checked_at)}` : "From the DA/PA checker"}</p></div></div>
+              <div className="ws-card-head"><div><h2>Authority</h2><p>{authority ? `Checked ${shortDate(authority.checked_at)}` : "From the Authority checker"}</p></div></div>
               {authority
                 ? <dl className="ws-authority compact">{authorityRows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-                : <Empty icon={Activity} title="Not checked yet" text={`See ${site.host}'s Moz Domain Authority, OpenPageRank and Tranco rank.`} action={<Link className="button button-secondary" to="/tools/authority" onClick={checkAuthority}><Activity /> Check authority</Link>} />}
+                : <Empty icon={Activity} title="Not checked yet" text={`See ${site.host}'s estimated authority score, Tranco rank and domain age.`} action={<Link className="button button-secondary" to="/tools/authority" onClick={checkAuthority}><Activity /> Check authority</Link>} />}
             </section>
           )}
 
@@ -4416,7 +4416,7 @@ function DashboardHome() {
   const tools = [
     { label: "Backlink generator", copy: "Start a new run", to: "/generator", Icon: Zap },
     { label: "Website audit", copy: "SEO score with 90+ checks", to: "/tools/audit", Icon: ShieldCheck },
-    { label: "DA PA checker", copy: "Moz authority for 10 sites", to: "/tools/authority", Icon: BarChart3 },
+    { label: "Authority checker", copy: "Estimated score for 10 sites", to: "/tools/authority", Icon: BarChart3 },
     { label: "Link checker", copy: "Broken and nofollow links", to: "/tools/links", Icon: Link2 },
   ];
 

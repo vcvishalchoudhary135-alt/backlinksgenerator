@@ -93,7 +93,7 @@ Be clear about what it is: most of these links are nofollow discovery mentions. 
 
 **Best for:** new websites and freshly published pages that need a nudge toward discovery.
 
-The same site also offers a free [Website SEO Audit](/website-audit) with 65+ checks, a free [Link Checker](/link-checker) for the internal, external and nofollow links on any page, and a free [DA PA Checker](/domain-authority-checker) for up to 10 domains at once. See all of them on our [free SEO tools](/free-seo-tools) page.
+The same site also offers a free [Website SEO Audit](/website-audit) with 65+ checks, a free [Link Checker](/link-checker) for the internal, external and nofollow links on any page, and a free [Authority Checker](/domain-authority-checker) for up to 10 domains at once. See all of them on our [free SEO tools](/free-seo-tools) page.
 
 ## How to build your free toolkit in one afternoon
 

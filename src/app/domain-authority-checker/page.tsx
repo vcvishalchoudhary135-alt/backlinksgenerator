@@ -6,8 +6,8 @@ import { SITE_NAME, SITE_URL } from "../../lib/site";
 import AuthorityTool from "./authority-tool";
 
 const path = "/domain-authority-checker";
-const title = "Free DA PA Checker – Domain Authority, Page Authority & Spam Score";
-const description = "Check Moz Domain Authority (DA), Page Authority (PA) and Spam Score for up to 10 websites at once, free. Plus Authority Score, Tranco rank and domain age.";
+const title = "Free Domain Authority Checker – Estimated Scores for 10 Sites";
+const description = "Compare up to 10 websites at once, free. See an estimated authority score, Tranco popularity rank and domain age for each one. First check needs no sign-in.";
 
 export const metadata: Metadata = {
   title: { absolute: title },
@@ -18,32 +18,26 @@ export const metadata: Metadata = {
 };
 
 const faqs = [
-  ["Where do the DA, PA and Spam Score come from?", "Domain Authority (DA), Page Authority (PA) and Spam Score are Moz metrics, loaded through the Moz API. DA rates the whole domain from 1 to 100, PA rates the home page, and Spam Score is the percentage of sites with similar features that were penalised by Google."],
-  ["What is a good DA or PA?", "There is no universal good score, because DA is relative. Compare a site with others in the same niche: 1–20 is typical of new or small sites, 20–40 of established small businesses, 40–60 of strong niche sites, and 60+ of major brands and publishers."],
-  ["What does Spam Score mean?", "Spam Score is the percentage of websites with similar features that Google has penalised or banned. 1–30% is low, 31–60% medium and 61–100% high. A high score is a reason to look closer, not proof that a site is spam."],
-  ["What is the Authority Score?", "Our own 0–100 score built from open data, shown next to DA as a second opinion. It is the domain's Open PageRank (0–10, from the Common Crawl link graph) multiplied by 10. When that isn't available we estimate it from Tranco popularity and mark it “estimated”."],
+  ["Is this the same as Moz DA or PA?", "No. Domain Authority (DA) and Page Authority (PA) are scores made by Moz. Ours is a separate estimate from public data, so the numbers will differ. Use it to compare websites with each other, not next to a Moz score."],
+  ["What is a good score?", "It depends on the niche, so compare a website with its competitors. Scores up to 20 are normal for small and new websites. A score of 28 or more means the website is among the one million most popular, and large, well-known sites score 60 or higher."],
+  ["How is the score calculated?", "If the website is in the Tranco list of popular sites, its rank sets the score. Smaller sites aren't in that list, so they get 1 to 20 based on the age of the domain. If link data from Open PageRank is available, we use that instead. Every estimate is marked “Est.”."],
   ["What is Tranco rank?", "Tranco is a research ranking of popular websites, combining several popularity lists over 30 days. A lower number means a more popular website. Most small and new websites are unranked, which is normal."],
   ["Why does domain age matter?", "Domain age is the time since the domain was first registered, read from public RDAP records. Older domains have had more time to earn links. Age alone doesn't make a site trustworthy, but a very new domain with a high score deserves a closer look."],
   ["Is it free?", "Yes. Your first check, with up to 10 domains, needs no sign-in. After that, a free account (Google or email, no credit card) lets you keep checking. Each visitor can run 15 checks every 10 minutes."],
 ];
 
 const body = `
-## How to use the DA PA Checker
+## How to use the Authority Checker
 
 1. **Enter up to 10 domains or URLs**, one per line. Paths are ignored, and subdomains are checked as their main domain.
-2. **Click Check DA PA.** Each domain takes about a second.
+2. **Click Check authority.** Each domain takes about a second.
 3. **Compare the results** and download them as a CSV.
 
 ## What the numbers mean
 
 | Metric | Source | Range | What it tells you |
 |---|---|---|---|
-| Domain Authority (DA) | Moz | 1–100, higher is stronger | Predicted ranking strength of the whole domain |
-| Page Authority (PA) | Moz | 1–100, higher is stronger | Predicted ranking strength of the home page |
-| Spam Score | Moz | 1–100%, lower is better | Share of similar sites that Google penalised |
-| Authority Score | Open PageRank, or Tranco when unavailable | 0–100, higher is stronger | Overall link strength of the domain |
-| Open PageRank | Common Crawl link graph | 0–10 | PageRank calculated on the open web graph |
-| Referring domains | Open PageRank | Count | Authority-weighted number of websites linking in |
+| Authority Score | Tranco rank, or domain age for small sites | 0–100, higher is stronger | Our estimate of how established the website is |
 | Tranco rank | tranco-list.eu | 1 upwards, lower is better | Popularity compared with other websites |
 | Domain age | RDAP registry records | Years | Time since the domain was first registered |
 
@@ -61,7 +55,7 @@ const jsonLd = {
   "@graph": [
     {
       "@type": "WebApplication",
-      name: "DA PA Checker",
+      name: "Authority Checker",
       url: `${SITE_URL}${path}`,
       description,
       applicationCategory: "BusinessApplication",
@@ -77,7 +71,7 @@ const jsonLd = {
       "@type": "BreadcrumbList",
       itemListElement: [
         { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL },
-        { "@type": "ListItem", position: 2, name: "DA PA Checker", item: `${SITE_URL}${path}` },
+        { "@type": "ListItem", position: 2, name: "Authority Checker", item: `${SITE_URL}${path}` },
       ],
     },
   ],
@@ -92,8 +86,8 @@ export default function DomainAuthorityChecker() {
           <div className="inner-orb one" /><div className="inner-orb two" />
           <div className="container">
             <span className="eyebrow">FREE SEO TOOL</span>
-            <h1>DA PA Checker for up to 10 sites.</h1>
-            <p>Check Moz Domain Authority, Page Authority and Spam Score, plus Authority Score, Tranco rank and domain age. Free, and your first check needs no sign-in.</p>
+            <h1>Free Domain Authority Checker.</h1>
+            <p>Compare up to 10 websites with an estimated authority score, popularity rank and domain age. Free, and your first check needs no sign-in.</p>
           </div>
         </section>
         <section className="tool-section">

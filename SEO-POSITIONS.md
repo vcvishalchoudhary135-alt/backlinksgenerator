@@ -77,8 +77,8 @@ Checked on 4 December 2026. These sites came up in a US web search, so the order
 ### Step 1: fix what holds us back
 
 - [ ] **Make the DA/PA checker work.** Free way: add a Moz API token (50 domains a month for $0) as `MOZ_API_TOKEN` in Vercel and save Moz's logo as `public/moz-logo.png`, then redeploy. A free Open PageRank key doesn't work from Vercel.
-- [x] **Put a free YouTube tool on `/youtube-backlink-generator`.** The page has a box for the video link, and free accounts get 3 links a day. *Built 4 Dec 2026. Counts once it is live.*
-- [x] **Allow one DA/PA check and one audit without signing in.** People searching for a free checker leave when they must sign in first. *Built 4 Dec 2026. Counts once it is live.*
+- [x] **Put a free YouTube tool on `/youtube-backlink-generator`.** The page has a box for the video link, and free accounts get 3 links a day. *Live since 5 Dec 2026.*
+- [x] **Allow one DA/PA check and one audit without signing in.** People searching for a free checker leave when they must sign in first. *Live since 5 Dec 2026.*
 - [ ] **Request indexing** in Search Console for `/website-audit`, `/pricing`, `/website-indexing-tool` and `/chrome-extension`.
 
 ### Step 2: make our pages better than theirs
@@ -118,5 +118,5 @@ Write down each SEO change here, so we can see what moved the positions.
 | Date | Change |
 |---|---|
 | 4 Dec 2026 | Started tracking. Found the DA/PA checker without data and the YouTube tool behind a paid plan. |
-| 4 Dec 2026 | Built, not live yet: free YouTube links (3 a day) with a video box on `/youtube-backlink-generator`, a new title on that page, and one DA/PA check and one audit without signing in. Add the date it goes live here. |
-| 5 Dec 2026 | Built, not live yet: the DA/PA checker is now an authority checker with our own estimated score, and has a new title. |
+| 4 Dec 2026 | Live since 5 Dec 2026: free YouTube links (3 a day) with a video box on `/youtube-backlink-generator`, a new title on that page, and one DA/PA check and one audit without signing in. |
+| 5 Dec 2026 | Live: the DA/PA checker is now an authority checker with our own estimated score, and has a new title. |

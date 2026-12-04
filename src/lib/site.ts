@@ -90,4 +90,7 @@ export const INDEXABLE_PATHS = [
   "/privacy",
   "/terms",
   "/refund-policy",
+  "/shipping-policy",
+  "/disclaimer",
+  "/cookie-policy",
 ];

@@ -441,6 +441,9 @@ function Footer() {
           <Link to="/privacy">Privacy</Link>
           <Link to="/terms">Terms</Link>
           <Link to="/refund-policy">Refund policy</Link>
+          <Link to="/shipping-policy">Shipping policy</Link>
+          <Link to="/cookie-policy">Cookie policy</Link>
+          <Link to="/disclaimer">Disclaimer</Link>
           <Link to="/faq#privacy">Data controls</Link>
         </div>
       </div>
@@ -1130,14 +1133,55 @@ const legalCopy = {
       ["No automatic renewal", "Pro passes do not renew, so there is nothing to cancel. Submit a refund request when eligible."],
     ],
   },
+  shipping: {
+    eyebrow: "SHIPPING POLICY",
+    title: "Delivered online, right away.",
+    intro: "Backlink Generator is an online service. We don't sell or ship physical products.",
+    sections: [
+      ["How your order is delivered", "Paid plans are switched on in your account online. Nothing is sent by post or courier, so no delivery address is needed."],
+      ["Delivery time", "Your plan is normally active as soon as Razorpay confirms the payment. Sign in with the account you paid from to use it."],
+      ["Shipping charges", "There are no shipping or delivery charges."],
+      ["If your plan isn't active", `If you have paid but your plan isn't active, email ${BILLING_EMAIL} from your account's email address with the payment date, and we'll look into it.`],
+      ["Returns", "There is nothing to send back. Refunds are covered by our refund policy."],
+    ],
+  },
+  disclaimer: {
+    eyebrow: "DISCLAIMER",
+    title: "What our tools can and can't tell you.",
+    intro: "Please read this before you rely on results from Backlink Generator, our free SEO tools or the Chrome extension.",
+    sections: [
+      ["No guaranteed results", "We don't guarantee search rankings, traffic, indexing or sales. Search engines decide how to treat every page and link, and many of the links we generate are nofollow or on public lookup pages."],
+      ["Scores are estimates", "SEO scores, authority scores, page speed and similar numbers are guides based on automated checks and outside data. They can be incomplete, out of date or different from other tools."],
+      ["General information only", "Our reports, articles and suggestions are general information, not legal, financial or professional advice. Check important changes before you make them on your website."],
+      ["Other websites", "Our tools open and link to websites we don't control. We aren't responsible for their content, availability or privacy practices."],
+      ["Names and trademarks", "Names and logos of other products and companies belong to their owners. We use them only to identify those products."],
+      ["Your responsibility", "Only promote websites you own or have permission to promote, and follow search engine guidelines and the laws that apply to you."],
+    ],
+  },
+  cookies: {
+    eyebrow: "COOKIE POLICY",
+    title: "The cookies we use, and why.",
+    intro: "This page lists what Backlink Generator stores in your browser and how you can control it.",
+    sections: [
+      ["Essential cookie", "We set one essential cookie, lp_did. It holds a random ID for your device, lasts up to two years, and is used to apply free-use limits. It doesn't contain your name or email address."],
+      ["Browser storage", "We also use your browser's own storage to keep you signed in and to remember your privacy choice, theme, tool settings, invite code, recent audit results and support chat."],
+      ["Optional analytics", "With your permission, we may use Google Analytics cookies to see which pages and features are used. They stay off unless you accept them."],
+      ["Session recordings", "We don't record sessions today. If we add this later, it will run only for visitors who have allowed it."],
+      ["Other companies", "Google (when you sign in with Google), Razorpay (when you pay) and the websites opened during a backlink run may set their own cookies, under their own policies."],
+      ["Your choices", "Use the Privacy button at the bottom of our public pages to change your choice at any time. You can also delete cookies and site data in your browser settings, which signs you out."],
+    ],
+  },
 };
+
+// Pages changed since the shared date shown on the rest.
+const LEGAL_UPDATED: Partial<Record<keyof typeof legalCopy, string>> = { privacy: "November 30, 2026", shipping: "December 4, 2026", disclaimer: "December 4, 2026", cookies: "December 4, 2026" };
 
 function LegalPage({ type }: { type: keyof typeof legalCopy }) {
   const content = legalCopy[type];
   return (
     <div className="inner-page legal-page">
       <InnerHero eyebrow={content.eyebrow} title={content.title} description={content.intro} />
-      <section className="inner-section"><div className="container legal-layout"><aside><strong>Last updated</strong><span>October 3, 2026</span><Link to="/contact">Contact support <ArrowRight /></Link></aside><article>{content.sections.map(([title, body], index) => <section id={title.toLowerCase().replace(/\s+/g, "-")} key={title}><span>0{index + 1}</span><div><h2>{title}</h2><p>{body}</p></div></section>)}</article></div></section>
+      <section className="inner-section"><div className="container legal-layout"><aside><strong>Last updated</strong><span>{LEGAL_UPDATED[type] ?? "October 3, 2026"}</span><Link to="/contact">Contact support <ArrowRight /></Link></aside><article>{content.sections.map(([title, body], index) => <section id={title.toLowerCase().replace(/\s+/g, "-")} key={title}><span>0{index + 1}</span><div><h2>{title}</h2><p>{body}</p></div></section>)}</article></div></section>
     </div>
   );
 }
@@ -4452,6 +4496,9 @@ export default function SiteApp() {
     case "/privacy": page = <LegalPage type="privacy" />; break;
     case "/terms": page = <LegalPage type="terms" />; break;
     case "/refund-policy": page = <LegalPage type="refund" />; break;
+    case "/shipping-policy": page = <LegalPage type="shipping" />; break;
+    case "/disclaimer": page = <LegalPage type="disclaimer" />; break;
+    case "/cookie-policy": page = <LegalPage type="cookies" />; break;
     case "/pricing": page = <Pricing />; break;
     case "/login": page = <Login />; layout = "standalone"; break;
     case "/dashboard": page = <RequireAuth><DashboardHome /></RequireAuth>; layout = "app"; break;

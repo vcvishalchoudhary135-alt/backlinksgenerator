@@ -26,6 +26,9 @@ const policies: [string, string][] = [
   ["Privacy Policy", "/privacy"],
   ["Terms of Service", "/terms"],
   ["Refund Policy", "/refund-policy"],
+  ["Shipping Policy", "/shipping-policy"],
+  ["Disclaimer", "/disclaimer"],
+  ["Cookie Policy", "/cookie-policy"],
 ];
 
 const link = (name: string, path: string, note?: string) => `- [${name}](${SITE_URL}${path === "/" ? "" : path})${note ? `: ${note}` : ""}`;

@@ -23,7 +23,7 @@ type Row = {
   cached: boolean;
 };
 type Status = "ok" | "not-configured" | "unavailable" | "quota";
-type Checked = { openPageRank: Status; mozMetrics: Status; invalid: string[]; results: Row[] };
+type Checked = { openPageRank: Status; mozMetrics: Status; mozSource?: "moz-api" | null; invalid: string[]; results: Row[] };
 
 const MAX_DOMAINS = 10;
 
@@ -167,6 +167,8 @@ export default function AuthorityTool({ mode = "full", hero = false }: { mode?: 
     }
   }
 
+  // Without any Moz data the three Moz columns would only show dashes.
+  const hasMoz = data?.results.some(r => r.moz_da !== null || r.moz_pa !== null || r.spam_score !== null);
   const estimated = data?.results.some(r => r.basis === "popularity");
 
   const form = (
@@ -186,26 +188,32 @@ export default function AuthorityTool({ mode = "full", hero = false }: { mode?: 
       {data && (
         <section className="tool-results da-pa-results">
           {data.invalid.length > 0 && <div className="tool-note warn"><Info /> Skipped invalid domain(s): {data.invalid.join(", ")}</div>}
-          {data.mozMetrics !== "ok" && data.mozMetrics !== "not-configured" && <div className="tool-note warn"><Info /> DA/PA data could not be fetched for some domains{data.mozMetrics === "quota" ? " (rate limit reached)" : ""}. Please try again later.</div>}
+          {!hasMoz ? <div className="tool-note warn"><Info /> DA, PA and Spam Score aren't available right now{data.mozMetrics === "quota" ? " because the free limit is used up" : ""}. Here is the other data we found.</div>
+            : data.mozMetrics !== "ok" && data.mozMetrics !== "not-configured" && <div className="tool-note warn"><Info /> DA/PA data could not be fetched for some domains{data.mozMetrics === "quota" ? " (limit reached)" : ""}. Please try again later.</div>}
           {estimated && <div className="tool-note"><Info /> Some results show estimated Authority Score based on Tranco popularity due to missing link data.</div>}
           <div className="tool-toolbar">
             <strong>Results for {data.results.length} domain{data.results.length > 1 ? "s" : ""}</strong>
             <div className="tool-actions"><button type="button" className="button button-secondary" onClick={() => download(data.results)}><Download /> Export CSV</button></div>
           </div>
-          <div className="da-pa-legend">
+          {data.mozSource && (
+            <a className="da-pa-credit" href="https://moz.com" target="_blank" rel="nofollow noreferrer">
+              Domain Authority, Page Authority and Spam Score from the Moz API
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/moz-logo.png" alt="Moz" height={24} />
+            </a>
+          )}
+          {hasMoz && <div className="da-pa-legend">
             <span className="da-pa-legend-title">Spam Score:</span>
             <span className="da-pa-legend-item"><span className="da-pa-dot ok" /> 0-30% Low</span>
             <span className="da-pa-legend-item"><span className="da-pa-dot warn" /> 31-60% Medium</span>
             <span className="da-pa-legend-item"><span className="da-pa-dot bad" /> 61-100% High</span>
-          </div>
+          </div>}
           <div className="tool-table-wrap da-pa-table-wrap">
             <table className="tool-table da-pa-table">
               <thead>
                 <tr>
                   <th className="col-domain">Domain</th>
-                  <th className="col-da">DA</th>
-                  <th className="col-pa">PA</th>
-                  <th className="col-spam">Spam Score</th>
+                  {hasMoz && <><th className="col-da">DA</th><th className="col-pa">PA</th><th className="col-spam">Spam Score</th></>}
                   <th className="col-auth">Authority Score</th>
                   <th className="col-tranco">Tranco Rank</th>
                   <th className="col-age">Domain Age</th>
@@ -221,6 +229,7 @@ export default function AuthorityTool({ mode = "full", hero = false }: { mode?: 
                         <span className="da-pa-domain-name">{row.domain}</span>
                       </div>
                     </td>
+                    {hasMoz && <>
                     <td className="col-da"><DAPaBadge value={row.moz_da} label="DA" /></td>
                     <td className="col-pa"><DAPaBadge value={row.moz_pa} label="PA" /></td>
                     <td className="col-spam">
@@ -231,6 +240,7 @@ export default function AuthorityTool({ mode = "full", hero = false }: { mode?: 
                         </div>
                       )}
                     </td>
+                    </>}
                     <td className="col-auth" title={row.open_page_rank === null ? undefined : `Open PageRank ${row.open_page_rank.toFixed(2)} / 10${row.referring_domains ? ` · ${row.referring_domains.toLocaleString()} referring domains` : ""}`}>
                       {row.score === null ? <span className="da-pa-muted">–</span> : (
                         <div className="da-pa-auth">

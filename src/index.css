@@ -1888,6 +1888,8 @@ footer .footer-grid a.button-primary, footer .footer-grid a.button-primary:hover
 .tool-page-info a { color: var(--blue); font-size: 13px; overflow-wrap: anywhere; }
 .tool-page-info a svg { width: 12px; height: 12px; vertical-align: -1px; }
 .tool-note { display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--blue-soft); font-size: 13px; line-height: 1.5; }
+.da-pa-credit { display: inline-flex; align-items: center; gap: 10px; font-size: 12.5px; color: var(--muted); }
+.da-pa-credit img { height: 24px; width: auto; padding: 2px 6px; border-radius: 6px; background: #fff; }
 .tool-note.warn { background: var(--gold-soft); border-color: color-mix(in srgb, var(--gold) 35%, var(--line)); }
 .tool-note svg { width: 16px; height: 16px; flex: none; margin-top: 2px; }
 .tool-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }

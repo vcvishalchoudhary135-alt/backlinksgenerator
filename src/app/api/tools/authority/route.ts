@@ -1,9 +1,11 @@
 import { db, fail, HttpError } from "../../../../lib/server/supabase-admin";
+import { mozApi, mozApiEnabled } from "../../../../lib/server/moz";
 import { logToolUse } from "../../../../lib/server/tool-log";
 import { registrableDomain, UA } from "../../../../lib/server/web";
 
 // Free Authority Checker. For each domain it combines:
 //   - Moz DA, PA and Spam Score from our TEQTOP backend, when TEQTOP_DAPA_API_URL is set,
+//     or from Moz's own API when MOZ_API_TOKEN is set (added to the response, never stored),
 //   - Open PageRank (0-10 link score + referring domains), when OPENPAGERANK_API_KEY is set,
 //   - Tranco popularity rank (free, no key, 1 request a second),
 //   - registration date from RDAP (free, no key).
@@ -199,16 +201,19 @@ export async function POST(request: Request) {
     await writeCache(rows.filter((row, i) => !moz[i].error && (!opr.error || opr.error === "not-configured")));
 
     const all = new Map([...cached, ...rows.map(row => [row.domain, row] as const)]);
+    // The extension doesn't show Moz's logo, which its terms need next to the scores.
+    const live = mozApiEnabled() && !request.headers.get("origin")?.startsWith("chrome-extension:") ? await mozApi(request, domains) : null;
     await logToolUse(request, "authority", domains.length > 1 ? `${domains[0]} +${domains.length - 1} more` : domains[0]);
     return Response.json({
       openPageRank: opr.error ?? "ok",
-      mozMetrics: !fresh.length ? "ok" : moz.find(m => m.error)?.error ?? "ok",
+      mozSource: live?.scores.size ? "moz-api" : null,
+      mozMetrics: live ? live.status : !fresh.length ? "ok" : moz.find(m => m.error)?.error ?? "ok",
       invalid,
       results: domains.map(domain => {
         const m = all.get(domain)!;
         const open_page_rank = m.open_page_rank === null ? null : Number(m.open_page_rank);
         const n = (v: number | null) => (v === null ? null : Number(v));
-        return { ...m, moz_da: n(m.moz_da), moz_pa: n(m.moz_pa), spam_score: n(m.spam_score), open_page_rank, ...authorityScore({ ...m, open_page_rank }), cached: cached.has(domain) };
+        return { ...m, moz_da: n(m.moz_da), moz_pa: n(m.moz_pa), spam_score: n(m.spam_score), ...live?.scores.get(domain), open_page_rank, ...authorityScore({ ...m, open_page_rank }), cached: cached.has(domain) };
       }),
     });
   } catch (cause) {

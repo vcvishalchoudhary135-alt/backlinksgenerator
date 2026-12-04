@@ -76,7 +76,7 @@ Checked on 4 December 2026. These sites came up in a US web search, so the order
 
 ### Step 1: fix what holds us back
 
-- [ ] **Make the DA/PA checker work.** Add the Moz (TEQTOP) key and a new Open PageRank key in Vercel, then redeploy.
+- [ ] **Make the DA/PA checker work.** Free way: add a Moz API token (50 domains a month for $0) as `MOZ_API_TOKEN` in Vercel and save Moz's logo as `public/moz-logo.png`, then redeploy. A free Open PageRank key doesn't work from Vercel.
 - [x] **Put a free YouTube tool on `/youtube-backlink-generator`.** The page has a box for the video link, and free accounts get 3 links a day. *Built 4 Dec 2026. Counts once it is live.*
 - [x] **Allow one DA/PA check and one audit without signing in.** People searching for a free checker leave when they must sign in first. *Built 4 Dec 2026. Counts once it is live.*
 - [ ] **Request indexing** in Search Console for `/website-audit`, `/pricing`, `/website-indexing-tool` and `/chrome-extension`.

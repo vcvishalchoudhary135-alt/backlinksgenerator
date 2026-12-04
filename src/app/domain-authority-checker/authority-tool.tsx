@@ -2,7 +2,7 @@
 
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { takeToolIntent, TOOL_PATHS } from "../../lib/tool-intent";
+import { guestCheckUsed, markGuestCheck, takeToolIntent, TOOL_PATHS } from "../../lib/tool-intent";
 import { SignInGate, useAuth } from "../routes";
 import { ToolPromos } from "../website-audit/audit-extras";
 import { CheckCircle2, Clock3, Download, Gauge, Globe, Info, LoaderCircle, ShieldCheck } from "lucide-react";
@@ -111,8 +111,8 @@ export default function AuthorityTool({ mode = "full", hero = false }: { mode?: 
   const count = input.split(/[\n,]+/).filter(line => line.trim()).length;
 
   // Dashboard: run what was entered on the public page (/tools/authority?domains=...), or a site's
-  // "Check authority" button. Signed-out visitors see the domains filled in and the sign-in popup;
-  // after signing in they come back to the same link and the check runs.
+  // "Check authority" button. Signed-out visitors get one check; after that they see the
+  // domains filled in and the sign-in popup, and the check runs when they come back signed in.
   const { session, loading: authLoading } = useAuth();
   const [signIn, setSignIn] = useState(false);
   const [signInNext, setSignInNext] = useState<string>(TOOL_PATHS.authority);
@@ -128,7 +128,7 @@ export default function AuthorityTool({ mode = "full", hero = false }: { mode?: 
     }
     const target = linkTarget.current;
     if (!target || linkRan.current) return;
-    if (!session) { askSignIn(target); return; }
+    if (!session && guestCheckUsed("authority")) { askSignIn(target); return; }
     linkRan.current = true;
     setSignIn(false);
     run(target);
@@ -141,13 +141,13 @@ export default function AuthorityTool({ mode = "full", hero = false }: { mode?: 
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    // Public page: the check runs in the dashboard (which asks signed-out visitors to sign in).
+    // Public page: the check runs in the dashboard (signed-out visitors get one before signing in).
     if (mode === "form") {
       setLoading(true);
       router.push(`${TOOL_PATHS.authority}?domains=${encodeURIComponent(input.trim())}`);
       return;
     }
-    if (!session) { askSignIn(input.trim()); return; }
+    if (!session && guestCheckUsed("authority")) { askSignIn(input.trim()); return; }
     run(input);
   }
 
@@ -159,6 +159,7 @@ export default function AuthorityTool({ mode = "full", hero = false }: { mode?: 
       const body = await res.json().catch(() => ({ error: "The server sent an unexpected response." }));
       if (body.error && !body.results?.length) throw new Error(body.error);
       setData(body);
+      if (!session) markGuestCheck("authority");
     } catch (cause) {
       setError((cause as Error).message);
     } finally {

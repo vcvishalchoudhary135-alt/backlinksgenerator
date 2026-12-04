@@ -4,6 +4,16 @@
 export type ToolKey = "authority" | "links";
 export const TOOL_PATHS = { audit: "/tools/audit", authority: "/tools/authority", links: "/tools/links" } as const;
 
+// Signed-out visitors get one check per tool in this browser; after that the tool asks them to sign in.
+// (The server has its own limits; this only decides when to ask.)
+export type GuestTool = "audit" | "authority";
+export function guestCheckUsed(tool: GuestTool) {
+  try { return localStorage.getItem(`lp-guest-check:${tool}`) === "1"; } catch { return false; }
+}
+export function markGuestCheck(tool: GuestTool) {
+  try { localStorage.setItem(`lp-guest-check:${tool}`, "1"); } catch { /* Storage can be blocked. */ }
+}
+
 export function saveToolIntent(tool: ToolKey, value: Record<string, unknown>) {
   try { localStorage.setItem(`lp-tool-intent:${tool}`, JSON.stringify(value)); } catch { /* Storage can be blocked. */ }
 }

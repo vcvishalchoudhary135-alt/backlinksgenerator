@@ -116,9 +116,9 @@ Rules for using one safely:
 3. **Avoid anything bundled with views, likes or subscribers.** That crosses into fake engagement.
 4. **Keep doing the real work.** Embeds, answers and shares bring viewers. Discovery links only help crawlers find the URL.
 
-[Backlink Generator](/youtube-backlink-generator) has a YouTube mode in every paid plan. It accepts youtube.com/watch and youtu.be links, checks the video ID, and submits the video URL to public lookup pages while you watch each one load in a live log. You can export the results as CSV or TXT. Paid plans cost ₹99 (Pro), ₹500 (Pro Plus) or ₹1,799 (Coach) for 30 days, as a one-time payment with no auto-renewal, and include unlimited runs and far more link sources. See [pricing](/pricing) for details.
+[Backlink Generator](/youtube-backlink-generator) has a YouTube mode with 3 free links a day with a free account. It accepts youtube.com/watch and youtu.be links, checks the video ID, and submits the video URL to public lookup pages while you watch each one load in a live log. You can export the results as CSV or TXT. Paid plans cost ₹99 (Pro), ₹500 (Pro Plus) or ₹1,799 (Coach) for 30 days, as a one-time payment with no auto-renewal, and include unlimited runs and far more link sources. See [pricing](/pricing) for details.
 
-If you just want to try the tool on your website first, you can sign up free with Google or email and get 3 free website links every day with the [backlink generator](/). YouTube mode itself needs Pro. For an independent look at the alternatives, see our comparison of the [best YouTube backlink generators](/blog/best-youtube-backlink-generators).
+You can use the same 3 free daily links for your website instead, with the [backlink generator](/). For an independent look at the alternatives, see our comparison of the [best YouTube backlink generators](/blog/best-youtube-backlink-generators).
 
 ## A simple routine for every new video
 

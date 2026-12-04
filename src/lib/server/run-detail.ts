@@ -32,12 +32,12 @@ export async function runWithLinks(user: User, runId: string) {
   let list = saved;
   if (!list) {
     // Rebuild as the run would have been built: paid sources if the run was bigger than a
-    // free run (or YouTube), the same shuffle seed, and only sources that existed back then.
+    // free run, the same shuffle seed, and only sources that existed back then.
     const target = new URL(row.target_url);
     const type = row.type ?? "website";
     list = await buildLinks({
       type, target, keyword: row.keyword ?? "", videoId: type === "youtube" ? youtubeId(target.href) : "",
-      paid: row.links_total > FREE_LINKS || type === "youtube", limit: row.links_total,
+      paid: row.links_total > FREE_LINKS, limit: row.links_total,
       shuffle: row.seed !== null, seed: row.seed ?? 0, cutoff: row.created_at,
     });
   }

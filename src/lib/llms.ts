@@ -9,7 +9,7 @@ const pages: [string, string, string][] = [
   ["Submit website to search engines", "/submit-website-to-search-engines", "Free step-by-step submission to Google, Bing, Yahoo, DuckDuckGo and Yandex"],
   ["Backlinks for a new website", "/backlinks-for-new-website", "First backlinks and discovery for a new site, without risky shortcuts"],
   ["Generator tool", "/generator", "The backlink generator app: paste a URL, choose speed and order, follow each link in a live log, export CSV/TXT"],
-  ["YouTube Backlink Generator", "/youtube-backlink-generator", "Paid-plan mode that creates discovery backlinks for YouTube videos"],
+  ["YouTube Backlink Generator", "/youtube-backlink-generator", "Creates discovery backlinks for YouTube videos: 3 free links a day, more on paid plans"],
   ["Free SEO tools", "/free-seo-tools", "Hub of the free tools: backlink generator, website audit, link checker, domain authority checker"],
   ["Website Audit", "/website-audit", "Free tool: SEO score and fixes from 65+ checks on meta tags, content, links, speed, SSL, security, exposed files, structured data, accessibility, Core Web Vitals and AI search readiness"],
   ["Link Checker", "/link-checker", "Free tool: lists every link on a page as internal or external, dofollow or nofollow, with anchor text and broken-link status"],
@@ -44,7 +44,7 @@ Key facts:
 - ${PLANS.lite.name}: up to ${PLANS.lite.linksLabel} links per run. ₹${PLANS.lite.monthly} for 30 days.
 - ${PLANS.mid.name}: up to ${PLANS.mid.linksLabel} links per run. ₹${PLANS.mid.monthly} for 30 days.
 - ${PLANS.pro.name}: every link in the ${LIBRARY_LABEL} library on every run. ₹${PLANS.pro.monthly} for 30 days.
-- Both paid plans: YouTube mode, unlimited runs, saved sites with weekly runs, growth charts, run history and faster speed. One-time payment, no auto-renewal, 7-day refund on the first payment.
+- Both paid plans: every YouTube video page, unlimited runs, saved sites with weekly runs, growth charts, run history and faster speed. One-time payment, no auto-renewal, 7-day refund on the first payment.
 - Each result shows the Tranco popularity rank of the linking domain.
 - Most generated links are nofollow discovery mentions. ${SITE_NAME} does not guarantee search rankings and says so openly.
 - Contact: ${SUPPORT_EMAIL}, ${SUPPORT_PHONE} (India).`;

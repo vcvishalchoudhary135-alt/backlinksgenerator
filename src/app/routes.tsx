@@ -82,6 +82,7 @@ import type { Session } from "@supabase/supabase-js";
 import { isDisposableEmail } from "../lib/disposable-emails";
 import { api, supabase } from "../lib/supabase";
 import { BILLING_EMAIL, DEFAULT_PERIOD, FOUNDER, GOOGLE_PARTNER_URL, FREE_LINKS, LIBRARY_LABEL, perMonth, periodLength, periodPrice, PLAN_DAYS, PLANS, PRICE_MONTHLY, SITE_NAME, SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_PHONE_HREF, TIERS, toTier, YEARLY_SAVING } from "../lib/site";
+import { youtubeId } from "../lib/youtube";
 import type { BillingPeriod, Tier } from "../lib/site";
 import { onboardingDone, QUESTIONS } from "../lib/onboarding";
 import { saveToolIntent } from "../lib/tool-intent";
@@ -538,7 +539,7 @@ const faqItems = [
   ["Is this safe to use?", "Backlink Generator loads one public lookup URL at a time and never hides activity. Use it as a discovery aid, not as a replacement for a thoughtful SEO strategy."],
   ["How is this different from a backlink service?", "A backlink service has people place links by hand, which takes days or weeks and is priced per link. Backlink Generator is software: one click submits your URL to up to 1 lakh+ public lookup and search pages, and you watch every link load in a live log. Those links are mostly nofollow discovery mentions, so they help search engines find your site rather than replacing editorial links you earn over time."],
   ["What does the free plan include?", "The free plan includes 3 discovery backlinks every day and CSV or TXT export of every result, with no credit card. Sign in free with Google or email for 3 free links every day; Pro gives unlimited runs. Each row shows the destination page and the Tranco popularity rank of the linking domain, so you can judge the quality yourself. Most of these links are nofollow discovery mentions: they help search engines find your URL, and they do not guarantee a ranking change."],
-  ["Can I use YouTube URLs?", "Yes, with Pro. YouTube mode accepts both watch links and youtu.be short links, validates them, and extracts the video ID before the run starts. The run then submits that video URL to the same kind of public lookup pages a website run uses, and the live log and CSV export work identically. Website runs on the free plan do not accept YouTube URLs."],
+  ["Can I use YouTube URLs?", "Yes. YouTube mode accepts watch, Shorts and youtu.be links, validates them, and extracts the video ID before the run starts. The run then submits that video URL to the same kind of public lookup pages a website run uses, and the live log and CSV export work identically. A free account can use its 3 daily links for a website or a video; paid plans use every video page we have."],
 ];
 
 const explorerStages = [
@@ -808,7 +809,7 @@ function Landing() {
           </div>
           <div className="steps-grid">
             {[
-              [Link2, "01", "Paste your URL", "Enter a website URL. Pro users can also paste a YouTube video link."],
+              [Link2, "01", "Paste your URL", "Enter a website URL or a YouTube video link."],
               [Settings2, "02", "Choose your pace", "Pick in-page or reusable-tab loading, then set a comfortable speed."],
               [BarChart3, "03", "Watch and export", "Follow every link live, review results, then export CSV or TXT."],
             ].map(([Icon, number, title, body]) => {
@@ -839,7 +840,7 @@ function Landing() {
               ["01", "Launch a new website", "Create initial public lookup mentions and give crawlers more paths to discover a new domain.", "3 free links a day"],
               ["02", "Refresh after a redesign", "Run your updated URL through public stats, archive, WHOIS, search and SEO lookup destinations.", "Full visibility"],
               ["03", "Support content launches", "Use keyword-aware template patterns to organize a repeatable discovery workflow.", "Reusable settings"],
-              ["04", "Promote a YouTube video", "Give Pro videos their own validated discovery run using watch or youtu.be links.", "Pro YouTube mode"],
+              ["04", "Promote a YouTube video", "Give each video its own validated discovery run using a watch, Shorts or youtu.be link.", "YouTube mode"],
               ["05", "Document every run", "Search completed results and export a clean CSV or TXT report for your records.", "Instant exports"],
             ].map(([number, title, body, metric]) => <article key={number}><span>{number}</span><div><h3>{title}</h3><p>{body}</p></div><strong>{metric}</strong><ArrowRight /></article>)}
           </div>
@@ -860,7 +861,7 @@ function Landing() {
           {TIERS.map(t => (
             <article className={`price-card${t === POPULAR_TIER ? " featured" : ""}`} key={t}>
               {t === POPULAR_TIER && <span className="popular">MOST POPULAR</span>}<Badge plan={t} /><h3>{PLANS[t].name}</h3><div className="price">₹{PLANS[t].monthly.toLocaleString("en-IN")} <small>/ {PLAN_DAYS} days</small><span className="price-sub">or ₹{PLANS[t].yearly.toLocaleString("en-IN")} / year ({YEARLY_SAVING})</span></div>
-              <ul><li><Check /> {tierLinks(t)}</li><li><Check /> Unlimited runs</li><li><Check /> YouTube mode</li><li><Check /> Saved sites + weekly runs</li></ul>
+              <ul><li><Check /> {tierLinks(t)}</li><li><Check /> Unlimited runs</li><li><Check /> full YouTube runs</li><li><Check /> Saved sites + weekly runs</li></ul>
               <Link className={`button ${t === POPULAR_TIER ? "button-gold" : "button-secondary"} full`} to="/pricing">Choose {PLANS[t].name}</Link>
             </article>
           ))}
@@ -987,7 +988,7 @@ function SolutionsPage() {
           {[
             ["01", "New website launches", "Create initial public lookup mentions after a new domain goes live.", ["3 free links a day with a free account", "Live one-at-a-time activity log", "Immediate CSV report"], Globe2],
             ["02", "Content and product updates", "Repeat a controlled discovery workflow after major content, URL, or brand changes.", ["Saved local preferences", "Keyword-aware patterns", "Shuffle for varied ordering"], RefreshCw],
-            ["03", "YouTube video discovery", "Use a validated video ID across supported public video lookup templates with Pro.", ["Watch and youtu.be validation", "Full Pro template library", "Unlimited daily runs"], Youtube],
+            ["03", "YouTube video discovery", "Use a validated video ID across supported public video lookup pages.", ["Watch, Shorts and youtu.be links", "3 free links a day", "Every video page and unlimited runs with Pro"], Youtube],
             ["04", "Agency reporting", "Give clients a clear record of every public destination processed in a run.", ["Searchable result table", "CSV and TXT exports", "Pro run history"], BarChart3],
           ].map(([number, title, body, benefits, Icon], index) => {
             const I = Icon as typeof Globe2;
@@ -1049,7 +1050,7 @@ function FaqPage() {
           <aside><strong>Browse topics</strong><a href="#product">Product</a><a href="#plans">Plans & billing</a><a href="#seo">SEO expectations</a><a href="#privacy">Privacy & control</a></aside>
           <div>
             <section id="product"><span className="eyebrow">PRODUCT</span>{[faqItems[2], faqItems[3], ["Does Backlink Generator run in the background?", "No. A run starts only after you click, and the destination currently being processed stays visible on screen the whole time. Pause, resume and stop respond immediately, so you can halt a run at any point. Nothing is queued, hidden or continued after you close the tab — what you see in the live log is the entire activity."], ["What can I export?", "Every completed run can be copied to the clipboard or downloaded as a CSV or TXT file. The export lists each destination URL, its status, and the Tranco popularity rank of the linking domain, which makes it usable as a client-ready report. Exports are available on the free plan as well as Pro, with no watermark or row limit."]].map(([q, a], index) => <Faq key={q} q={q} a={a} initiallyOpen={index === 0} />)}</section>
-            <section id="plans"><span className="eyebrow">PLANS & BILLING</span>{[["What is included for free?", "Free users get 3 website links every day per run and CSV or TXT exports, with no card details. A free account gets 3 free links every day; Pro gives unlimited runs. The live activity log, run controls and Tranco ranks are included too — the free plan is the full workflow, just capped in volume and source count."], ["What do the paid plans unlock?", `${PLANS.lite.name} (₹${PLANS.lite.monthly}) gives up to ${PLANS.lite.linksLabel} links per run, ${PLANS.mid.name} (₹${PLANS.mid.monthly}) up to ${PLANS.mid.linksLabel}, and ${PLANS.pro.name} (₹${PLANS.pro.monthly.toLocaleString("en-IN")}) the full library of ${LIBRARY_LABEL} backlink sources. All of them add YouTube mode for video URLs, unlimited runs per day, saved sites with weekly runs, faster run speed, and saved run history across sessions. It is a one-time pass with no auto-renewal: when it expires the account simply returns to the free plan, and nothing is charged again unless you buy another pass.`], ["What is the refund policy?", "A first-time paid purchase can be refunded in full if you request it within seven days of payment. Email support with the address used at checkout and the refund is processed back to the original payment method. The policy covers the first payment only, so renewals and repeat passes are not refundable."]].map(([q, a]) => <Faq key={q} q={q} a={a} />)}</section>
+            <section id="plans"><span className="eyebrow">PLANS & BILLING</span>{[["What is included for free?", "Free users get 3 website links every day per run and CSV or TXT exports, with no card details. A free account gets 3 free links every day; Pro gives unlimited runs. The live activity log, run controls and Tranco ranks are included too — the free plan is the full workflow, just capped in volume and source count."], ["What do the paid plans unlock?", `${PLANS.lite.name} (₹${PLANS.lite.monthly}) gives up to ${PLANS.lite.linksLabel} links per run, ${PLANS.mid.name} (₹${PLANS.mid.monthly}) up to ${PLANS.mid.linksLabel}, and ${PLANS.pro.name} (₹${PLANS.pro.monthly.toLocaleString("en-IN")}) the full library of ${LIBRARY_LABEL} backlink sources. All of them add full YouTube runs, unlimited runs per day, saved sites with weekly runs, faster run speed, and saved run history across sessions. It is a one-time pass with no auto-renewal: when it expires the account simply returns to the free plan, and nothing is charged again unless you buy another pass.`], ["What is the refund policy?", "A first-time paid purchase can be refunded in full if you request it within seven days of payment. Email support with the address used at checkout and the refund is processed back to the original payment method. The policy covers the first payment only, so renewals and repeat passes are not refundable."]].map(([q, a]) => <Faq key={q} q={q} a={a} />)}</section>
             <section id="seo"><span className="eyebrow">SEO EXPECTATIONS</span>{[faqItems[0], faqItems[1]].map(([q, a]) => <Faq key={q} q={q} a={a} />)}</section>
             <section id="privacy"><span className="eyebrow">PRIVACY & CONTROL</span>{[["Are raw templates exposed?", "No. Backlink templates never reach the browser in raw form — the server fills each one with your target URL and returns only the finished links your current plan is allowed to use. That keeps the source library protected while still letting you see and export every destination the run actually visits."], ["What is stored for guest users?", "Guests can use the link and authority checkers and preview the website audit. To enforce limits, including the audit preview cap, we store an anonymous random device ID in a cookie (lp_did) and a one-way hash of your IP address; tool settings stay in your own browser. Neither identifies you as a person; they are used only to enforce limits and for aggregate stats. Run history is saved server-side only for signed-in accounts, where it is protected by row-level security so one account cannot read another account’s runs."]].map(([q, a]) => <Faq key={q} q={q} a={a} />)}</section>
           </div>
@@ -1564,7 +1565,7 @@ const useUpgrade = () => useContext(UpgradeContext);
 // The plan highlighted as the usual choice on pricing cards.
 const POPULAR_TIER: Tier = "mid";
 // Every paid plan has these; only the links per run differ.
-const PAID_PERKS = ["Unlimited runs, 3× faster", "YouTube backlink mode", "Saved sites, weekly runs + progress emails", "Unlimited website audits + PDF reports"];
+const PAID_PERKS = ["Unlimited runs, 3× faster", "Every YouTube video page", "Saved sites, weekly runs + progress emails", "Unlimited website audits + PDF reports"];
 
 // A real person behind the site, with ways to reach them. Hidden until FOUNDER.name is set in src/lib/site.ts.
 function FounderNote() {
@@ -1623,7 +1624,7 @@ export function UpgradeModal({ onClose, title, copy }: { onClose: () => void; ti
         <div className="upgrade-hero">
           <div className="upgrade-hero-top"><span className="completion-icon"><Crown /></span></div>
           <h2 id="upgrade-title">{title ?? (isPaid ? `Extend or upgrade your ${planName(profile)} plan` : "Choose your plan")}</h2>
-          <p>{copy ?? "More links per run, YouTube mode, unlimited runs, saved sites with weekly runs, and unlimited website audits with PDF reports."}{isPaid && profile?.pro_until ? ` Your plan runs until ${new Date(profile.pro_until).toLocaleDateString()}; new time is added on top.` : ""}</p>
+          <p>{copy ?? "More links per run, full YouTube runs, unlimited runs, saved sites with weekly runs, and unlimited website audits with PDF reports."}{isPaid && profile?.pro_until ? ` Your plan runs until ${new Date(profile.pro_until).toLocaleDateString()}; new time is added on top.` : ""}</p>
         </div>
         <ul className="upgrade-perks">{PAID_PERKS.map(perk => <li key={perk}><Check /> {perk}</li>)}</ul>
         <PeriodToggle period={period} onChange={setPeriod} />
@@ -1908,6 +1909,12 @@ function Generator() {
   const popup = useRef<Window | null>(null);
   const autoStart = useRef(false);
   const autoStarted = useRef(false);
+  // A video link switches to YouTube mode and a website link switches back.
+  const changeUrl = (value: string) => {
+    setUrl(value);
+    if (youtubeId(value)) setType("youtube");
+    else if (/^https?:\/\/[^/]+\.[a-z]{2,}/i.test(value) && !/youtu/i.test(value)) setType("website");
+  };
 
   useEffect(() => {
     try {
@@ -1917,13 +1924,13 @@ function Generator() {
       const fromLink = new URLSearchParams(window.location.search).get("url");
       if (!intent.url && fromLink && /^https?:\/\//i.test(fromLink)) intent.url = fromLink.slice(0, 500);
       if (intent.url) {
-        setUrl(intent.url);
+        changeUrl(intent.url);
         setKeyword(intent.keyword || "");
         setCategory(intent.category || "");
         setMode("iframe");
-        autoStart.current = intent.autoStart === true;
+        if (intent.autoStart === true) autoStart.current = true;
         localStorage.removeItem("linkpulse-hero-intent");
-      } else if (saved.url) setUrl(saved.url);
+      } else if (saved.url) changeUrl(saved.url);
       if (saved.mode) setMode(saved.mode);
       if (saved.speed) setSpeed(saved.speed);
       if (typeof saved.runSize === "number") setRunSize(saved.runSize);
@@ -1956,8 +1963,8 @@ function Generator() {
     try {
       const parsed = new URL(url);
       if (!["http:", "https:"].includes(parsed.protocol)) throw new Error();
-      if (type === "youtube" && !(parsed.hostname.includes("youtube.com") && parsed.searchParams.get("v") || parsed.hostname === "youtu.be" && parsed.pathname.length > 1)) {
-        return "Use a valid YouTube watch or youtu.be link.";
+      if (type === "youtube" && !youtubeId(url)) {
+        return "Use a valid YouTube video link.";
       }
       return "";
     } catch { return "Enter a complete URL beginning with http:// or https://."; }
@@ -2011,7 +2018,6 @@ function Generator() {
   const generate = async () => {
     const validation = validate();
     if (validation) return setError(validation);
-    if (type === "youtube" && !pro) return setError("YouTube mode is available on every paid plan.");
     if (!session) return askToSignIn();
     if (!pro && usage?.remaining === 0) return blockedByLimit();
     setError("");
@@ -2118,10 +2124,10 @@ function Generator() {
             <div className="audit-form gen-hero-form">
               <div className="tabs">
                 <button className={type === "website" ? "active" : ""} onClick={() => setType("website")}><Globe2 /> Website</button>
-                <button className={type === "youtube" ? "active" : ""} onClick={() => pro ? setType("youtube") : setError(`Upgrade to any paid plan (from ₹${PRICE_MONTHLY}) to unlock YouTube mode.`)}><Youtube /> YouTube video {!pro && <span><LockKeyhole size={12} /> PRO</span>}</button>
+                <button className={type === "youtube" ? "active" : ""} onClick={() => setType("youtube")}><Youtube /> YouTube video</button>
               </div>
               <div className="url-row">
-                <div className="url-field"><Globe2 /><input value={url} onChange={e => setUrl(e.target.value)} placeholder={type === "youtube" ? "https://youtube.com/watch?v=..." : "https://yourwebsite.com"} aria-label="Target URL" /></div>
+                <div className="url-field"><Globe2 /><input value={url} onChange={e => changeUrl(e.target.value)} placeholder={type === "youtube" ? "https://youtube.com/watch?v=..." : "https://yourwebsite.com"} aria-label="Target URL" /></div>
                 <Button className="generate-button" onClick={generate} disabled={status === "running" || status === "paused"}><Sparkles /> Generate backlinks</Button>
               </div>
               {error && <div className="inline-error"><CircleHelp /> {error}</div>}
@@ -2175,12 +2181,12 @@ function Generator() {
         </section>
       )}
 
-      {status === "finished" && !pro && <div className="upgrade-banner"><span><Crown /></span><div><strong>You generated {results.length} of {available} available links</strong><p>Unlock the remaining {Math.max(available - results.length, 0)} with a paid plan from ₹{PRICE_MONTHLY}, plus YouTube mode, unlimited runs and weekly runs for your sites.</p></div><Link className="button button-gold" to="/pricing">See plans <ArrowRight /></Link></div>}
+      {status === "finished" && !pro && <div className="upgrade-banner"><span><Crown /></span><div><strong>You generated {results.length} of {available} available links</strong><p>Unlock the remaining {Math.max(available - results.length, 0)} with a paid plan from ₹{PRICE_MONTHLY}, plus unlimited runs and weekly runs for your sites.</p></div><Link className="button button-gold" to="/pricing">See plans <ArrowRight /></Link></div>}
 
       {results.length > 0 && <Results results={results} target={url} autoVerify={status === "finished"} />}
       {status === "finished" && !pro && results.length >= 100 && <CompletionModal results={results} url={url} available={available} />}
       {signIn && <SignInGate title="Sign in to get your free backlinks" copy="Create your free account to start. Your 3 free links for today begin as soon as you're in, with the URL you entered." next="/generator" onClose={() => setSignIn(false)} />}
-      {gate && <UpgradeModal title="You've used today's free links" copy="Pick a plan to keep going: unlimited runs with far more links, YouTube mode, saved sites with weekly runs, and unlimited website audits with PDF reports." onClose={() => setGate(false)} />}
+      {gate && <UpgradeModal title="You've used today's free links" copy="Pick a plan to keep going: unlimited runs with far more links, full YouTube runs, saved sites with weekly runs, and unlimited website audits with PDF reports." onClose={() => setGate(false)} />}
     </div>
   );
 }
@@ -2334,7 +2340,7 @@ function Results({ results, target, autoVerify = false }: { results: Result[]; t
 }
 
 const PLAN_CARDS: { key: "free" | Tier; copy: string; features: string[] }[] = [
-  { key: "free", copy: "For trying Backlink Generator every day with a free account.", features: [`${FREE_LINKS} links every day`, "No credit card needed", "1 full website audit", "Website URLs", "CSV and TXT export"] },
+  { key: "free", copy: "For trying Backlink Generator every day with a free account.", features: [`${FREE_LINKS} links every day`, "No credit card needed", "1 full website audit", "Website and YouTube URLs", "CSV and TXT export"] },
   { key: "lite", copy: "For a new site or a single page that needs to get found.", features: [tierLinks("lite"), "Unlimited runs", "YouTube backlinks", "Saved sites + weekly runs", "Unlimited website audits + PDF reports"] },
   { key: "mid", copy: "For growing sites that want regular, bigger runs.", features: [tierLinks("mid"), "Unlimited runs", "YouTube backlinks", "Saved sites + weekly runs", "Growth chart and audit score tracking", "Unlimited website audits + PDF reports"] },
   { key: "pro", copy: "Every link in the library on every run, for agencies and serious growth.", features: [tierLinks("pro"), "Unlimited runs", "YouTube backlinks", "Saved sites + weekly runs", "Weekly progress email", "Unlimited website audits + PDF reports"] },
@@ -2358,7 +2364,7 @@ function Pricing() {
   const yes = "Yes";
   return (
     <div className="pricing-page">
-      <section className="pricing-hero"><span className="eyebrow"><Crown /> PRICING</span><h1>A simple plan for every stage.</h1><p>Start free, then pick a {PLAN_DAYS}-day pass from ₹{PRICE_MONTHLY}, or a 1-year pass with {YEARLY_SAVING}, for more links, YouTube mode, unlimited runs and weekly runs for your sites.</p>
+      <section className="pricing-hero"><span className="eyebrow"><Crown /> PRICING</span><h1>A simple plan for every stage.</h1><p>Start free, then pick a {PLAN_DAYS}-day pass from ₹{PRICE_MONTHLY}, or a 1-year pass with {YEARLY_SAVING}, for more links, full YouTube runs, unlimited runs and weekly runs for your sites.</p>
         <PeriodToggle period={period} onChange={setPeriod} />
       </section>
       {error && <div className="pricing-error">{error}</div>}
@@ -2391,7 +2397,7 @@ function Pricing() {
         [`Price (1 year, ${YEARLY_SAVING})`, "₹0", ...TIERS.map(t => `₹${PLANS[t].yearly.toLocaleString("en-IN")}`)],
         ["Links per run", String(FREE_LINKS), ...TIERS.map(t => (PLANS[t].links ? `Up to ${PLANS[t].linksLabel}` : `All (${LIBRARY_LABEL})`))],
         ["Runs", "1 a day (3 links)", "Unlimited", "Unlimited", "Unlimited"],
-        ["YouTube mode", "—", yes, yes, yes],
+        ["YouTube mode", `${FREE_LINKS} links a day`, yes, yes, yes],
         ["Saved sites + weekly runs", "—", yes, yes, yes],
         ["Growth chart + audit score tracking", "—", yes, yes, yes],
         ["Weekly progress email", "—", yes, yes, yes],
@@ -3152,7 +3158,6 @@ function SiteDetailPage({ id }: { id: string }) {
     setSaving(false);
   };
   const runGenerator = () => {
-    if (youtube && !paid) return openUpgrade();
     try { localStorage.setItem("linkpulse-hero-intent", JSON.stringify({ url: site.url, autoStart: false })); } catch { /* Storage can be blocked. */ }
     navigate("/generator");
   };
@@ -3218,7 +3223,7 @@ function SiteDetailPage({ id }: { id: string }) {
           </div>
           <div className="ws-head-actions">
             <Button variant="secondary" onClick={editing ? () => setEditing(false) : startEdit}><Pencil /> {editing ? "Cancel" : "Edit"}</Button>
-            <Button onClick={runGenerator}>{youtube && !paid ? <LockKeyhole /> : <Play />} Run generator</Button>
+            <Button onClick={runGenerator}><Play /> Run generator</Button>
           </div>
         </div>
         <dl className="ws-hero-stats">
@@ -3283,7 +3288,7 @@ function SiteDetailPage({ id }: { id: string }) {
           <section className="panel ws-card">
             <div className="ws-card-head"><div><h2>Quick actions</h2></div></div>
             <div className="ws-quick">
-              <button type="button" onClick={runGenerator}><span className="dash-stat-icon blue"><Zap /></span><div><strong>Run the generator {youtube && !paid && <em className="ws-lock"><LockKeyhole /> Paid</em>}</strong><small>Send it to more lookup and SEO pages</small></div><ArrowRight /></button>
+              <button type="button" onClick={runGenerator}><span className="dash-stat-icon blue"><Zap /></span><div><strong>Run the generator</strong><small>Send it to more lookup and SEO pages</small></div><ArrowRight /></button>
               {!youtube && <>
                 <button type="button" onClick={runAudit}><span className="dash-stat-icon green"><ShieldCheck /></span><div><strong>Website audit</strong><small>90+ checks, score out of 100</small></div><ArrowRight /></button>
                 <Link to="/tools/authority" onClick={checkAuthority}><span className="dash-stat-icon gold"><Activity /></span><div><strong>Check authority</strong><small>Moz DA/PA, OpenPageRank, Tranco</small></div><ArrowRight /></Link>
@@ -3639,7 +3644,7 @@ const GOAL_PLANS: Record<string, { title: string; steps: string[] }> = {
   indexing: { title: "Get your pages found faster", steps: ["Run the generator on your homepage or newest page.", "Check the live log: every public page that mentions you is listed.", "In 1–2 weeks, look in Google Search Console for new crawls of that page."] },
   ranking: { title: "Build toward better rankings", steps: ["Run your free website audit and fix the top issues first.", "Run the generator so search engines discover your pages sooner.", "Discovery links help Google find you; rankings also need good content, so keep publishing."] },
   traffic: { title: "Grow your traffic", steps: ["Run the generator on the page you most want visitors to see.", "Run the website audit and fix what slows your site down.", "Repeat for each new post or product page you publish."] },
-  views: { title: "Get your videos discovered", steps: ["Start with your website or channel page on the free run.", "YouTube mode (paid plans) sends a video link to video-friendly lookup pages.", "Run each new video as soon as it's published."] },
+  views: { title: "Get your videos discovered", steps: ["Start with your website or channel page on the free run.", "YouTube mode sends a video link to video-friendly lookup pages.", "Run each new video as soon as it's published."] },
   clients: { title: "Run SEO for your clients", steps: ["Try the free run on one client site.", "Download the CSV to show clients every link the run added.", "Paid plans save each client site and run it again every week."] },
 };
 const TRUST_ANSWERS: Record<string, string> = {
@@ -3976,7 +3981,7 @@ function Onboarding({ onDone }: { onDone: () => void }) {
   const sectionIndex = ONBOARDING_SECTIONS.findIndex(s => step >= s.from && step <= s.to);
   // On the plan screen the tip describes the plan currently picked.
   const tip = done
-    ? { title: `${PLANS[chosenTier].name}: ₹${periodPrice(chosenTier, period).toLocaleString("en-IN")} for ${periodLength(period)}`, text: "", items: [PLANS[chosenTier].links ? `Up to ${PLANS[chosenTier].linksLabel} links per run` : `Every link in the ${LIBRARY_LABEL} library`, "Unlimited runs", "YouTube backlink mode", "Unlimited website audits", "One payment, no auto-renewal"] }
+    ? { title: `${PLANS[chosenTier].name}: ₹${periodPrice(chosenTier, period).toLocaleString("en-IN")} for ${periodLength(period)}`, text: "", items: [PLANS[chosenTier].links ? `Up to ${PLANS[chosenTier].linksLabel} links per run` : `Every link in the ${LIBRARY_LABEL} library`, "Unlimited runs", "Every YouTube video page", "Unlimited website audits", "One payment, no auto-renewal"] }
     : { ...ONBOARDING_TIPS[Math.min(step, ONBOARDING_TIPS.length - 1)], items: undefined as string[] | undefined };
   const label = (key: "site" | "goal" | "experience") => QUESTIONS.find(q => q.key === key)?.options.find(([v]) => v === answers[key])?.[1];
   // Each row shows the icon of the answer picked, or a faded default until it is answered.

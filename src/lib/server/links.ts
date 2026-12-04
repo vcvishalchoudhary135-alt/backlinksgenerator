@@ -21,6 +21,14 @@ export function newSeed() {
   return Math.floor(Math.random() * 2 ** 31);
 }
 
+// A free YouTube run is only a few links, so it starts with pages about the video itself
+// (checked 4 Dec 2026), not the redirect pages that rank highest.
+const FREE_VIDEO_PAGES = [
+  "https://www.noxinfluencer.com/youtube/video-analytics/",
+  "https://ytlarge.com/monetization-checker/video/",
+  "https://views4you.com/tools/youtube-video-analytics/",
+];
+
 // Builds the link list for one run: best-ranked domains first, then the
 // (optionally shuffled) unranked tail, deduplicated and cut to `limit`.
 // seed fixes the shuffle; cutoff leaves out templates added after it.
@@ -51,12 +59,18 @@ export async function buildLinks(input: { type: "website" | "youtube"; target: U
     }
   }
 
+  const ordered = [...ranked, ...unranked];
+  if (input.type === "youtube" && !input.paid) {
+    const first = (row: Row) => FREE_VIDEO_PAGES.some(page => row.template.startsWith(page)) ? 0 : 1;
+    ordered.sort((a, b) => first(a) - first(b));
+  }
+
   const links: string[] = [];
   const ranks: (number | null)[] = [];
   // Source type of each link (stats, whois, seo, archive), for the run detail page.
   const sources: (string | null)[] = [];
   const seen = new Set<string>();
-  for (const row of [...ranked, ...unranked]) {
+  for (const row of ordered) {
     const link = fillTemplate(row.template, input.target, input.keyword, input.videoId);
     if (!link || seen.has(link)) continue;
     seen.add(link);

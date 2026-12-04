@@ -11,6 +11,7 @@ import { saveRunLinks } from "../../../lib/server/run-links";
 import { saveSite } from "../../../lib/server/sites";
 import { logToolUse } from "../../../lib/server/tool-log";
 import { consumeTool, toolUsage, usageIds } from "../../../lib/server/tool-quota";
+import { FREE_LINKS } from "../../../lib/site";
 import { youtubeId } from "../../../lib/server/templates";
 
 // Runs left for this visitor: one free run of FREE_LINKS links per day, per account and device (guests sign in first).
@@ -35,12 +36,11 @@ async function resume(request: Request, runId: string) {
   if (!run || run.user_id !== user.id) throw new HttpError(404, "That run was not found.");
   if (run.links_success >= run.links_total) throw new HttpError(400, "That run is already complete.");
   const profile = await getProfile(user);
-  const pro = profile.plan === "pro";
-  if (run.links_total > linksPerRun(profile) || (run.type === "youtube" && !pro)) throw new HttpError(402, "This run needs a paid plan. Renew your plan to resume it.");
+  if (run.links_total > linksPerRun(profile)) throw new HttpError(402, "This run needs a paid plan. Renew your plan to resume it.");
 
   const target = new URL(run.target_url);
   const videoId = run.type === "youtube" ? youtubeId(target.href) : "";
-  const { links, ranks } = await buildLinks({ type: run.type, target, keyword: run.keyword ?? "", videoId, paid: pro, limit: run.links_total, shuffle: run.seed !== null, seed: run.seed ?? 0, cutoff: run.created_at });
+  const { links, ranks } = await buildLinks({ type: run.type, target, keyword: run.keyword ?? "", videoId, paid: run.links_total > FREE_LINKS, limit: run.links_total, shuffle: run.seed !== null, seed: run.seed ?? 0, cutoff: run.created_at });
   const offset = Math.min(run.links_success, links.length);
   await db().rpc("lp_run_progress", { p_run: run.id, p_user: user.id, p_done: run.links_success, p_status: "running" });
   return Response.json({ links: links.slice(offset), ranks: ranks.slice(offset), offset, total: links.length, runId: run.id, targetUrl: run.target_url, type: run.type, available: links.length });
@@ -65,8 +65,7 @@ export async function POST(request: Request) {
     const pro = profile?.plan === "pro";
 
     const videoId = type === "youtube" ? youtubeId(target.href) : "";
-    if (type === "youtube" && !pro) throw new HttpError(403, "YouTube mode is available on every paid plan.");
-    if (type === "youtube" && !videoId) throw new HttpError(400, "Use a valid YouTube watch or youtu.be link.");
+    if (type === "youtube" && !videoId) throw new HttpError(400, "Use a valid YouTube video link.");
 
     // Free-use limits per account, device and IP (Pro is unlimited): 401 = sign in first, 402 = upgrade.
     const usage = await consumeTool(request, "generator", user);
@@ -113,7 +112,7 @@ export async function POST(request: Request) {
     if (usageError) console.warn("Usage not logged:", usageError.message);
 
     await logToolUse(request, "generator", target.href, user);
-    const { count } = await db().from("lp_templates").select("id", { count: "exact", head: true }).eq("active", true).eq("type", "website");
+    const { count } = await db().from("lp_templates").select("id", { count: "exact", head: true }).eq("active", true).eq("type", type);
     return Response.json({ links, ranks, available: count ?? links.length, usage, runId, offset: 0, total: links.length });
   } catch (cause) {
     return fail(cause);

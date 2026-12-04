@@ -345,7 +345,7 @@ Here are seven tools that cover the full workflow, from idea to promotion, with 
 | vidIQ | Keyword research and channel insights | Free plan and paid plans |
 | TubeBuddy | Title, tag and thumbnail testing | Free plan and paid plans |
 | Canva | Thumbnail design | Free plan and paid plans |
-| Backlink Generator YouTube mode | Discovery links for video URLs | Pro feature |
+| Backlink Generator YouTube mode | Discovery links for video URLs | 3 free links a day |
 
 ## 1. YouTube Studio
 
@@ -389,7 +389,7 @@ Thumbnails drive click-through rate, and click-through rate decides how many peo
 
 When you publish a video you also want it discovered outside YouTube. [Backlink Generator's YouTube mode](/youtube-backlink-generator) submits your watch or youtu.be link to public lookup pages so they mention the video URL. Every link is listed in a live activity log, you can pause or stop at any time, and you can export the full list as CSV or TXT.
 
-YouTube mode is part of every paid plan, which cost from ₹99 for 30 days as a one-time payment, with no auto-renewal. These links are discovery mentions, mostly nofollow. They do not guarantee views or rankings; watch time and click-through rate matter far more. Our article on [whether YouTube backlinks work](/blog/do-youtube-backlinks-work) explains the evidence honestly.
+You get 3 free links a day with a free account. Paid plans, from ₹99 for 30 days as a one-time payment with no auto-renewal, run every video page. These links are discovery mentions, mostly nofollow. They do not guarantee views or rankings; watch time and click-through rate matter far more. Our article on [whether YouTube backlinks work](/blog/do-youtube-backlinks-work) explains the evidence honestly.
 
 **Best for:** adding a discovery step to your publishing checklist.
 
@@ -565,7 +565,7 @@ Read [free backlink strategies](/blog/free-backlink-strategies) for step-by-step
 
 [Backlink Generator](/) is free to start: you get 3 free backlinks every day with a free account, and Pro gives unlimited runs. It submits your URL to public pages such as site statistics, WHOIS, SEO analysis and archives, which then mention your domain. These pages exist for nearly every domain, so this is not a link scheme. Most of the links are nofollow, and their job is discovery, not authority. They do not guarantee rankings.
 
-A paid plan is a payment for software features (more sources, YouTube mode, unlimited runs, run history), not for links that pass ranking credit. Plans cost ₹99 (Pro), ₹500 (Pro Plus) or ₹1,799 (Coach) for 30 days, one-time, with no auto-renewal.
+A paid plan is a payment for software features (more sources, full YouTube runs, unlimited runs, run history), not for links that pass ranking credit. Plans cost ₹99 (Pro), ₹500 (Pro Plus) or ₹1,799 (Coach) for 30 days, one-time, with no auto-renewal.
 
 ## A safe link building budget
 
@@ -735,7 +735,7 @@ Before the alternatives, credit where it is due. The SmallSEOTools Backlink Make
 - **Pause, resume or stop** at any moment, choose slow or normal speed, and shuffle the order.
 - **Tranco popularity rank** shown for each linking domain, so you can see which links come from well-known sites.
 - **CSV and TXT export** or copy all links in one click, useful for client reports.
-- **Paid plans for heavier use:** more sources, [YouTube backlinks](/youtube-backlink-generator) for watch and youtu.be links, unlimited runs, run history and fast speed. Plans cost ₹99 (Pro), ₹500 (Pro Plus) or ₹1,799 (Coach) for 30 days, one-time, with no auto-renewal and a 7-day refund on your first payment.
+- **Paid plans for heavier use:** more sources for websites and [YouTube videos](/youtube-backlink-generator), unlimited runs, run history and fast speed. Plans cost ₹99 (Pro), ₹500 (Pro Plus) or ₹1,799 (Coach) for 30 days, one-time, with no auto-renewal and a 7-day refund on your first payment.
 
 As with any generator, most links are nofollow discovery mentions. They help crawlers find a new domain or page; they do not guarantee rankings.
 

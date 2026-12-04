@@ -24,7 +24,7 @@ const faqs = [
   ["What is the Authority Score?", "Our own 0–100 score built from open data, shown next to DA as a second opinion. It is the domain's Open PageRank (0–10, from the Common Crawl link graph) multiplied by 10. When that isn't available we estimate it from Tranco popularity and mark it “estimated”."],
   ["What is Tranco rank?", "Tranco is a research ranking of popular websites, combining several popularity lists over 30 days. A lower number means a more popular website. Most small and new websites are unranked, which is normal."],
   ["Why does domain age matter?", "Domain age is the time since the domain was first registered, read from public RDAP records. Older domains have had more time to earn links. Age alone doesn't make a site trustworthy, but a very new domain with a high score deserves a closer look."],
-  ["Is it free?", "Yes. Enter your domains and sign in with a free account (Google or email, no credit card) to check up to 10 at a time. Results are saved in your dashboard. Each visitor can run 15 checks every 10 minutes."],
+  ["Is it free?", "Yes. Your first check, with up to 10 domains, needs no sign-in. After that, a free account (Google or email, no credit card) lets you keep checking. Each visitor can run 15 checks every 10 minutes."],
 ];
 
 const body = `
@@ -93,7 +93,7 @@ export default function DomainAuthorityChecker() {
           <div className="container">
             <span className="eyebrow">FREE SEO TOOL</span>
             <h1>DA PA Checker for up to 10 sites.</h1>
-            <p>Check Moz Domain Authority, Page Authority and Spam Score, plus Authority Score, Tranco rank and domain age. Free: check up to 10 domains at once with a free account.</p>
+            <p>Check Moz Domain Authority, Page Authority and Spam Score, plus Authority Score, Tranco rank and domain age. Free, and your first check needs no sign-in.</p>
           </div>
         </section>
         <section className="tool-section">

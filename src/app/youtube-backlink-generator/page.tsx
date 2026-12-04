@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { MarketingShell } from "../routes";
+import YoutubeForm from "./youtube-form";
 import Markdown from "../../lib/markdown";
-import { LIBRARY_LABEL, PLANS, PRICE_MONTHLY, SITE_NAME, SITE_URL, TIERS } from "../../lib/site";
+import { FREE_LINKS, LIBRARY_LABEL, PLANS, PRICE_MONTHLY, SITE_NAME, SITE_URL, TIERS } from "../../lib/site";
 
 const path = "/youtube-backlink-generator";
-const title = "YouTube Backlink Generator – Create Video Backlinks Online";
-const description = `Generate backlinks for your YouTube videos. Paste a watch or youtu.be link, follow every link in a live log and export a report. Paid plans from ₹${PRICE_MONTHLY} for 30 days.`;
+const title = "Free YouTube Backlink Generator – Create Video Backlinks";
+const description = "Paste a YouTube video or Shorts link and get 3 free backlinks a day. Follow every link in a live log and export a report. Free account, no credit card.";
 
 export const metadata: Metadata = {
   title: { absolute: title },
@@ -18,19 +19,19 @@ export const metadata: Metadata = {
 
 const faqs = [
   ["What is a YouTube backlink generator?", "It submits your video URL to public lookup and video information pages, so those pages mention and link to your video. This gives search engines more paths to discover it."],
-  ["Which YouTube links are supported?", "Standard youtube.com/watch?v= links and youtu.be short links. Backlink Generator validates the link and extracts the video ID before a run starts."],
-  ["Is YouTube mode free?", `YouTube mode comes with every paid plan: ${PLANS.lite.name} (₹${PLANS.lite.monthly}), ${PLANS.mid.name} (₹${PLANS.mid.monthly}) and ${PLANS.pro.name} (₹${PLANS.pro.monthly.toLocaleString("en-IN")}), each for 30 days as a one-time payment with no auto-renewal. A free account gets 3 website links every day.`],
+  ["Which YouTube links are supported?", "Standard youtube.com/watch?v= links, Shorts links and youtu.be short links. Backlink Generator validates the link and extracts the video ID before a run starts."],
+  ["Is the YouTube backlink generator free?", `Yes. A free account gets ${FREE_LINKS} links every day, for a YouTube video or a website, with no credit card. Paid plans, from ₹${PRICE_MONTHLY} for 30 days, send your video to every video page we have, with unlimited runs. They are one-time payments with no auto-renewal.`],
   ["Will it make my video rank higher?", "No tool can guarantee that. YouTube ranks videos mainly on watch time, engagement and relevance. Video backlinks help discovery; strong titles, thumbnails and content drive rankings."],
   ["Is it safe for my channel?", "Yes. Runs only request public pages about your video URL. They never touch your YouTube account, and no views, likes or subscribers are bought."],
   ["Do YouTube backlinks work?", "They help in one specific way: more public pages mention your video, so search engines have more paths to find and index it. They do not replace watch time, click-through rate or audience retention, which are what YouTube ranks on."],
-  ["Can I use it for YouTube Shorts?", "Use the standard watch link for the Short (youtube.com/watch?v= followed by its video ID). The run works the same way as for a long video."],
+  ["Can I use it for YouTube Shorts?", "Yes. Paste the Shorts link as it is. The run works the same way as for a long video."],
   ["How many backlinks does one video get?", "It depends on your plan and on which public video lookup pages accept the video. The live log shows every link and the exact count as the run goes, and the CSV export keeps the full list. You can run the same video again later, for example after an update."],
 ];
 
 const body = `
 ## How it works
 
-1. **Paste your video link.** Use a youtube.com watch link or a youtu.be short link.
+1. **Paste your video link.** Use a youtube.com watch link, a Shorts link or a youtu.be link.
 2. **We validate it.** Only real video links are accepted, and the video ID is extracted safely.
 3. **Follow every link live.** Each public video lookup page is requested one at a time and listed in a live activity log. Pause, resume or stop at any time.
 4. **Export your report.** Download CSV or TXT, and find every run again in your history.
@@ -90,6 +91,7 @@ const jsonLd = {
       operatingSystem: "Web browser",
       publisher: { "@id": `${SITE_URL}/#organization` },
       offers: [
+        { "@type": "Offer", name: "Free", price: "0", priceCurrency: "INR" },
         ...TIERS.map(tier => ({ "@type": "Offer", name: `${PLANS[tier].name} (30 days)`, price: String(PLANS[tier].monthly), priceCurrency: "INR" })),
             ...TIERS.map(tier => ({ "@type": "Offer", name: `${PLANS[tier].name} (1 year)`, price: String(PLANS[tier].yearly), priceCurrency: "INR" })),
       ],
@@ -117,12 +119,9 @@ export default function YoutubeBacklinkGenerator() {
           <div className="inner-orb one" /><div className="inner-orb two" />
           <div className="container">
             <span className="eyebrow">YOUTUBE BACKLINK GENERATOR</span>
-            <h1>YouTube Backlink Generator for your videos.</h1>
-            <p>Paste a YouTube video link and create video backlinks across public video lookup pages. Follow every link in a live log, then export a report.</p>
-            <div className="inner-hero-actions">
-              <Link className="button button-primary button-large" href="/generator">Open the generator</Link>
-              <Link className="button button-secondary button-large" href="/pricing">See pricing</Link>
-            </div>
+            <h1>Free YouTube Backlink Generator.</h1>
+            <p>Paste your video link and get {FREE_LINKS} free backlinks a day from public video pages. Follow every link in a live log, then export a report.</p>
+            <YoutubeForm />
           </div>
         </section>
         <section className="inner-section">
@@ -136,7 +135,7 @@ export default function YoutubeBacklinkGenerator() {
             </div>
           </div>
         </section>
-        <section className="marketing-cta"><div className="container"><div><span className="eyebrow">PAID PLANS</span><h2>Promote your next video with a clear report.</h2><p>From ₹{PRICE_MONTHLY} for 30 days, one-time payment. 7-day refund on your first payment.</p></div><Link className="button button-primary button-large" href="/pricing">Unlock YouTube mode</Link></div></section>
+        <section className="marketing-cta"><div className="container"><div><span className="eyebrow">PAID PLANS</span><h2>Promote your next video with a clear report.</h2><p>From ₹{PRICE_MONTHLY} for 30 days, one-time payment. 7-day refund on your first payment.</p></div><Link className="button button-primary button-large" href="/pricing">See plans</Link></div></section>
       </div>
     </MarketingShell>
   );

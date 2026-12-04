@@ -3,7 +3,7 @@
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { TOOL_PATHS } from "../../lib/tool-intent";
+import { guestCheckUsed, markGuestCheck, TOOL_PATHS } from "../../lib/tool-intent";
 import {
   Accessibility, Bot, Check, CircleAlert, CircleCheck, CircleX, Crown, Download, ExternalLink, FileDown, FileText, Gauge, Globe, Info, Link2,
   ListTree, LoaderCircle, Lock, RotateCcw, ScanSearch, Share2, Shield, Sparkles, Zap,
@@ -89,11 +89,11 @@ const VITALS = {
 } as const;
 const LIMIT_UPSELL: Upsell = {
   title: "You've used your free audit",
-  copy: `Pick a paid plan for unlimited audits, branded PDF reports with screenshots, up to ${LIBRARY_LABEL} backlink sources and YouTube mode.`,
+  copy: `Pick a paid plan for unlimited audits, branded PDF reports with screenshots, up to ${LIBRARY_LABEL} backlink sources and full YouTube runs.`,
 };
 const PRO_UPSELL: Upsell = {
   title: "Unlock unlimited audits",
-  copy: `Every paid plan gives you unlimited website audits, branded PDF reports with desktop and mobile screenshots, up to ${LIBRARY_LABEL} backlink sources and YouTube mode.`,
+  copy: `Every paid plan gives you unlimited website audits, branded PDF reports with desktop and mobile screenshots, up to ${LIBRARY_LABEL} backlink sources and full YouTube runs.`,
 };
 
 const band = (score: number) => score >= 80 ? { tone: "strong", label: "Strong", Icon: CircleCheck } : score >= 50 ? { tone: "fair", label: "Needs work", Icon: CircleAlert } : { tone: "weak", label: "Critical issues", Icon: CircleX };
@@ -354,8 +354,8 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
 
   // Links like /tools/audit?url=example.com (from the Chrome extension) fill in the site and run it in the
   // dashboard. On the public page the link only fills in the box: the audit itself runs in the dashboard.
-  // Signed-out visitors in the dashboard see the site filled in and the sign-in popup; after signing in they
-  // come back to this same link and the audit runs.
+  // Signed-out visitors get one audit; after that they see the site filled in and the sign-in popup, and after
+  // signing in they come back to this same link and the audit runs.
   const linkTarget = useRef<string | null>(null);
   const linkRan = useRef(false);
   useEffect(() => {
@@ -375,7 +375,7 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
       }
     }
     if (!target || mode === "form" || linkRan.current) return;
-    if (!session) { setSignInNext(`${TOOL_PATHS.audit}?url=${encodeURIComponent(target)}`); setSignIn(true); return; }
+    if (!session && guestCheckUsed("audit")) { setSignInNext(`${TOOL_PATHS.audit}?url=${encodeURIComponent(target)}`); setSignIn(true); return; }
     linkRan.current = true; resumed.current = true;
     setSignIn(false);
     runAudit(target);
@@ -384,10 +384,10 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
   function submit(event: FormEvent) {
     event.preventDefault();
     // Public page: the audit runs in the dashboard, which opens with the URL filled in
-    // (and asks guests to sign in there, in a popup).
+    // (guests get one audit there before the sign-in popup).
     const next = `${TOOL_PATHS.audit}?url=${encodeURIComponent(url.trim())}`;
     if (mode === "form") { router.push(next); return; }
-    if (!session) { setSignInNext(next); setSignIn(true); return; }
+    if (!session && guestCheckUsed("audit")) { setSignInNext(next); setSignIn(true); return; }
     runAudit(url);
   }
 
@@ -405,6 +405,7 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
     try {
       const data = await post<Report>("/api/tools/site-audit", { url: target });
       setReport(data);
+      if (!session) markGuestCheck("audit");
       if (mode === "full") { saveSession({ report: data, speed: null }); recordHistory(data); }
       if (data.usage) setUsage(data.usage);
       setStatus("issues");
@@ -525,7 +526,7 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
                   {pro ? <><Crown /> Pro · unlimited audits</>
                     : usage?.remaining === 0 && session ? <><Lock /> Free audit used · Pro is unlimited</>
                     : session ? <><Zap /> 1 free full audit</>
-                    : <><Zap /> Sign in free · your first audit is free</>}
+                    : usage && guestCheckUsed("audit") ? <><Zap /> Sign in free for your next audit</> : <><Zap /> 1 free audit · no sign-in needed</>}
                 </span>
               </div>
               {loading && (
@@ -541,7 +542,7 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
                 <span className="audit-paywall-icon"><Lock /></span>
                 <div>
                   <strong>{paywall}</strong>
-                  <p>Paid plans give you unlimited audits, PDF reports with screenshots, up to {LIBRARY_LABEL} backlink sources and YouTube mode, from ₹{PRICE_MONTHLY} for 30 days. One-time payment, no auto-renewal.</p>
+                  <p>Paid plans give you unlimited audits, PDF reports with screenshots, up to {LIBRARY_LABEL} backlink sources and full YouTube runs, from ₹{PRICE_MONTHLY} for 30 days. One-time payment, no auto-renewal.</p>
                   <div className="audit-paywall-actions">
                     <button type="button" className="button button-gold" onClick={() => setUpsell(LIMIT_UPSELL)}><Crown /> See plans</button>
                     {!session && <Link className="button button-secondary" href="/login">I already have Pro</Link>}
@@ -796,7 +797,7 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
                 <div>
                   <span className="audit-pro-tag"><Crown /> PRO</span>
                   <h3>Send a professional PDF report</h3>
-                  <p>Branded cover with desktop and mobile screenshots, score charts, Core Web Vitals and every fix explained. Plus unlimited audits, up to {LIBRARY_LABEL} backlink sources and YouTube mode.</p>
+                  <p>Branded cover with desktop and mobile screenshots, score charts, Core Web Vitals and every fix explained. Plus unlimited audits, up to {LIBRARY_LABEL} backlink sources and full YouTube runs.</p>
                   <ul><li><Check /> Unlimited audits</li><li><Check /> PDF and CSV export</li><li><Check /> One-time payment, no auto-renewal</li></ul>
                 </div>
                 <div className="audit-pro-cta">

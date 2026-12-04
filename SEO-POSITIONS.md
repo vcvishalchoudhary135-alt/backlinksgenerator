@@ -67,7 +67,7 @@ Checked on 4 December 2026. These sites came up in a US web search, so the order
 
 | Keyword | Who we're up against | What they have that we don't | Can we beat them? |
 |---|---|---|---|
-| youtube backlink generator | [Lenostube](https://www.lenostube.com/en/youtube-backlink-generator/), [WildandFree](https://wildandfreetools.com/youtube-tools/youtube-video-backlink-generator/), [MiniTool](https://youtubedownload.minitool.com/news/youtube-backlink-generator.html) | A free tool with a box to paste the video link. Our page has no box, and YouTube mode is paid only. | **Yes, best chance** |
+| youtube backlink generator | [Lenostube](https://www.lenostube.com/en/youtube-backlink-generator/), [WildandFree](https://wildandfreetools.com/youtube-tools/youtube-video-backlink-generator/), [MiniTool](https://youtubedownload.minitool.com/news/youtube-backlink-generator.html) | A free tool with a box to paste the video link. Ours now has one too (built 4 Dec 2026), but it asks for a free account. | **Yes, best chance** |
 | how to promote youtube shorts for free | [RightBlogger](https://rightblogger.com/blog/how-to-promote-youtube-shorts), [Riverside](https://riverside.fm/blog/how-to-promote-youtube-shorts), [CapCut](https://www.capcut.com/resource/how-to-promote-youtube-shorts) | A full guide about Shorts. We only have a general video guide. | Possible for longer, specific searches |
 | da pa checker | [Sitechecker](https://sitechecker.pro/page-authority), [Solvid](https://solvid.co.uk/?p=25546763), [LinkGraph](https://linkgraph.labs.searchatlas.com/bulk-da-checker) | Their tools are built to show scores. Ours shows no DA, PA or spam score, because the data keys are missing. | Not until our tool works |
 | free backlink generator | [Sitechecker](https://sitechecker.pro/backlinks-generator/), [W3Era](https://www.w3era.com/tool/en/backlink-maker) | Older, better-known sites. | Hard, leave for later |
@@ -77,8 +77,8 @@ Checked on 4 December 2026. These sites came up in a US web search, so the order
 ### Step 1: fix what holds us back
 
 - [ ] **Make the DA/PA checker work.** Add the Moz (TEQTOP) key and a new Open PageRank key in Vercel, then redeploy.
-- [ ] **Put a free YouTube tool on `/youtube-backlink-generator`.** Add a box for the video link and give 3 free links a day, the same as for websites. *Needs a decision: YouTube mode is paid only today.*
-- [ ] **Allow one DA/PA check and one audit without signing in.** People searching for a free checker leave when they must sign in first. *Needs a decision: both ask for sign-in today.*
+- [x] **Put a free YouTube tool on `/youtube-backlink-generator`.** The page has a box for the video link, and free accounts get 3 links a day. *Built 4 Dec 2026. Counts once it is live.*
+- [x] **Allow one DA/PA check and one audit without signing in.** People searching for a free checker leave when they must sign in first. *Built 4 Dec 2026. Counts once it is live.*
 - [ ] **Request indexing** in Search Console for `/website-audit`, `/pricing`, `/website-indexing-tool` and `/chrome-extension`.
 
 ### Step 2: make our pages better than theirs
@@ -118,3 +118,4 @@ Write down each SEO change here, so we can see what moved the positions.
 | Date | Change |
 |---|---|
 | 4 Dec 2026 | Started tracking. Found the DA/PA checker without data and the YouTube tool behind a paid plan. |
+| 4 Dec 2026 | Built, not live yet: free YouTube links (3 a day) with a video box on `/youtube-backlink-generator`, a new title on that page, and one DA/PA check and one audit without signing in. Add the date it goes live here. |

@@ -137,13 +137,13 @@ We compared three YouTube backlink generators on what they produce, what they co
 
 | Tool | Price | Signup | What you get | Live view | Export |
 |---|---|---|---|---|---|
-| Backlink Generator (YouTube mode) | Paid plans, from ₹99 for 30 days | Yes, Pro account | Video ID submitted across the full Pro library | Yes | CSV and TXT, plus run history |
+| Backlink Generator (YouTube mode) | 3 free links a day; paid plans from ₹99 for 30 days | Yes, free account | Video ID submitted to public video pages | Yes | CSV and TXT, plus run history |
 | Lenostube YouTube Backlink Generator | Free | No | Backlinks and embeds for your video, copyable list | Not stated | Copy list |
 | SmallSEOTools YouTube Backlink Generator | Free | Not stated | Automated backlinks for a video URL | Not stated | Not stated |
 
 ## 1. Backlink Generator YouTube mode: best for a transparent, repeatable workflow
 
-Our [YouTube backlink generator](/youtube-backlink-generator) is part of every paid Backlink Generator plan. Paste a youtube.com watch link or a youtu.be short link; the tool validates it, extracts the video ID and runs it through every supported public video lookup template.
+Our [YouTube backlink generator](/youtube-backlink-generator) gives you 3 free links a day with a free account, and paid plans run every video page we have. Paste a youtube.com watch link, a Shorts link or a youtu.be link; the tool validates it, extracts the video ID and sends it to public video pages.
 
 **Why it ranks first:**
 
@@ -574,7 +574,7 @@ A generator is the first step, not the last. Learn what these links are in [what
 ## FAQ
 
 ### Do I need an account?
-Yes, a free one. Sign in with Google or email to get 3 free links every day, no credit card. A paid plan (from ₹99 for 30 days) unlocks unlimited runs, far more sources, YouTube mode and run history.
+Yes, a free one. Sign in with Google or email to get 3 free links every day, no credit card. A paid plan (from ₹99 for 30 days) unlocks unlimited runs, far more sources for websites and YouTube videos, and run history.
 
 ### Can I use it for client websites?
 Yes, as long as the client has authorised it. The CSV export makes a simple client report.

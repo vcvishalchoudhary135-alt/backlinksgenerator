@@ -2003,6 +2003,7 @@ footer .footer-grid a.button-primary, footer .footer-grid a.button-primary:hover
 .audit-hero-copy > p { max-width: 620px; margin: 0; color: #bdb8d4; font-size: 17px; line-height: 1.65; }
 
 .audit-form { max-width: 680px; margin-top: 28px; padding: 16px; display: grid; gap: 12px; border-radius: 18px; color: #17152b; background: #fff; box-shadow: 0 26px 80px rgba(4,3,14,.34); }
+.youtube-form { margin-left: auto; margin-right: auto; text-align: left; }
 .audit-form-row { display: grid; grid-template-columns: 1fr auto; gap: 10px; }
 .audit-input { min-height: 54px; padding: 0 14px; display: flex; align-items: center; gap: 10px; border: 1px solid #e6e3ee; border-radius: 12px; background: #f8f8fc; transition: .2s ease; }
 .audit-input:focus-within { border-color: #6047f5; box-shadow: 0 0 0 4px rgba(96,71,245,.12); }

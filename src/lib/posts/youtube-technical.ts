@@ -80,7 +80,7 @@ Playlists group related videos so viewers keep watching your channel instead of 
 
 External traffic from your website, newsletter, WhatsApp channel or community posts gives a new video its first viewers. You can also embed the video on a relevant page of your site. Our list of [free ways to promote a YouTube video](/blog/promote-youtube-video-free) covers twelve options in detail.
 
-Some creators also use discovery backlinks to give the video URL more public mentions. The [Backlink Generator YouTube mode](/youtube-backlink-generator) (a Pro feature) accepts youtube.com/watch?v= and youtu.be links and submits the video to public lookup pages. It does not guarantee views or rankings, and we explain why in [do YouTube backlinks work](/blog/do-youtube-backlinks-work).
+Some creators also use discovery backlinks to give the video URL more public mentions. The [Backlink Generator YouTube mode](/youtube-backlink-generator) (3 free links a day) accepts youtube.com/watch?v= and youtu.be links and submits the video to public lookup pages. It does not guarantee views or rankings, and we explain why in [do YouTube backlinks work](/blog/do-youtube-backlinks-work).
 
 ## Step 10: Review and update
 
@@ -159,7 +159,7 @@ A simple test: would a real person ever see and click this link? If the answer i
 3. **Earn editorial links.** Reach out to bloggers who write about the topic and offer the video as a resource.
 4. **Add discovery links for coverage.** Use an automated tool to create public mentions of the video URL so crawlers have more paths to it.
 
-For step 4, [Backlink Generator](/youtube-backlink-generator) has a YouTube mode in the Pro plan. It accepts youtube.com/watch?v= and youtu.be links, validates the video ID, and submits the video URL to public lookup pages while you watch each one load. Results can be exported as CSV or TXT, and each linking domain shows its Tranco popularity rank. We are clear about the limits: these are mostly nofollow discovery mentions, and they do not guarantee rankings, views or indexing.
+For step 4, [Backlink Generator](/youtube-backlink-generator) has a YouTube mode with 3 free links a day with a free account. It accepts youtube.com/watch?v= and youtu.be links, validates the video ID, and submits the video URL to public lookup pages while you watch each one load. Results can be exported as CSV or TXT, and each linking domain shows its Tranco popularity rank. We are clear about the limits: these are mostly nofollow discovery mentions, and they do not guarantee rankings, views or indexing.
 
 If you want to compare tools for this job, our guide to the [best YouTube backlink generators](/blog/best-youtube-backlink-generators) covers the options side by side.
 
@@ -251,7 +251,7 @@ If your video explains something well, bloggers writing about the topic may embe
 
 ### 12. Create discovery links to the video URL
 
-Discovery links are public mentions of a URL on pages such as site statistics, WHOIS, SEO analysis and archive pages. They give search engine crawlers more paths to find your video page. The [Backlink Generator YouTube mode](/youtube-backlink-generator), part of the Pro plan, accepts youtube.com/watch?v= and youtu.be links, validates the video ID and submits it to public lookup pages while you watch each link load. You can export the results as CSV or TXT.
+Discovery links are public mentions of a URL on pages such as site statistics, WHOIS, SEO analysis and archive pages. They give search engine crawlers more paths to find your video page. The [Backlink Generator YouTube mode](/youtube-backlink-generator), free for 3 links a day, accepts youtube.com/watch?v= and youtu.be links, validates the video ID and submits it to public lookup pages while you watch each link load. You can export the results as CSV or TXT.
 
 Be realistic about this one: these are mostly nofollow discovery mentions. They do not bring viewers on their own and do not guarantee rankings. Use them alongside the ideas above, not instead of them. Our article on [whether YouTube backlinks work](/blog/do-youtube-backlinks-work) explains the limits honestly.
 

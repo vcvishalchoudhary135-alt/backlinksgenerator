@@ -41,9 +41,9 @@ export const PLANS: Record<Tier, { name: string; short: string; links: number | 
   mid: { name: "Pro Plus", short: "PLUS", links: 30_000, linksLabel: "30,000", monthly: 500, yearly: 5000 },
   pro: { name: "Coach", short: "COACH", links: null, linksLabel: LIBRARY_LABEL, monthly: 1799, yearly: 17_990 },
 };
-// What a buyer can choose; checkout shows yearly first.
+// What a buyer can choose. Monthly is selected first (the cheaper first purchase); yearly is one click away.
 export type BillingPeriod = "monthly" | "yearly";
-export const DEFAULT_PERIOD: BillingPeriod = "yearly";
+export const DEFAULT_PERIOD: BillingPeriod = "monthly";
 export const YEARLY_SAVING = "2 months free";
 export const periodPrice = (tier: Tier, period: BillingPeriod) => (period === "yearly" ? PLANS[tier].yearly : PLANS[tier].monthly);
 // "30 days" / "1 year", and "/ 30 days" style suffixes.

@@ -6,8 +6,7 @@ const page: IntentPage = {
   path: "/submit-website-to-search-engines",
   title: "Submit Your Website to Search Engines Free (Google, Bing & More)",
   description: "How to submit your website to Google, Bing, Yahoo, DuckDuckGo and Yandex for free, step by step, plus how discovery links help new sites get found faster.",
-  eyebrow: "SUBMIT YOUR WEBSITE",
-  h1: "Submit your website to search engines, free.",
+  h1: "Submit your website to search engines, free",
   lead: "There's no single \"submit to all search engines\" button anymore. Here is what actually works in 2026, for each search engine, and how to help crawlers find you faster.",
   cta: { label: "Create discovery links free", href: "/generator" },
   secondary: { label: "Check your site first", href: "/website-audit" },
@@ -54,9 +53,9 @@ Submitting tells search engines your pages exist; it doesn't make them crawl soo
     ["Do I need to submit to Yahoo and DuckDuckGo separately?", "No. Yahoo search uses Bing's index, and Bing is one of DuckDuckGo's main sources, so Bing Webmaster Tools covers them."],
     ["How often should I resubmit my sitemap?", "You don't need to resubmit it after every change. Search engines re-read a submitted sitemap regularly. Resubmit only if its address changes."],
     ["Will submitting my site make it rank?", "No. Submitting helps search engines find your pages; rankings depend on content, relevance and links. Nobody can honestly guarantee a ranking."],
-    ["What does the free plan include?", `${FREE_LINKS} discovery links every day and one full website audit with a free account. Paid plans start at ₹99 for 30 days.`],
+    ["What does the free plan include?", `${FREE_LINKS} discovery links every day and one full website audit with a free account. Paid plans start at ₹99 for 7 days.`],
   ],
-  ctaBand: { title: "Submitted? Now give crawlers a path in.", text: `${FREE_LINKS} free discovery links every day with a free account. No card needed.` },
+  ctaBand: { title: "Submitted? Now give crawlers a path in", text: `${FREE_LINKS} free discovery links every day with a free account. No card needed.` },
 };
 
 export const metadata = intentMetadata(page);

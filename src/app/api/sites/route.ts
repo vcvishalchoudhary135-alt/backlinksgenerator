@@ -1,3 +1,4 @@
+import { track } from "../../../lib/server/activity";
 import { db, fail, HttpError, requireUser } from "../../../lib/server/supabase-admin";
 import { MILESTONES, saveSite, siteDetails, weekStreak } from "../../../lib/server/sites";
 import { youtubeId } from "../../../lib/server/templates";
@@ -76,6 +77,7 @@ export async function POST(request: Request) {
       const { error } = await db().from("lp_sites").update(details).eq("id", id).eq("user_id", user.id);
       if (error) console.warn("Site name/category not saved:", error.message);
     }
+    await track("site", user.id, `Added ${url.hostname.replace(/^www\./, "")}`, { request });
     return Response.json({ id });
   } catch (cause) {
     return fail(cause);

@@ -1,3 +1,4 @@
+import { track } from "../../../lib/server/activity";
 import { fail, HttpError } from "../../../lib/server/supabase-admin";
 import { mailConfigured, sendMail } from "../../../lib/server/mail";
 import { contactEmail } from "../../../lib/server/email-templates";
@@ -21,6 +22,7 @@ export async function POST(request: Request) {
       subject: `[Backlink Generator] ${topic} — ${firstName} ${lastName}`.trim(),
       ...contactEmail({ name: `${firstName} ${lastName}`.trim(), email, topic, message }),
     });
+    await track("support", null, `Contact form: ${topic}`, { request });
     return Response.json({ ok: true });
   } catch (cause) {
     return fail(cause);

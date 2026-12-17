@@ -7,7 +7,7 @@ import AuthorityTool from "./authority-tool";
 
 const path = "/domain-authority-checker";
 const title = "Free Domain Authority Checker – Estimated Scores for 10 Sites";
-const description = "Compare up to 10 websites at once, free. See an estimated authority score, Tranco popularity rank and domain age for each one. First check needs no sign-in.";
+const description = "Compare up to 10 websites at once, free. See an estimated authority score, Tranco popularity rank and domain age for each one. Free with an account, no credit card.";
 
 export const metadata: Metadata = {
   title: { absolute: title },
@@ -23,7 +23,7 @@ const faqs = [
   ["How is the score calculated?", "If the website is in the Tranco list of popular sites, its rank sets the score. Smaller sites aren't in that list, so they get 1 to 20 based on the age of the domain. If link data from Open PageRank is available, we use that instead. Every estimate is marked “Est.”."],
   ["What is Tranco rank?", "Tranco is a research ranking of popular websites, combining several popularity lists over 30 days. A lower number means a more popular website. Most small and new websites are unranked, which is normal."],
   ["Why does domain age matter?", "Domain age is the time since the domain was first registered, read from public RDAP records. Older domains have had more time to earn links. Age alone doesn't make a site trustworthy, but a very new domain with a high score deserves a closer look."],
-  ["Is it free?", "Yes. Your first check, with up to 10 domains, needs no sign-in. After that, a free account (Google or email, no credit card) lets you keep checking. Each visitor can run 15 checks every 10 minutes."],
+  ["Is it free?", "Yes. You can check up to 10 domains at once with a free account (Google or email, no credit card). Without an account you see a short preview of the result. Each visitor can run 15 checks every 10 minutes."],
 ];
 
 const body = `
@@ -83,11 +83,9 @@ export default function DomainAuthorityChecker() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <div className="inner-page">
         <section className="inner-hero tool-hero">
-          <div className="inner-orb one" /><div className="inner-orb two" />
           <div className="container">
-            <span className="eyebrow">FREE SEO TOOL</span>
-            <h1>Free Domain Authority Checker.</h1>
-            <p>Compare up to 10 websites with an estimated authority score, popularity rank and domain age. Free, and your first check needs no sign-in.</p>
+            <h1>Free Domain Authority Checker</h1>
+            <p>Compare up to 10 websites with an estimated authority score, popularity rank and domain age. Free with an account, no credit card.</p>
           </div>
         </section>
         <section className="tool-section">
@@ -98,13 +96,13 @@ export default function DomainAuthorityChecker() {
         </section>
         <section className="inner-section soft">
           <div className="container faq-layout">
-            <div><span className="eyebrow">FAQ</span><h2>Authority checker questions</h2></div>
+            <div><h2>Authority checker questions</h2></div>
             <div className="faq-list">
               {faqs.map(([q, a], index) => <details className="faq-item" key={q} open={index === 0}><summary>{q}</summary><p>{a}</p></details>)}
             </div>
           </div>
         </section>
-        <section className="marketing-cta"><div className="container"><div><span className="eyebrow">FREE</span><h2>Grow your own authority.</h2><p>Create 100 discovery backlinks free, and see the Tranco rank of every linking site.</p></div><Link className="button button-primary button-large" href="/generator">Open the backlink generator</Link></div></section>
+        <section className="marketing-cta"><div className="container"><div><h2>Grow your own authority</h2><p>Get 3 free discovery backlinks every day, and see the Tranco rank of every linking site.</p></div><Link className="button button-primary button-large" href="/generator">Open the backlink generator</Link></div></section>
       </div>
     </MarketingShell>
   );

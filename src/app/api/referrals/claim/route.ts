@@ -1,3 +1,4 @@
+import { track } from "../../../../lib/server/activity";
 import { db, fail, HttpError, requireUser } from "../../../../lib/server/supabase-admin";
 import { usageIds } from "../../../../lib/server/tool-quota";
 
@@ -33,6 +34,7 @@ export async function POST(request: Request) {
       if (/duplicate key|unique/i.test(error.message)) return Response.json({ ok: false, reason: "already" });
       throw error;
     }
+    await track("referral", user.id, held ? "Same device as the inviter, so it is held" : "", { request });
     return Response.json({ ok: true, held });
   } catch (cause) {
     return fail(cause);

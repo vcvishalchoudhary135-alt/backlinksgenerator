@@ -1,6 +1,5 @@
 /* Chart styles, shared by the admin dashboard and the customer Analytics page. */
 :root { --chart: #6047f5; --chart-hover: #4932cf; --track: #eeebfb; }
-:root[data-theme="dark"] { --chart: #8d7aff; --chart-hover: #a89bff; --track: #1f1a33; }
 .ad-chart { position: relative; width: 100%; }
 .ad-chart svg { display: block; overflow: visible; }
 .ad-grid { stroke: var(--line); stroke-width: 1; }

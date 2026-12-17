@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { guestCheckUsed, markGuestCheck, TOOL_PATHS } from "../../lib/tool-intent";
@@ -10,7 +11,7 @@ import {
 } from "lucide-react";
 import { supabase } from "../../lib/supabase";
 import { LIBRARY_LABEL, PRICE_MONTHLY, PRICE_MONTHLY_REGULAR } from "../../lib/site";
-import { SignInGate, UpgradeModal, useAuth } from "../routes";
+import { ResultLock, SignInGate, UpgradeModal, useAuth } from "../routes";
 import { Bot as BotIcon, Gauge as GaugeIcon, Wrench as WrenchIcon, Columns3, Files, ListPlus, FileSearch, Image as ImageIcon, X as XIcon } from "lucide-react";
 import AuditModes, { type BatchMode, type PageReport } from "./audit-modes";
 import { BuiltWith, ChecksDonut, IssuesByArea, IssuesByImpact, PageMakeup } from "./audit-charts";
@@ -237,7 +238,7 @@ function HeroPreview() {
       <div className="audit-bars static">
         {sample.map(([name, score]) => <div className={`audit-bar-row ${band(score).tone}`} key={name}><span className="audit-bar-name">{name}</span><span className="audit-bar-track"><i style={{ width: `${score}%` }} /></span><span className="audit-bar-value">{score}</span></div>)}
       </div>
-      <div className="audit-hero-visual-pdf"><FileDown /> PDF report with screenshots <span><Crown /> PRO</span></div>
+      <div className="audit-hero-visual-pdf"><FileDown /> PDF report with screenshots <span><Crown /> Paid</span></div>
     </div>
   );
 }
@@ -277,6 +278,12 @@ function FactsCard({ report }: { report: Report }) {
 }
 
 // mode "form": the public page; submitting opens the dashboard audit, which runs it.
+const GATE_PERKS: [ReactNode, string, string][] = [
+  [<GaugeIcon key="g" />, "SEO score out of 100", "65+ checks across meta, content, links and speed"],
+  [<WrenchIcon key="w" />, "A fix for every issue", "Plain-English steps, most important first"],
+  [<BotIcon key="b" />, "AI search readiness", "See if ChatGPT and Google AI can read your page"],
+];
+
 export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" }) {
   const router = useRouter();
   const { session, profile, loading: authLoading } = useAuth();
@@ -354,7 +361,7 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
 
   // Links like /tools/audit?url=example.com (from the Chrome extension) fill in the site and run it in the
   // dashboard. On the public page the link only fills in the box: the audit itself runs in the dashboard.
-  // Signed-out visitors get one audit; after that they see the site filled in and the sign-in popup, and after
+  // Signed-out visitors get one audit, shown for a moment before the sign-in popup; after that they see the site filled in and the sign-in popup, and after
   // signing in they come back to this same link and the audit runs.
   const linkTarget = useRef<string | null>(null);
   const linkRan = useRef(false);
@@ -367,10 +374,13 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
     }
     const target = linkTarget.current;
     if (mode === "full" && !linkRan.current) {
-      const saved = loadSession<{ report: Report; speed: Speed | null }>();
+      const saved = loadSession<{ report: Report; speed: Speed | null; guest?: boolean }>();
       if (saved?.report && (!target || sameUrl(target, saved.report.url) || sameUrl(target, saved.report.finalUrl))) {
         linkRan.current = true;
         setReport(saved.report); setSpeed(saved.speed ?? null); setStatus("issues"); setCategory("all");
+        // Run as a guest and now signed in: show that same report (it doesn't use up the free audit)
+        // and add the speed test, which guests don't wait for.
+        if (session && saved.guest) startSpeed(saved.report);
         return;
       }
     }
@@ -391,6 +401,13 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
     runAudit(url);
   }
 
+  function startSpeed(data: Report) {
+    setSpeedState("loading");
+    post<Speed>("/api/tools/pagespeed", { url: data.finalUrl, fullPage: true })
+      .then(result => { setSpeed(result); setSpeedState("idle"); if (mode === "full") saveSession({ report: data, speed: result }); })
+      .catch(cause => { setSpeedError((cause as Error).message); setSpeedState("error"); });
+  }
+
   async function runAudit(target: string) {
     setError("");
     setPaywall("");
@@ -406,17 +423,12 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
       const data = await post<Report>("/api/tools/site-audit", { url: target });
       setReport(data);
       if (!session) markGuestCheck("audit");
-      if (mode === "full") { saveSession({ report: data, speed: null }); recordHistory(data); }
+      if (mode === "full") { saveSession({ report: data, speed: null, guest: !session }); recordHistory(data); }
       if (data.usage) setUsage(data.usage);
       setStatus("issues");
       setCategory("all");
       // Google's test is slow, so it starts once the audit is in and fills in when ready.
-      if (withSpeed && !data.teaser) {
-        setSpeedState("loading");
-        post<Speed>("/api/tools/pagespeed", { url: data.finalUrl, fullPage: true })
-          .then(result => { setSpeed(result); setSpeedState("idle"); if (mode === "full") saveSession({ report: data, speed: result }); })
-          .catch(cause => { setSpeedError((cause as Error).message); setSpeedState("error"); });
-      }
+      if (withSpeed && !data.teaser && session) startSpeed(data);
       requestAnimationFrame(() => resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
     } catch (cause) {
       if (cause instanceof ApiError && cause.status === 402) {
@@ -433,7 +445,7 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
 
   async function downloadReport() {
     if (!report) return;
-    if (!pro) return setUpsell({ title: "Download the PDF report", copy: "Pro adds a branded PDF report with desktop and mobile screenshots, charts and every fix, ready to send to a client or developer. You also get unlimited audits." });
+    if (!pro) return setUpsell({ title: "Download the PDF report", copy: "Every paid plan adds a branded PDF report with desktop and mobile screenshots, charts and every fix, ready to send to a client or developer. You also get unlimited audits." });
     setDownloading(true);
     setError("");
     try {
@@ -459,7 +471,7 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
 
   function downloadCsv() {
     if (!report) return;
-    if (!pro) return setUpsell({ title: "Export the audit", copy: "CSV export and branded PDF reports are part of Pro, along with unlimited audits." });
+    if (!pro) return setUpsell({ title: "Export the audit", copy: "CSV export and branded PDF reports are part of every paid plan, along with unlimited audits." });
     const cell = (value: string) => `"${value.replace(/"/g, '""')}"`;
     const csv = ["category,check,status,impact,result,how_to_fix", ...report.checks.map(c =>
       [cell(report.categories.find(cat => cat.key === c.category)?.name ?? c.category), cell(c.title), c.status, c.impact, cell(c.value), cell(c.advice)].join(","),
@@ -491,18 +503,18 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
         <div className="container audit-hero-grid">
           <div className="audit-hero-copy">
             <span className="eyebrow"><ScanSearch /> FREE SEO TOOL</span>
-            <h1>Website SEO Audit: <span>65+ checks</span> in one report.</h1>
+            <h1>Website SEO Audit: <span>65+ checks</span> in one report</h1>
             <p>Get an SEO score with clear fixes for meta tags, content, links, speed, security, Core Web Vitals and AI search. Sign in free and the audit opens in your dashboard; your first full audit is free.</p>
             {mode === "full" && (
               <div className="audit-modes" role="tablist" aria-label="Audit mode">
                 {([["single", FileSearch, "Single page"], ["pages", Files, "All pages (sitemap)"], ["list", ListPlus, "URL list"], ["compare", Columns3, "Compare sites"]] as const).map(([key, Icon, label]) => (
-                  <button type="button" role="tab" key={key} aria-selected={auditMode === key} className={auditMode === key ? "active" : ""} onClick={() => setAuditMode(key)}><Icon /> {label}{key !== "single" && !pro && <span className="mode-pro"><Crown /> PRO</span>}</button>
+                  <button type="button" role="tab" key={key} aria-selected={auditMode === key} className={auditMode === key ? "active" : ""} onClick={() => setAuditMode(key)}><Icon /> {label}{key !== "single" && !pro && <span className="mode-pro"><Crown /> PAID</span>}</button>
                 ))}
               </div>
             )}
             {mode === "full" && (["pages", "list", "compare"] as const).map(m => (
               <div key={`${m}-${resetKey}`} hidden={auditMode !== m}>
-                <AuditModes mode={m} active={auditMode === m} onNew={newAudit} onUpgrade={() => setUpsell({ title: "Audit many pages at once", copy: "Pro checks every page in your sitemap, your own URL list (up to 25 pages) or up to 5 websites side by side, with charts and CSV export. Plus unlimited single-page audits and PDF reports." })} onRan={() => setBatchRan(r => ({ ...r, [m]: true }))} pro={!!pro} signedIn={!!session} initialUrl={url}
+                <AuditModes mode={m} active={auditMode === m} onNew={newAudit} onUpgrade={() => setUpsell({ title: "Audit many pages at once", copy: "Paid plans check every page in your sitemap, your own URL list (up to 25 pages) or up to 5 websites side by side, with charts and CSV export. Plus unlimited single-page audits and PDF reports." })} onRan={() => setBatchRan(r => ({ ...r, [m]: true }))} pro={!!pro} signedIn={!!session} initialUrl={url}
                   onOpen={(r: PageReport) => { setReport(r as unknown as Report); setSpeed(null); setSpeedState("idle"); setStatus("issues"); setCategory("all"); setBackTo(m); setAuditMode("single"); requestAnimationFrame(() => resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })); }}
                   onPaywall={message => { setPaywall(message); loadUsage(); }}
                   onNeedSignIn={() => { setSignInNext(TOOL_PATHS.audit); setSignIn(true); }} />
@@ -523,10 +535,10 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
                   Include Core Web Vitals (Google, mobile)
                 </label>
                 <span className={`audit-quota ${pro ? "pro" : usage?.remaining === 0 ? "empty" : ""}`}>
-                  {pro ? <><Crown /> Pro · unlimited audits</>
-                    : usage?.remaining === 0 && session ? <><Lock /> Free audit used · Pro is unlimited</>
+                  {pro ? <><Crown /> Paid plan · unlimited audits</>
+                    : usage?.remaining === 0 && session ? <><Lock /> Free audit used · paid plans are unlimited</>
                     : session ? <><Zap /> 1 free full audit</>
-                    : usage && guestCheckUsed("audit") ? <><Zap /> Sign in free for your next audit</> : <><Zap /> 1 free audit · no sign-in needed</>}
+                    : usage && guestCheckUsed("audit") ? <><Zap /> Sign in free for your next audit</> : <><Zap /> Free audit · sign in to see the full report</>}
                 </span>
               </div>
               {loading && (
@@ -542,10 +554,10 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
                 <span className="audit-paywall-icon"><Lock /></span>
                 <div>
                   <strong>{paywall}</strong>
-                  <p>Paid plans give you unlimited audits, PDF reports with screenshots, up to {LIBRARY_LABEL} backlink sources and full YouTube runs, from ₹{PRICE_MONTHLY} for 30 days. One-time payment, no auto-renewal.</p>
+                  <p>Paid plans give you unlimited audits, PDF reports with screenshots, up to {LIBRARY_LABEL} backlink sources and full YouTube runs, from ₹{PRICE_MONTHLY} for 7 days. One-time payment, no auto-renewal.</p>
                   <div className="audit-paywall-actions">
                     <button type="button" className="button button-gold" onClick={() => setUpsell(LIMIT_UPSELL)}><Crown /> See plans</button>
-                    {!session && <Link className="button button-secondary" href="/login">I already have Pro</Link>}
+                    {!session && <Link className="button button-secondary" href="/login">I already have a plan</Link>}
                   </div>
                 </div>
               </div>
@@ -554,7 +566,7 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
               <li><CircleCheck /> 65+ checks in 8 areas</li>
               <li><Gauge /> Core Web Vitals</li>
               <li><Bot /> AI search readiness</li>
-              <li><FileDown /> PDF report on Pro</li>
+              <li><FileDown /> PDF report on paid plans</li>
             </ul>
           </div>
           <HeroPreview />
@@ -564,6 +576,7 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
       {mode === "full" && auditMode !== "single" && <section className="audit-results-section am-section"><div className="container" id="am-results" /></section>}
 
       {report && p && overall && auditMode === "single" && (
+        <ResultLock next={`${TOOL_PATHS.audit}?url=${encodeURIComponent(report.url)}`} site={report.finalUrl} perks={GATE_PERKS}>
         <section className="audit-results-section" ref={resultsRef}>
           <div className="container audit-results">
             {backTo && <button type="button" className="button button-secondary am-back" onClick={() => { setAuditMode(backTo); setReport(null); }}>← Back to {backTo === "compare" ? "the comparison" : "all pages"}</button>}
@@ -585,7 +598,7 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
               ) : (
               <div className="audit-actions">
                 <button type="button" className="button button-primary" onClick={downloadReport} disabled={downloading}>
-                  {downloading ? <><LoaderCircle className="spin" /> Building PDF (~20 s)…</> : <><FileDown /> PDF report {!pro && <span className="audit-pro-tag"><Crown /> PRO</span>}</>}
+                  {downloading ? <><LoaderCircle className="spin" /> Building PDF (~20 s)…</> : <><FileDown /> PDF report {!pro && <span className="audit-pro-tag"><Crown /> PAID</span>}</>}
                 </button>
                 <button type="button" className="button button-secondary" onClick={downloadCsv}><Download /> CSV {!pro && <Lock className="audit-lock" />}</button>
                 {mode === "full" && session && <button type="button" className="button button-secondary" onClick={addSite} disabled={siteSaved === "saving" || siteSaved === "saved"}>{siteSaved === "saved" ? <><Check /> In my websites</> : siteSaved === "saving" ? <><LoaderCircle className="spin" /> Adding…</> : siteSaved === "error" ? <>Couldn&apos;t add, retry</> : <><Globe /> Add to my websites</>}</button>}
@@ -795,19 +808,20 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
             {!pro && !report.teaser && (
               <div className="audit-pro-banner">
                 <div>
-                  <span className="audit-pro-tag"><Crown /> PRO</span>
+                  <span className="audit-pro-tag"><Crown /> PAID</span>
                   <h3>Send a professional PDF report</h3>
                   <p>Branded cover with desktop and mobile screenshots, score charts, Core Web Vitals and every fix explained. Plus unlimited audits, up to {LIBRARY_LABEL} backlink sources and full YouTube runs.</p>
                   <ul><li><Check /> Unlimited audits</li><li><Check /> PDF and CSV export</li><li><Check /> One-time payment, no auto-renewal</li></ul>
                 </div>
                 <div className="audit-pro-cta">
-                  <strong>{PRICE_MONTHLY_REGULAR && <s className="was-price">₹{PRICE_MONTHLY_REGULAR}</s>}₹{PRICE_MONTHLY}<small> / 30 days</small></strong>
+                  <strong>{PRICE_MONTHLY_REGULAR && <s className="was-price">₹{PRICE_MONTHLY_REGULAR}</s>}₹{PRICE_MONTHLY}<small> / 7 days</small></strong>
                   <button type="button" className="button button-gold button-large" onClick={() => setUpsell(PRO_UPSELL)}><Crown /> See plans</button>
                 </div>
               </div>
             )}
           </div>
         </section>
+        </ResultLock>
       )}
 
       {fullShot && speed?.screenshots?.fullPage && (
@@ -822,13 +836,9 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
       {upsell && <UpgradeModal title={upsell.title} copy={upsell.copy} onClose={() => setUpsell(null)} />}
       {signIn && <SignInGate
         title={!session ? "Sign in to run your audit" : "Unlock your full SEO report"}
-        copy={!session ? "Create your free account in seconds. Your audit starts right here as soon as you're in." : "Sign in free to see every check with its fix. Your audit re-runs automatically when you're back."}
+        copy={!session ? "Create your account and pick a plan. Your audit then starts right here." : "Sign in to see every check with its fix. Your audit re-runs automatically when you're back."}
         site={url}
-        perks={[
-          [<GaugeIcon key="g" />, "SEO score out of 100", "65+ checks across meta, content, links and speed"],
-          [<WrenchIcon key="w" />, "A fix for every issue", "Plain-English steps, most important first"],
-          [<BotIcon key="b" />, "AI search readiness", "See if ChatGPT and Google AI can read your page"],
-        ]}
+        perks={GATE_PERKS}
         next={signInNext} onClose={() => setSignIn(false)} />}
     </>
   );

@@ -49,20 +49,18 @@ export default function BlogIndex() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <div className="inner-page">
         <section className="inner-hero">
-          <div className="inner-orb one" /><div className="inner-orb two" />
           <div className="container">
-            <span className="eyebrow">BLOG</span>
-            <h1>Backlink and SEO guides, without the hype.</h1>
+            <h1>Backlink and SEO guides, without the hype</h1>
             <p>Tool comparisons, step-by-step guides and plain explanations of what free backlinks can and cannot do for your website.</p>
           </div>
         </section>
         <section className="inner-section">
           <div className="container">
             <Link className="blog-featured" href={`/blog/${featured.slug}`}>
-              <small>{featured.category.toUpperCase()} · FEATURED</small>
+              <small>Start here</small>
               <h2>{featured.title}</h2>
               <p>{featured.description}</p>
-              <span>Read article · {featured.readingMinutes} min</span>
+              <span>{featured.readingMinutes} min read</span>
             </Link>
             <nav className="blog-categories" aria-label="Blog categories">
               {groups.map(([category, items]) => <a href={`#${slugify(category)}`} key={category}>{category} <span>{items.length}</span></a>)}
@@ -73,10 +71,9 @@ export default function BlogIndex() {
                 <div className="blog-grid">
                   {items.map(post => (
                     <Link className="blog-card" href={`/blog/${post.slug}`} key={post.slug}>
-                      <small>{post.category.toUpperCase()}</small>
                       <h3>{post.title}</h3>
                       <p>{post.description}</p>
-                      <span><time dateTime={post.published}>{formatDate(post.published)}</time> · {post.readingMinutes} min read</span>
+                      <span><time dateTime={post.published}>{formatDate(post.published)}</time>, {post.readingMinutes} min read</span>
                     </Link>
                   ))}
                 </div>

@@ -8,8 +8,7 @@ const page: IntentPage = {
   path: "/chrome-extension",
   title: "Free SEO Chrome Extension – SEO Checker, Authority, AI & Sitemap Check",
   description: "Free SEO Chrome extension: one-click SEO check of any page, AI search readiness, technology detection, page speed, authority, Google results and Google Maps checks. No login needed.",
-  eyebrow: "FREE CHROME EXTENSION",
-  h1: "SEO checks for any page, in one click.",
+  h1: "SEO checks for any page, in one click",
   lead: "Click the Backlink Generator icon on any website, Google search page or Google Maps listing. See the SEO score, what to fix, how AI search sees the page, what the site is built with and how strong it is.",
   cta: published ? { label: "Add to Chrome – it's free", href: CHROME_EXTENSION_URL } : { label: "Coming soon · try the free audit", href: "/website-audit" },
   secondary: { label: "Create free backlinks", href: "/generator" },
@@ -58,7 +57,7 @@ The extension only reads a page when you click its icon. Checks run in your brow
     ["Why does it ask for permission to read websites?", "Only for checks that need to fetch other pages, like broken links. Chrome asks you first, and you can say no."],
     ["How is it different from the website audit?", "The extension checks the page you're on instantly, including content added by JavaScript. The website audit runs 65+ server-side checks and gives you a shareable PDF report."],
   ],
-  ctaBand: { title: "Check any page's SEO in one click.", text: `Free, no login. Then create ${FREE_LINKS} free discovery backlinks every day for your own site.` },
+  ctaBand: { title: "Check any page's SEO in one click", text: `Free, no login. Then create ${FREE_LINKS} free discovery backlinks every day for your own site.` },
 };
 
 export const metadata = intentMetadata(page);

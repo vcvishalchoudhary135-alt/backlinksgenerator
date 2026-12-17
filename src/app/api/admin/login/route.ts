@@ -1,3 +1,4 @@
+import { track } from "../../../../lib/server/activity";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { db, fail, HttpError } from "../../../../lib/server/supabase-admin";
@@ -34,6 +35,7 @@ export async function POST(request: Request) {
     const email = String(body.email ?? "").trim();
     const password = String(body.password ?? "");
     if (!same(email.toLowerCase(), adminEmail.toLowerCase()) || !same(password, adminPassword)) {
+      await track("admin", null, "Wrong admin password", { request });
       await new Promise(resolve => setTimeout(resolve, 600)); // slow down guessing
       throw new HttpError(401, "Wrong email or password.");
     }
@@ -62,6 +64,7 @@ export async function POST(request: Request) {
       session = retry.data.session;
     }
 
+    await track("admin", null, "Admin signed in", { request });
     return Response.json({ access_token: session.access_token, refresh_token: session.refresh_token });
   } catch (cause) {
     return fail(cause);

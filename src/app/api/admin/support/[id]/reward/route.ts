@@ -1,3 +1,4 @@
+import { track } from "../../../../../../lib/server/activity";
 import { UUID } from "../../../../../../lib/server/support";
 import { db, fail, HttpError, requireAdmin } from "../../../../../../lib/server/supabase-admin";
 
@@ -14,6 +15,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       if (known) throw new HttpError(409, /duplicate key/i.test(error.message) ? "This idea was already rewarded." : error.message.replace(/^.*?:\s*/, ""));
       throw error;
     }
+    const { data: ticket } = await db().from("lp_tickets").select("ref, user_id").eq("id", id).maybeSingle();
+    await track("admin", ticket?.user_id ?? null, `Rewarded the idea in ticket ${ticket?.ref ?? id.slice(0, 8)}`);
     return Response.json({ ok: true, pro_until: data });
   } catch (cause) {
     return fail(cause);

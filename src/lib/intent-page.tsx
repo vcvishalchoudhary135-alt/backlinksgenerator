@@ -10,7 +10,6 @@ export type IntentPage = {
   path: string;
   title: string;          // <title>, keyword first
   description: string;    // meta description
-  eyebrow: string;
   h1: string;
   lead: string;
   cta: { label: string; href: string };
@@ -48,9 +47,7 @@ export function IntentPageView({ page }: { page: IntentPage }) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <div className="inner-page">
         <section className="inner-hero">
-          <div className="inner-orb one" /><div className="inner-orb two" />
           <div className="container">
-            <span className="eyebrow">{page.eyebrow}</span>
             <h1>{page.h1}</h1>
             <p>{page.lead}</p>
             <div className="inner-hero-actions">
@@ -68,13 +65,13 @@ export function IntentPageView({ page }: { page: IntentPage }) {
         </section>
         <section className="inner-section soft">
           <div className="container faq-layout">
-            <div><span className="eyebrow">FAQ</span><h2>Common questions</h2></div>
+            <div><h2>Common questions</h2></div>
             <div className="faq-list">
               {page.faqs.map(([q, a], index) => <details className="faq-item" key={q} open={index === 0}><summary>{q}</summary><p>{a}</p></details>)}
             </div>
           </div>
         </section>
-        <section className="marketing-cta"><div className="container"><div><span className="eyebrow">START FREE</span><h2>{page.ctaBand.title}</h2><p>{page.ctaBand.text}</p></div><Link className="button button-primary button-large" href={page.cta.href}>{page.cta.label}</Link></div></section>
+        <section className="marketing-cta"><div className="container"><div><h2>{page.ctaBand.title}</h2><p>{page.ctaBand.text}</p></div><Link className="button button-primary button-large" href={page.cta.href}>{page.cta.label}</Link></div></section>
       </div>
     </MarketingShell>
   );

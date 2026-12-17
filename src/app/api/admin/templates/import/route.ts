@@ -1,3 +1,4 @@
+import { track } from "../../../../../lib/server/activity";
 import { db, fail, HttpError, requireAdmin } from "../../../../../lib/server/supabase-admin";
 import { categorize } from "../../../../../lib/server/templates";
 
@@ -32,6 +33,7 @@ export async function POST(request: Request) {
       const { error } = await db().from("lp_templates").upsert(rows.slice(i, i + 500), { onConflict: "template" });
       if (error) throw error;
     }
+    await track("admin", null, `Imported ${rows.length.toLocaleString("en-IN")} templates`);
     return Response.json({ imported: rows.length });
   } catch (cause) {
     return fail(cause);

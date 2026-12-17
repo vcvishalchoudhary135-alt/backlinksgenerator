@@ -1,5 +1,6 @@
+import { track } from "../../../../../lib/server/activity";
 import { db, fail, HttpError, requireAdmin } from "../../../../../lib/server/supabase-admin";
-import { isTier } from "../../../../../lib/site";
+import { isTier, PLANS, toTier } from "../../../../../lib/site";
 
 // Grant a paid plan (any tier) for N days, extending any
 // remaining time, or revoke it.
@@ -25,13 +26,14 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
     }
     const { data, error: updateError } = await db().from("lp_profiles").update(patch).eq("id", id).select().single();
     if (updateError) throw updateError;
+    await track("admin", id, patch.plan === "pro" ? `Gave ${PLANS[toTier(data.tier)].name} until ${new Date(patch.pro_until!).toDateString()}` : "Removed the paid plan");
     return Response.json({ profile: data });
   } catch (cause) {
     return fail(cause);
   }
 }
 
-// Delete the account. Profile, runs, sites and payments go with it (on delete cascade);
+// Delete the account. Profile, runs, sites, support tickets and payments go with it (on delete cascade);
 // usage and tool events keep their rows with user_id set to null.
 export async function DELETE(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -40,6 +42,7 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
     if (id === admin.id) throw new HttpError(400, "You can't delete your own admin account.");
     const { error } = await db().auth.admin.deleteUser(id);
     if (error) throw new HttpError(error.status === 404 ? 404 : 500, error.message);
+    await track("admin", null, `Deleted account ${id.slice(0, 8)}`);
     return Response.json({ deleted: id });
   } catch (cause) {
     return fail(cause);

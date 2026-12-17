@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
-import { Inter } from "next/font/google";
+import { Anek_Latin, Geist_Mono, Inter } from "next/font/google";
 import { SITE_NAME, SITE_URL } from "../lib/site";
 import "../index.css";
 import ConsentBanner from "./consent-banner";
@@ -9,6 +9,10 @@ import RefCapture from "./ref-capture";
 import Analytics from "./analytics";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
+// Headings on the public pages and the payment popup.
+const anek = Anek_Latin({ subsets: ["latin"], axes: ["wdth"], variable: "--font-anek", display: "swap" });
+// Prices in the payment popup.
+const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono", display: "swap", preload: false });
 const gaId = process.env.NEXT_PUBLIC_GA_ID;
 
 export const metadata: Metadata = {
@@ -36,7 +40,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en-IN" className={inter.variable} suppressHydrationWarning>
+    <html lang="en-IN" className={`${inter.variable} ${anek.variable} ${geistMono.variable}`} suppressHydrationWarning>
       <body>
         {children}
         <ConsentBanner />

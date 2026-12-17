@@ -5,9 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   Activity,
   Briefcase,
-  Cloud,
   Globe,
-  ArrowRight,
   BarChart3,
   Check,
   CheckCircle2,
@@ -35,8 +33,6 @@ import {
   Menu,
   Newspaper,
   MessageCircle,
-  Moon,
-  Paperclip,
   Pause,
   Pencil,
   Play,
@@ -45,13 +41,11 @@ import {
   Search,
   Send,
   Settings2,
-  ShieldCheck,
-  ShoppingCart,
+  Rocket, ShieldCheck,
   Shuffle,
   Sparkles,
   Square,
   Store,
-  Sun,
   Trash2,
   UserRound,
   Users,
@@ -81,13 +75,17 @@ import { createPortal } from "react-dom";
 import type { Session } from "@supabase/supabase-js";
 import { isDisposableEmail } from "../lib/disposable-emails";
 import { api, supabase } from "../lib/supabase";
-import { BILLING_EMAIL, DEFAULT_PERIOD, FOUNDER, GOOGLE_PARTNER_URL, FREE_LINKS, LIBRARY_LABEL, perMonth, periodLength, periodPrice, PLAN_DAYS, PLANS, PRICE_MONTHLY, SITE_NAME, SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_PHONE_HREF, TIERS, toTier, YEARLY_SAVING } from "../lib/site";
+import { BILLING_EMAIL, DEFAULT_PERIOD, FOUNDER, GOOGLE_PARTNER_URL, FREE_LINKS, LIBRARY_LABEL, passPeriod, moreLinks, perDay, periodDays, periodLength, periodPrice, PLAN_DAYS, PLANS, PRICE_MONTHLY, SITE_NAME, SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_PHONE_HREF, TIERS, toTier, YEARLY_SAVING } from "../lib/site";
 import { youtubeId } from "../lib/youtube";
+import dynamic from "next/dynamic";
 import type { BillingPeriod, Tier } from "../lib/site";
 import { onboardingDone, QUESTIONS } from "../lib/onboarding";
-import { saveToolIntent } from "../lib/tool-intent";
+import { requestPlanOffer, saveToolIntent, takePlanOffer } from "../lib/tool-intent";
 import type { OnboardingAnswers, Question } from "../lib/onboarding";
 import { AreaChart, BarList, ColumnChart } from "./admin/charts";
+import "./home.css";
+import "./pages.css";
+import "./pay.css";
 
 type LinkProps = Omit<ComponentProps<typeof NextLink>, "href"> & { to: string };
 
@@ -247,14 +245,6 @@ function GoogleLogo({ size = 18 }: { size?: number }) {
   );
 }
 
-const audiences = [
-  { name: "SaaS", Icon: Cloud },
-  { name: "E-commerce", Icon: ShoppingCart },
-  { name: "Agencies", Icon: Briefcase },
-  { name: "Publishers", Icon: Newspaper },
-  { name: "Local business", Icon: Store },
-];
-
 function BrandLockup() {
   return (
     <div className="brand-lockup">
@@ -287,25 +277,29 @@ function Badge({ plan }: { plan: "free" | Tier }) {
   );
 }
 
-function ThemeButton() {
-  const [dark, setDark] = useState(
-    () => typeof window !== "undefined" && localStorage.getItem("linkpulse-theme") === "dark",
-  );
-  useEffect(() => {
-    document.documentElement.dataset.theme = dark ? "dark" : "light";
-    localStorage.setItem("linkpulse-theme", dark ? "dark" : "light");
-  }, [dark]);
+// 3D background for the login page, drawn in CSS: a floor grid running into the distance.
+function Scene3D({ light = false }: { light?: boolean }) {
   return (
-    <Button
-      variant="ghost"
-      className="icon-button"
-      onClick={() => setDark(!dark)}
-      aria-label={`Use ${dark ? "light" : "dark"} theme`}
-    >
-      {dark ? <Sun size={19} /> : <Moon size={19} />}
-    </Button>
+    <div className={light ? "scene3d light" : "scene3d"} aria-hidden="true">
+      <div className="scene3d-floor" />
+    </div>
   );
 }
+
+// The most repeated icon (about 70 on the home page), so its markup is kept to the minimum; the
+// stroke comes from .arrow-icon in index.css. Same drawing as lucide's ArrowRight.
+const ArrowRight = ({ size = 24 }: { size?: number }) => <svg className="arrow-icon" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7" /></svg>;
+
+// Loaded in the browser only: it is sample data and mostly icon markup, so it stays out of the
+// page HTML that search engines read. The placeholder keeps its space, so nothing jumps.
+const DashboardSlider = dynamic(() => import("./dashboard-slider"), { ssr: false, loading: () => <div className="ds ds-loading" aria-hidden="true" /> });
+
+// Two rows of links under the main menu, on every public page. Wider than the screen on
+// phones and tablets, where each row scrolls sideways.
+const HEADER_RAILS: { label: string; links: [label: string, href: string][] }[] = [
+  { label: "Free tools", links: [["Backlink generator", "/generator"], ["YouTube backlinks", "/youtube-backlink-generator"], ["Website audit", "/website-audit"], ["Authority checker", "/domain-authority-checker"], ["Link checker", "/link-checker"], ["Indexing tool", "/website-indexing-tool"], ["Submit to search engines", "/submit-website-to-search-engines"], ["Chrome extension", "/chrome-extension"], ["All free tools", "/free-seo-tools"]] },
+  { label: "Plans and guides", links: [[`Plans from ₹${PRICE_MONTHLY}`, "/pricing"], ["Backlinks for new websites", "/backlinks-for-new-website"], ["Best free generators", "/blog/best-free-backlink-generators"], ["Check your backlinks", "/blog/how-to-check-backlinks-free"], ["Check domain authority", "/blog/check-domain-authority-free"], ["Get indexed faster", "/blog/get-website-indexed-faster"], ["Help center", "/faq"], ["Contact", "/contact"]] },
+];
 
 function PublicHeader() {
   const { session } = useAuth();
@@ -319,25 +313,13 @@ function PublicHeader() {
   // Opened from the "Free SEO tools" button in the header actions, not from the nav row.
   const toolsMenu = { name: "Free SEO tools", href: "/free-seo-tools", summary: "Free SEO checkers and generators. Results open in your free dashboard.", links: [["Backlink generator", "/generator", "3 free discovery backlinks every day"], ["Website audit", "/website-audit", "SEO score with 65+ checks and fixes"], ["Authority checker", "/domain-authority-checker", "Estimated authority score for 10 sites"], ["Backlink & link checker", "/link-checker", "Internal, external, nofollow and broken links"], ["YouTube backlink generator", "/youtube-backlink-generator", "Discovery links for your videos"], ["How to check domain authority", "/blog/check-domain-authority-free", "Free DA alternatives explained"], ["How to check page links", "/blog/check-internal-external-links", "Find broken and nofollow links"], ["How to check your backlinks", "/blog/how-to-check-backlinks-free", "Free backlink checkers, step by step"], ["All free SEO tools", "/free-seo-tools", "Every tool and guide in one place"]] };
   const menus = [
-    { name: "Platform", summary: "Explore the complete Backlink Generator workflow.", links: [["Platform overview", "/platform", "One workflow from URL to report"], ["URL intelligence", "/platform#capabilities", "Validate website and YouTube targets"], ["Live activity log", "/platform#workflow", "See each destination as it is sent"], ["Reports and exports", "/platform#reporting", "Search, copy, CSV, and TXT"], ["Run controls", "/platform#workflow", "Pause, resume, and stop instantly"], ["Speed and ordering", "/platform#capabilities", "Control pacing and shuffle links"], ["YouTube backlink generator", "/youtube-backlink-generator", "Pro video discovery workflows"], ["Template security", "/privacy", "Protected server-side delivery"]] },
-    { name: "Solutions", summary: "Discovery patterns for different growth teams.", links: [["New website launches", "/solutions#launch", "Build initial public discovery paths"], ["Content refreshes", "/solutions#refresh", "Repeat discovery after major changes"], ["YouTube discovery", "/youtube-backlink-generator", "Validated Pro video workflows"], ["Agency reporting", "/solutions#agencies", "Clear client-ready run records"], ["SaaS teams", "/solutions#launch", "Support a new product launch"], ["E-commerce", "/solutions#refresh", "Refresh changing store pages"], ["Publishers", "/solutions#launch", "Support new editorial content"], ["Local business", "/solutions#refresh", "Refresh public business URLs"]] },
-    { name: "Resources", summary: "Learn responsible backlink discovery.", links: [["Blog", "/blog", "Guides, comparisons and SEO basics"], ["Best free backlink generators", "/blog/best-free-backlink-generators", "Top 5 tools compared"], ["Help center", "/faq", "Product and billing answers"], ["Pricing guide", "/pricing", "Compare Free and Pro"], ["Privacy guide", "/privacy", "Data processing and controls"], ["Refund guide", "/refund-policy", "Understand the seven-day policy"], ["Contact support", "/contact", "Ask a product or billing question"], ["Responsible use", "/terms", "Review service terms"]] },
+    { name: "Platform", summary: "Explore the complete Backlink Generator workflow.", links: [["Platform overview", "/platform", "One workflow from URL to report"], ["URL intelligence", "/platform#capabilities", "Validate website and YouTube targets"], ["Live activity log", "/platform#workflow", "See each destination as it is sent"], ["Reports and exports", "/platform#reporting", "Search, copy, CSV, and TXT"], ["Run controls", "/platform#workflow", "Pause, resume, and stop instantly"], ["Speed and ordering", "/platform#capabilities", "Control pacing and shuffle links"], ["YouTube backlink generator", "/youtube-backlink-generator", "Video discovery workflows"], ["Template security", "/privacy", "Protected server-side delivery"]] },
+    { name: "Solutions", summary: "Discovery patterns for different growth teams.", links: [["New website launches", "/solutions#launch", "Build initial public discovery paths"], ["Content refreshes", "/solutions#refresh", "Repeat discovery after major changes"], ["YouTube discovery", "/youtube-backlink-generator", "Validated video workflows"], ["Agency reporting", "/solutions#agencies", "Clear client-ready run records"], ["SaaS teams", "/solutions#launch", "Support a new product launch"], ["E-commerce", "/solutions#refresh", "Refresh changing store pages"], ["Publishers", "/solutions#launch", "Support new editorial content"], ["Local business", "/solutions#refresh", "Refresh public business URLs"]] },
+    { name: "Resources", summary: "Learn responsible backlink discovery.", links: [["Blog", "/blog", "Guides, comparisons and SEO basics"], ["Best free backlink generators", "/blog/best-free-backlink-generators", "Top 5 tools compared"], ["Help center", "/faq", "Product and billing answers"], ["Pricing guide", "/pricing", "Compare Free and paid plans"], ["Privacy guide", "/privacy", "Data processing and controls"], ["Refund guide", "/refund-policy", "Understand the seven-day policy"], ["Contact support", "/contact", "Ask a product or billing question"], ["Responsible use", "/terms", "Review service terms"]] },
     { name: "Company", summary: "Learn how and why Backlink Generator is built.", links: [["About Backlink Generator", "/company", "Our approach and principles"], ["Contact", "/contact", "Product and billing support"], ["Privacy", "/privacy", "How information is processed"], ["Terms", "/terms", "Rules for responsible use"], ["Our principles", "/company#principles", "Transparency and user control"], ["Refund policy", "/refund-policy", "Seven-day first-payment policy"], ["Security model", "/privacy#security", "RLS and protected templates"], ["Help center", "/faq", "Common questions and answers"]] },
   ];
   return (
     <header className="site-header">
-      <div className="top-rails">
-        <div className="announcement-bar">
-          <span>New</span>
-          <p>New plans from ₹{PRICE_MONTHLY}: {TIERS.map(t => PLANS[t].name).join(", ")}, with saved sites and weekly runs.</p>
-          <Link to="/pricing">See the plans <ArrowRight /></Link>
-        </div>
-        <div className="urgency-bar">
-          <strong><Clock3 /> Start at ₹{PRICE_MONTHLY}</strong>
-          <p>{PLANS.lite.name} gives {PLANS.lite.linksLabel} links per run for ₹{PLANS.lite.monthly}. One-time {PLAN_DAYS}-day pass, no auto-renewal.</p>
-          <Link to="/pricing">Compare plans <ArrowRight /></Link>
-        </div>
-      </div>
       <div className="container nav-row">
         <BrandLockup />
         <nav className={open ? "nav-links open" : "nav-links"}>
@@ -351,7 +333,6 @@ function PublicHeader() {
           </div>
         </nav>
         <div className="nav-actions">
-          <ThemeButton />
           <Link className="button button-secondary desktop-action" to={session ? "/dashboard" : "/login"}>
             {session ? "Dashboard" : "Log in"}
           </Link>
@@ -368,6 +349,13 @@ function PublicHeader() {
           </Button>
         </div>
       </div>
+      <div className="top-rails">
+        {HEADER_RAILS.map(rail => (
+          <nav className="rail" aria-label={rail.label} key={rail.label}>
+            <div className="container">{rail.links.map(([label, href]) => <NavLink to={href} key={href}>{label}</NavLink>)}</div>
+          </nav>
+        ))}
+      </div>
       {/* Every menu is rendered (hidden until opened) so its links are present in the page HTML for crawlers. */}
       {[...menus, toolsMenu].map(menu => <div className="mega-drawer" key={menu.name} hidden={activeMenu !== menu.name}>
         <div className="container">
@@ -380,88 +368,44 @@ function PublicHeader() {
   );
 }
 
+// Each page is listed once.
+const FOOTER_LINKS: { title: string; links: [label: string, href: string][] }[] = [
+  { title: "Free tools", links: [["Backlink generator", "/generator"], ["YouTube backlink generator", "/youtube-backlink-generator"], ["Website audit", "/website-audit"], ["Authority checker", "/domain-authority-checker"], ["Link checker", "/link-checker"], ["Website indexing tool", "/website-indexing-tool"], ["Chrome extension", "/chrome-extension"], ["All free SEO tools", "/free-seo-tools"]] },
+  { title: "Guides", links: [["Blog", "/blog"], ["Best free backlink generators", "/blog/best-free-backlink-generators"], ["Backlinks for a new website", "/backlinks-for-new-website"], ["Submit to search engines", "/submit-website-to-search-engines"], ["Get indexed faster", "/blog/get-website-indexed-faster"], ["Check your backlinks", "/blog/how-to-check-backlinks-free"], ["Check page links", "/blog/check-internal-external-links"], ["Check domain authority", "/blog/check-domain-authority-free"]] },
+  { title: "Product", links: [["How it works", "/platform"], ["Reports and exports", "/platform#reporting"], ["Pricing", "/pricing"], ["Compare plans", "/pricing#compare"], ["Website launches", "/solutions#launch"], ["Content refreshes", "/solutions#refresh"], ["For agencies", "/solutions#agencies"]] },
+  { title: "Company", links: [["About", "/company"], ["Our principles", "/company#principles"], ["Help center", "/faq"], ["Contact", "/contact"]] },
+];
+const FOOTER_LEGAL: [label: string, href: string][] = [["Privacy", "/privacy"], ["Terms", "/terms"], ["Refunds", "/refund-policy"], ["Shipping", "/shipping-policy"], ["Cookies", "/cookie-policy"], ["Disclaimer", "/disclaimer"], ["Data controls", "/faq#privacy"]];
+
 function Footer() {
   return (
-    <footer>
-      <div className="container footer-grid">
-        <div>
-          <BrandLockup />
-          <p className="footer-tagline"><strong>Discovery links, made transparent.</strong> Backlink Generator sends your website or YouTube video to public lookup, WHOIS and SEO pages so Google and Bing find it sooner, and shows you every link live. Start with 3 free backlinks every day, plus a free SEO audit, authority checker and broken link checker. No credit card needed.</p>
-          <Link className="button button-primary" to="/generator">Start free <ArrowRight /></Link>
+    <footer className="ft">
+      <div className="container">
+        <div className="ft-top">
+          <div>
+            <BrandLockup />
+            <p className="ft-line">Discovery links, with every one shown to you.</p>
+            <p>We send your website or YouTube video to public lookup, Whois and SEO pages, so search engines can find it sooner.</p>
+          </div>
+          <address className="ft-contact">
+            <span>Questions? Talk to us.</span>
+            <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>
+            <a href={SUPPORT_PHONE_HREF}>{SUPPORT_PHONE}</a>
+          </address>
         </div>
-        <div>
-          <strong>Product</strong>
-          <Link to="/generator">Generator</Link>
-          <Link to="/platform">Platform</Link>
-          <Link to="/pricing">Pricing</Link>
-          <Link to="/free-seo-tools">Free SEO tools</Link>
-          <Link to="/website-audit">Website audit</Link>
-          <Link to="/link-checker">Link checker</Link>
-          <Link to="/domain-authority-checker">Authority checker</Link>
-          <Link to="/website-indexing-tool">Website indexing tool</Link>
-          <Link to="/chrome-extension">Chrome extension</Link>
-          <Link to="/submit-website-to-search-engines">Submit website to search engines</Link>
-          <Link to="/backlinks-for-new-website">Backlinks for a new website</Link>
-          <Link to="/faq">FAQ</Link>
+        <nav className="ft-links" aria-label="Footer">
+          {FOOTER_LINKS.map(group => (
+            <div key={group.title}>
+              <strong>{group.title}</strong>
+              <ul>{group.links.map(([label, href]) => <li key={href}><Link to={href}>{label}</Link></li>)}</ul>
+            </div>
+          ))}
+        </nav>
+        <p className="ft-note">Most links are nofollow and don’t guarantee a higher ranking. Nothing runs until you start it. Payments are handled by Razorpay.</p>
+        <div className="ft-bottom">
+          <span>© 2026 {SITE_NAME}</span>
+          <nav aria-label="Legal">{FOOTER_LEGAL.map(([label, href]) => <Link to={href} key={href}>{label}</Link>)}</nav>
         </div>
-        <div>
-          <strong>Solutions</strong>
-          <Link to="/solutions#launch">Website launches</Link>
-          <Link to="/solutions#refresh">Content refreshes</Link>
-          <Link to="/youtube-backlink-generator">YouTube backlink generator</Link>
-          <Link to="/solutions#agencies">Agency reporting</Link>
-          <Link to="/platform#reporting">CSV reporting</Link>
-        </div>
-        <div>
-          <strong>Resources</strong>
-          <Link to="/blog">Blog</Link>
-          <Link to="/blog/best-free-backlink-generators">Best free backlink generators</Link>
-          <Link to="/blog/get-website-indexed-faster">Get indexed faster</Link>
-          <Link to="/blog/check-internal-external-links">Check page links</Link>
-          <Link to="/blog/check-domain-authority-free">Check domain authority</Link>
-          <Link to="/faq">Help center</Link>
-          <Link to="/refund-policy">Refund help</Link>
-          <Link to="/contact">Support</Link>
-        </div>
-        <div>
-          <strong>Company</strong>
-          <Link to="/company">About</Link>
-          <Link to="/contact">Contact</Link>
-          <Link to="/company#principles">Principles</Link>
-          <a href={`mailto:${SUPPORT_EMAIL}`}>Email us</a>
-          <a href={SUPPORT_PHONE_HREF}>{SUPPORT_PHONE}</a>
-        </div>
-        <div>
-          <strong>Compare</strong>
-          <Link to="/pricing">Free plan</Link>
-          {TIERS.map(t => <Link key={t} to="/pricing">{PLANS[t].name}</Link>)}
-          <Link to="/pricing#compare">Compare plans</Link>
-        </div>
-        <div>
-          <strong>Legal</strong>
-          <Link to="/privacy">Privacy</Link>
-          <Link to="/terms">Terms</Link>
-          <Link to="/refund-policy">Refund policy</Link>
-          <Link to="/shipping-policy">Shipping policy</Link>
-          <Link to="/cookie-policy">Cookie policy</Link>
-          <Link to="/disclaimer">Disclaimer</Link>
-          <Link to="/faq#privacy">Data controls</Link>
-        </div>
-      </div>
-      <div className="container trust-strip">
-        <div className="trust-heading"><span>TRUST & SAFEGUARDS</span><p>Architecture designed around privacy, control, and transparent execution.</p></div>
-        <div className="trust-marks">
-          <article><span><ShieldCheck /></span><strong>PRIVACY</strong><small>CONTROLS</small></article>
-          <article><span><LockKeyhole /></span><strong>ROW LEVEL</strong><small>SECURITY</small></article>
-          <article><span><Crown /></span><strong>RAZORPAY-HOSTED</strong><small>BILLING</small></article>
-          <article><span><MousePointerIcon /></span><strong>USER-INITIATED</strong><small>RUNS</small></article>
-          <article><span><Activity /></span><strong>VISIBLE</strong><small>ACTIVITY</small></article>
-        </div>
-        <small className="trust-note">Safeguard indicators describe product architecture and are not third-party certification marks.</small>
-      </div>
-      <div className="container footer-bottom">
-        <span>© 2026 Backlink Generator</span>
-        <span>Built for responsible site discovery</span>
       </div>
     </footer>
   );
@@ -479,14 +423,14 @@ function MarketingLayout({ children }: { children: ReactNode }) {
   return (
     <>
       <PublicHeader />
-      <main>{children}</main>
+      <main className="mk">{children}</main>
       <Footer />
     </>
   );
 }
 
 // Header, footer, and auth context for server-rendered marketing pages outside the catch-all route.
-// An SEO tool inside the dashboard (src/app/tools/*): sidebar, header and sign-in required.
+// An SEO tool inside the dashboard (src/app/tools/*): sidebar and header.
 const TOOL_ICONS = { audit: ShieldCheck, authority: Activity, links: Link2 } as const;
 const TOOL_VISUALS: Record<keyof typeof TOOL_ICONS, ReactNode> = {
   audit: null,
@@ -516,7 +460,7 @@ export function DashboardToolPage({ title, copy, tool, banner = true, guests = f
       {children}
     </div>
   );
-  // guests: the page opens for signed-out visitors too (the tool shows its own sign-in popup).
+  // guests: the page opens for signed-out visitors too (the result locks after a short preview, see ResultLock).
   return (
     <Root>
       <AppShell>
@@ -538,55 +482,87 @@ const faqItems = [
   ["Will these backlinks improve my rankings?", "There are no ranking guarantees. Most links come from public lookup, search, stats, WHOIS, SEO and archive pages and are nofollow. They can help crawlers discover a URL, but quality content and authoritative links matter more."],
   ["Is this safe to use?", "Backlink Generator loads one public lookup URL at a time and never hides activity. Use it as a discovery aid, not as a replacement for a thoughtful SEO strategy."],
   ["How is this different from a backlink service?", "A backlink service has people place links by hand, which takes days or weeks and is priced per link. Backlink Generator is software: one click submits your URL to up to 1 lakh+ public lookup and search pages, and you watch every link load in a live log. Those links are mostly nofollow discovery mentions, so they help search engines find your site rather than replacing editorial links you earn over time."],
-  ["What does the free plan include?", "The free plan includes 3 discovery backlinks every day and CSV or TXT export of every result, with no credit card. Sign in free with Google or email for 3 free links every day; Pro gives unlimited runs. Each row shows the destination page and the Tranco popularity rank of the linking domain, so you can judge the quality yourself. Most of these links are nofollow discovery mentions: they help search engines find your URL, and they do not guarantee a ranking change."],
+  ["What does the free plan include?", "The free plan includes 3 discovery backlinks every day and CSV or TXT export of every result, with no credit card. Sign in free with Google or email for 3 free links every day; paid plans give unlimited runs. Each row shows the destination page and the Tranco popularity rank of the linking domain, so you can judge the quality yourself. Most of these links are nofollow discovery mentions: they help search engines find your URL, and they do not guarantee a ranking change."],
   ["Can I use YouTube URLs?", "Yes. YouTube mode accepts watch, Shorts and youtu.be links, validates them, and extracts the video ID before the run starts. The run then submits that video URL to the same kind of public lookup pages a website run uses, and the live log and CSV export work identically. A free account can use its 3 daily links for a website or a video; paid plans use every video page we have."],
 ];
 
 const explorerStages = [
   {
-    label: "DISCOVER",
+    label: "Discover",
+    id: "discover",
     title: "Plan with confidence",
-    feature: "Intelligent URL Discovery",
     body: "Validate your target, understand the free link opportunity, and prepare a transparent run before anything starts loading.",
     items: ["URL and protocol validation", "Keyword-aware templates"],
-    accent: "3 free links every day",
   },
   {
-    label: "CONFIGURE",
+    label: "Configure",
+    id: "configure",
     title: "Control every detail",
-    feature: "Interactive Run Design",
     body: "Choose in-page or reusable-tab loading, tune the pace, and shuffle the sequence to match your workflow.",
     items: ["Loading mode controls", "Saved run preferences"],
-    accent: "One clear configuration",
   },
   {
-    label: "GENERATE",
+    label: "Generate",
+    id: "generate",
     title: "Follow every link",
-    feature: "Transparent Automation",
     body: "See each public lookup page in a live activity log with instant pause, resume, and stop controls.",
     items: ["Live activity log", "Immediate run controls"],
-    accent: "Every link logged live",
   },
   {
-    label: "ANALYZE",
+    label: "Analyze",
+    id: "reporting",
     title: "Measure the outcome",
-    feature: "Live Result Intelligence",
     body: "Track sent, failed, and remaining links in a searchable activity log with elapsed time and ETA.",
     items: ["Real-time status events", "Searchable run results"],
-    accent: "Every event accounted for",
   },
   {
-    label: "GROW",
+    label: "Grow",
+    id: "grow",
     title: "Scale when ready",
-    feature: "Pro Discovery Workflows",
     body: "Move from 3 free links a day to the full library, YouTube discovery, run history, and faster execution.",
     items: [`${LIBRARY_LABEL} link library`, "Unlimited paid runs"],
-    accent: "One workflow from free to Pro",
   },
 ];
 
+// Real address patterns from the link library, shown with the visitor's own domain filled in.
+const LINK_WALL: [before: string, after: string][] = [
+  ["who.is/whois/", ""],
+  ["builtwith.com/", ""],
+  ["web.archive.org/web/*/", ""],
+  ["hypestat.com/info/", ""],
+  ["sitereport.netcraft.com/?url=https://", ""],
+  ["semrush.com/info/", ""],
+  ["viewdns.info/dnsrecord/?domain=", ""],
+  ["statshow.com/www/", ""],
+  ["whois.domaintools.com/", ""],
+  ["w3techs.com/sites/info/", ""],
+  ["bing.com/search?q=site:", ""],
+  ["intodns.com/", ""],
+  ["similarweb.com/website/", "/"],
+];
+
+const LINK_PLACES = [
+  { name: "Site statistics", body: "Pages that show traffic estimates, hosting and technology for a domain.", at: "hypestat.com/info/" },
+  { name: "Whois and DNS", body: "Public records of who registered a domain, when, and where it points.", at: "who.is/whois/" },
+  { name: "SEO checkers", body: "Tools that scan a site and publish a report page about it.", at: "semrush.com/info/" },
+  { name: "Archives and search", body: "Saved copies of your pages, and search results that list your site.", at: "web.archive.org/web/*/" },
+];
+
+const HOME_USES = [
+  { title: "Launch a new website", body: "Give crawlers more paths to a domain nobody links to yet.", to: "/backlinks-for-new-website", link: "Backlinks for new websites" },
+  { title: "Promote a YouTube video", body: "Run a watch, Shorts or youtu.be link through video lookup pages.", to: "/youtube-backlink-generator", link: "YouTube backlinks" },
+  { title: "Refresh after a redesign", body: "Send changed pages through stats, archive, Whois and search pages again.", to: "/website-indexing-tool", link: "Get pages indexed" },
+  { title: "Report to clients", body: "Export every link from a run as CSV or TXT and attach it to your report.", to: "/solutions#agencies", link: "For agencies" },
+];
+
+const HOME_POSTS = [
+  { title: "Top 5 best free backlink generators in 2026", to: "/blog/best-free-backlink-generators" },
+  { title: "What discovery backlinks can, and cannot, do for SEO", to: "/blog/what-are-discovery-backlinks" },
+  { title: "Top 3 YouTube backlink generators compared", to: "/blog/best-youtube-backlink-generators" },
+];
+
 function Landing() {
-  // Real sign-up count for the homepage stat (rounded down, cached for an hour).
+  // Real sign-up count for the homepage (rounded down, cached for an hour).
   const [userCount, setUserCount] = useState(0);
   useEffect(() => { fetch("/api/public/stats").then(r => r.ok ? r.json() : null).then(d => { if (d?.users >= 20) setUserCount(d.users); }).catch(() => undefined); }, []);
   const { profile } = useAuth();
@@ -594,308 +570,177 @@ function Landing() {
   const [targetUrl, setTargetUrl] = useState("");
   const [keyword, setKeyword] = useState("");
   const [category, setCategory] = useState("SaaS");
-  const [formError, setFormError] = useState("");
-  const [explorerTab, setExplorerTab] = useState(0);
+  // Which form the error belongs to: the page has one at the top and one at the bottom.
+  const [formError, setFormError] = useState<"" | "top" | "bottom">("");
 
-  const startFromHero = (event: FormEvent) => {
+  const start = (event: FormEvent, form: "top" | "bottom") => {
     event.preventDefault();
+    const typed = targetUrl.trim();
+    const url = /^[a-z][a-z\d+.-]*:\/\//i.test(typed) ? typed : `https://${typed}`;
     try {
-      const parsed = new URL(targetUrl);
-      if (!["http:", "https:"].includes(parsed.protocol)) throw new Error();
+      const parsed = new URL(url);
+      if (!["http:", "https:"].includes(parsed.protocol) || !/\.[a-z\d-]{2,}$/i.test(parsed.hostname)) throw new Error();
     } catch {
-      setFormError("Enter a complete website URL beginning with http:// or https://.");
+      setFormError(form);
       return;
     }
     setFormError("");
     try {
-      localStorage.setItem("linkpulse-hero-intent", JSON.stringify({
-        url: targetUrl,
-        keyword,
-        category,
-        autoStart: true,
-      }));
+      localStorage.setItem("linkpulse-hero-intent", JSON.stringify({ url, keyword, category, autoStart: true }));
     } catch { /* The generator still works when storage is unavailable. */ }
     navigate("/generator");
   };
 
-  const stageRef = useRef<HTMLDivElement>(null);
-  const [previewCount, setPreviewCount] = useState(0);
-  useEffect(() => {
-    // Count the preview up to 100 once on load.
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setPreviewCount(100); return; }
-    const start = performance.now();
-    let frame = 0;
-    const tick = (now: number) => {
-      const progress = Math.min((now - start) / 1400, 1);
-      setPreviewCount(Math.round(100 * (1 - Math.pow(1 - progress, 3))));
-      if (progress < 1) frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, []);
-  // Tilt the preview card toward the pointer.
-  const tiltPreview = (event: React.PointerEvent<HTMLDivElement>) => {
-    const stage = stageRef.current;
-    if (!stage || event.pointerType === "touch") return;
-    const box = stage.getBoundingClientRect();
-    const x = (event.clientX - box.left) / box.width - 0.5;
-    const y = (event.clientY - box.top) / box.height - 0.5;
-    stage.style.setProperty("--ry", `${(x * 14).toFixed(2)}deg`);
-    stage.style.setProperty("--rx", `${(-y * 12).toFixed(2)}deg`);
-  };
-  const resetPreviewTilt = () => {
-    stageRef.current?.style.setProperty("--ry", "0deg");
-    stageRef.current?.style.setProperty("--rx", "0deg");
-  };
-  const previewDomain = useMemo(() => {
-    try { return new URL(targetUrl).hostname.replace("www.", ""); }
-    catch { return "yourwebsite.com"; }
+  const domain = useMemo(() => {
+    const host = targetUrl.trim().replace(/^[a-z][a-z\d+.-]*:\/\//i, "").replace(/^www\./i, "").split(/[/?#\s]/)[0];
+    return host || "yourwebsite.com";
   }, [targetUrl]);
-  const stage = explorerStages[explorerTab];
+
+  const urlForm = (form: "top" | "bottom") => (
+    <>
+      <div className="hm-url">
+        <input type="text" inputMode="url" autoCapitalize="none" autoComplete="url" spellCheck={false} aria-label="Your website address" aria-invalid={formError === form} aria-describedby={formError === form ? `hm-error-${form}` : undefined} value={targetUrl} onChange={event => { setTargetUrl(event.target.value); setFormError(""); }} placeholder="yourwebsite.com" required />
+        <button type="submit">Start free run</button>
+      </div>
+      {formError === form && <p className="hm-error" id={`hm-error-${form}`} role="alert">Enter a full website address, like yourwebsite.com.</p>}
+    </>
+  );
 
   return (
-    <>
-      <section className="hero">
-        <div className="hero-glow" />
-        <div className="container hero-grid">
-          <div className="hero-copy">
-            <h1 className="eyebrow"><Sparkles size={15} /> FREE BACKLINK GENERATOR · 1 LAKH+ BACKLINKS IN ONE CLICK</h1>
-            <p>Backlink services place links by hand over days or weeks. This free backlink generator submits your URL to {LIBRARY_LABEL} public lookup and search pages in one click.</p>
-            <form className="hero-form" onSubmit={startFromHero}>
-              <div className="hero-input-grid">
-                <label>Target website URL
-                  <span className="hero-input"><Globe2 /><input type="url" value={targetUrl} onChange={event => setTargetUrl(event.target.value)} placeholder="https://yourwebsite.com" required /></span>
-                </label>
-                <label>Target keyword / anchor text
-                  <span className="hero-input"><Search /><input value={keyword} onChange={event => setKeyword(event.target.value)} placeholder="e.g., Best SEO Tool" /></span>
-                </label>
-              </div>
-              <label>Site category
-                <span className="hero-select"><LayoutDashboard /><select value={category} onChange={event => setCategory(event.target.value)}><option>SaaS</option><option>E-commerce</option><option>Blog</option><option>Local Business</option></select><ChevronDown /></span>
-              </label>
-              {formError && <div className="hero-form-error"><CircleHelp /> {formError}</div>}
-              <Button className="button-large full">Start building free backlinks <ArrowRight /></Button>
-              <div className="hero-form-meta">
-                {profile?.plan === "pro"
-                  ? <span><Zap /> Pro: <strong>unlimited runs</strong></span>
-                  : <span><Zap /> 3 free links a day: <strong>free account</strong></span>}
-                <span><CheckCircle2 /> {profile?.plan === "pro" ? `${planName(profile)} plan` : "No credit card · paid plans for more"}</span>
-              </div>
+    <div className="hm">
+      <section className="hm-hero">
+        <div className="container hm-hero-grid">
+          <div className="hm-hero-copy">
+            <h1>Free backlink generator: <span>{LIBRARY_LABEL}</span> backlinks in one click</h1>
+            <p className="hm-lead">Backlink services place links by hand over days or weeks. This one submits your URL to public lookup and search pages while you watch, and lists every link it made.</p>
+            <form onSubmit={event => start(event, "top")}>
+              {urlForm("top")}
+              <details className="hm-options">
+                <summary>Add a keyword and category <ChevronDown /></summary>
+                <div>
+                  <label>Keyword<input value={keyword} onChange={event => setKeyword(event.target.value)} placeholder="best SEO tool" /></label>
+                  <label>Category<select value={category} onChange={event => setCategory(event.target.value)}><option>SaaS</option><option>E-commerce</option><option>Blog</option><option>Local Business</option></select></label>
+                </div>
+              </details>
             </form>
-            <p className="hero-disclaimer"><ShieldCheck /> Links are public indexing and lookup-page mentions designed to support search-engine discovery. Rankings are never guaranteed.</p>
-            <div className="hero-proof">
-              <div><strong>{userCount ? `${userCount}+` : "3"}</strong><span>{userCount ? "website owners signed up" : "free links every day"}</span></div>
-              <i />
-              <div><strong>3</strong><span>free links a day with a free account</span></div>
-              <i />
-              <div><strong>1</strong><span>live log of every link</span></div>
-            </div>
+            <p className="hm-terms">
+              {profile?.plan === "pro"
+                ? <>You have the {planName(profile)} plan, with unlimited runs.</>
+                : <>{FREE_LINKS} links a day are free with an account, no card needed. The full library comes with {PLANS.pro.name}.{userCount ? ` ${userCount}+ website owners have signed up.` : ""}</>}
+            </p>
           </div>
-          <div className="hero-stage" ref={stageRef} onPointerMove={tiltPreview} onPointerLeave={resetPreviewTilt}>
-          <div className="hero-float">
-          <div className="hero-visual">
-            <div className="visual-top">
-              <div><span className="live-dot" /> Live backlink preview</div>
-              <span>100 FREE</span>
-            </div>
-            <div className="preview-target">
-              <span><Globe2 /></span>
-              <div><small>TARGET WEBSITE</small><strong>{previewDomain}</strong></div>
-              <CheckCircle2 />
-            </div>
-            <div className="visual-count"><strong>{previewCount}</strong><span>public discovery opportunities ready</span></div>
-            {[
-              ["stats.example.com", "Site statistics"],
-              ["whois.example.com", "Domain lookup"],
-              ["seo.example.com", "SEO analysis"],
-              ["archive.example.com", "Public archive"],
-            ].map(([domain, state], index) => (
-              <div className="visual-row" key={domain} style={{ "--i": index } as React.CSSProperties}>
-                <span className="status-icon success"><Check size={13} /></span>
-                <span><strong>{domain}</strong>{keyword && <small>“{keyword}”</small>}</span>
-                <small>{state}</small>
-              </div>
-            ))}
-            <div className="visual-pulse"><Activity size={19} /> Ready when you click start</div>
-          </div>
-          <span className="hero-floor" aria-hidden="true" />
-          </div>
+          <div className="hm-wall" aria-hidden="true">
+            <ul>
+              {LINK_WALL.map(([before, after], i) => <li key={before} style={{ "--i": i } as React.CSSProperties}><Check /><span>{before}<b>{domain}</b>{after}</span></li>)}
+            </ul>
           </div>
         </div>
       </section>
 
-      <section className="proof-strip" aria-label="Backlink Generator use cases">
+      <section className="hm-band home-slider" aria-labelledby="dashboard-preview">
         <div className="container">
-          <span>Built for modern growth teams</span>
-          <div className="proof-marquee">
-            <div className="proof-track">
-              {[0, 1, 2, 3].map(copy => (
-                <ul key={copy} aria-hidden={copy > 0 || undefined}>
-                  {audiences.map(({ name, Icon }) => <li key={name}><span><Icon /></span><strong>{name}</strong></li>)}
-                </ul>
-              ))}
-            </div>
+          <div className="hm-head">
+            <h2 id="dashboard-preview">Every link, run and score in one place</h2>
+            <p>Your free dashboard keeps each run, your saved websites and their SEO scores together.</p>
           </div>
+          <DashboardSlider />
         </div>
       </section>
 
-
-      <section className="platform-section" id="platform">
+      <section className="hm-section" id="how-it-works">
         <div className="container">
-          <div className="platform-heading">
-            <span className="eyebrow">THE BACKLINK GENERATOR WORKFLOW</span>
-            <h2>One platform. Every stage of discovery.</h2>
-            <p>Move from a raw URL to a clear, exportable backlink report with full visibility at every step.</p>
-          </div>
-          <div className="lifecycle-tabs" role="tablist" aria-label="Backlink Generator workflow stages">
-            {explorerStages.map((item, index) => (
-              <button key={item.label} className={explorerTab === index ? "active" : ""} onClick={() => setExplorerTab(index)} role="tab" aria-selected={explorerTab === index}>
-                {index === 0 && <LayoutDashboard />}
-                {index === 1 && <Settings2 />}
-                {index === 2 && <Zap />}
-                {index === 3 && <BarChart3 />}
-                {index === 4 && <Crown />}
-                {item.label}
-              </button>
-            ))}
-          </div>
-          <div className="platform-canvas">
-            <div className="platform-copy">
-              <span>0{explorerTab + 1}</span>
-              <h3>{stage.title}</h3>
-              <article>
-                <strong>{stage.feature}</strong>
-                <p>{stage.body}</p>
-                <small><CheckCircle2 /> {stage.accent}</small>
-              </article>
-              {stage.items.map(item => <button key={item} onClick={() => undefined}>{item}<ArrowRight /></button>)}
-            </div>
-            <div className="product-mockup">
-              <div className="mock-topbar">
-                <span className="mock-dots"><i /><i /><i /></span>
-                <strong>Backlink Generator workspace</strong>
-                <span className="mock-live"><i /> LIVE</span>
-              </div>
-              <div className="mock-body">
-                <aside>
-                  <span className="active"><Activity /></span><span><Globe2 /></span><span><Link2 /></span><span><BarChart3 /></span><span><Settings2 /></span>
-                </aside>
-                <div className="mock-tree">
-                  <small>DISCOVERY MAP</small>
-                  <strong>{stage.label.toLowerCase()}</strong>
-                  {["Website target", "Public lookups", "Live results", "Export report"].map((item, index) => <div className={index === explorerTab % 4 ? "active" : ""} key={item}><span>{index + 1}</span>{item}{index === 1 && <i>12</i>}</div>)}
-                </div>
-                <div className="mock-chat">
-                  <div className="mock-chat-head"><div><span><Sparkles /></span><strong>Pulse assistant</strong></div><small>Online</small></div>
-                  <div className="mock-messages">
-                    <p>How can I prepare this discovery run?</p>
-                    <p className="agent">I validated the URL and mapped the available public lookup pages. You can start with 3 free links today.</p>
-                    <div className="mock-result"><CheckCircle2 /><span><strong>{stage.accent}</strong><small>Ready for the next stage</small></span></div>
-                  </div>
-                  <div className="mock-input"><Paperclip /><span>Ask about this run…</span><button><Send /></button></div>
-                </div>
-              </div>
-            </div>
-          </div>
+          <div className="hm-head"><h2>How the backlink generator works</h2></div>
+          <ol className="hm-steps">
+            <li>
+              <div><h3>Paste your URL</h3><p>Enter a website address or a YouTube video link. We check it before anything runs.</p></div>
+              <div className="hm-demo" aria-hidden="true"><span className="hm-demo-url">https://{domain}</span></div>
+            </li>
+            <li>
+              <div><h3>Choose your pace</h3><p>Load pages one at a time, slowly or quickly. Pause, resume or stop whenever you like.</p></div>
+              <div className="hm-demo" aria-hidden="true"><span className="hm-demo-pace"><i>Slow</i><i className="on">Normal</i><i>Fast</i></span></div>
+            </li>
+            <li>
+              <div><h3>Watch, then export</h3><p>Each page appears in a live log as it loads. Download the full list as CSV or TXT.</p></div>
+              <div className="hm-demo" aria-hidden="true"><span className="hm-demo-log"><i><Check /> who.is/whois/{domain}</i><i><Check /> builtwith.com/{domain}</i></span></div>
+            </li>
+          </ol>
         </div>
       </section>
 
-      <section className="section" id="how-it-works">
+      <section className="hm-section hm-places" id="platform">
+        <div className="container hm-places-grid">
+          <div className="hm-head">
+            <h2>Where your links go</h2>
+            <p>These are public pages that mention your website, not guest posts or paid placements. Most are nofollow.</p>
+            <p>They help search engines find and crawl your site. They don’t guarantee a higher ranking, and we won’t tell you they do.</p>
+            <Link className="hm-link" to="/blog/what-are-discovery-backlinks">What discovery links can and can’t do</Link>
+          </div>
+          <dl>
+            {LINK_PLACES.map(place => <div key={place.name}><dt>{place.name}</dt><dd>{place.body}<code>{place.at}<b>{domain}</b></code></dd></div>)}
+          </dl>
+        </div>
+      </section>
+
+      <section className="hm-section" id="use-cases">
         <div className="container">
-          <div className="section-heading">
-            <span className="eyebrow">HOW IT WORKS</span>
-            <h2>How the backlink generator works, in three steps</h2>
-            <p>No mystery automation. Every link is logged live, and you stay in control from start to finish.</p>
-          </div>
-          <div className="steps-grid">
-            {[
-              [Link2, "01", "Paste your URL", "Enter a website URL or a YouTube video link."],
-              [Settings2, "02", "Choose your pace", "Pick in-page or reusable-tab loading, then set a comfortable speed."],
-              [BarChart3, "03", "Watch and export", "Follow every link live, review results, then export CSV or TXT."],
-            ].map(([Icon, number, title, body]) => {
-              const I = Icon as typeof Link2;
-              return <article className="step-card" key={title as string}><span className="step-number">{number as string}</span><span className="step-icon"><I /></span><h3>{title as string}</h3><p>{body as string}</p></article>;
-            })}
-          </div>
+          <div className="hm-head"><h2>When people run it</h2></div>
+          <ul className="hm-uses">
+            {HOME_USES.map(use => <li key={use.title}><h3>{use.title}</h3><p>{use.body}</p><Link className="hm-link" to={use.to}>{use.link}</Link></li>)}
+          </ul>
         </div>
       </section>
 
-      <section className="impact-section">
+      <section className="hm-section hm-band" id="plans">
         <div className="container">
-          <div className="impact-heading"><span className="eyebrow">THE BACKLINK GENERATOR IMPACT</span><h2>Built for clarity. Measured in outcomes.</h2><p>Transparent product limits, no inflated SEO claims, and a workflow you can inspect from start to finish.</p></div>
-          <div className="impact-grid">
-            <article><strong>3</strong><span>free links every day</span><p>Free account, no credit card.</p></article>
-            <article><strong>3×</strong><span>faster Pro speed</span><p>Move from 1.5s to 0.8s pacing.</p></article>
-            <article><strong>{LIBRARY_LABEL}</strong><span>link library</span><p>Website and YouTube discovery.</p></article>
-            <article><strong>100%</strong><span>visible workflow</span><p>Pause, resume, or stop instantly.</p></article>
+          <div className="hm-head hm-head-row">
+            <div><h2>Start free, pay when you need more links</h2><p>One-time passes. Nothing renews by itself.</p></div>
+            <Link className="hm-link" to="/pricing">Compare all features</Link>
           </div>
-        </div>
-      </section>
-
-      <section className="use-cases-section" id="use-cases">
-        <div className="container">
-          <div className="use-cases-heading"><span className="eyebrow">REAL-WORLD WORKFLOWS</span><h2>Discovery that fits the way you grow.</h2></div>
-          <div className="use-case-list">
-            {[
-              ["01", "Launch a new website", "Create initial public lookup mentions and give crawlers more paths to discover a new domain.", "3 free links a day"],
-              ["02", "Refresh after a redesign", "Run your updated URL through public stats, archive, WHOIS, search and SEO lookup destinations.", "Full visibility"],
-              ["03", "Support content launches", "Use keyword-aware template patterns to organize a repeatable discovery workflow.", "Reusable settings"],
-              ["04", "Promote a YouTube video", "Give each video its own validated discovery run using a watch, Shorts or youtu.be link.", "YouTube mode"],
-              ["05", "Document every run", "Search completed results and export a clean CSV or TXT report for your records.", "Instant exports"],
-            ].map(([number, title, body, metric]) => <article key={number}><span>{number}</span><div><h3>{title}</h3><p>{body}</p></div><strong>{metric}</strong><ArrowRight /></article>)}
-          </div>
-        </div>
-      </section>
-
-      <section className="section tinted">
-        <div className="container split-heading">
-          <div><span className="eyebrow">SIMPLE PRICING</span><h2>Start free. Plans from ₹{PRICE_MONTHLY}.</h2></div>
-          <Link className="text-link" to="/pricing">Compare all features <ArrowRight size={16} /></Link>
-        </div>
-        <div className="container pricing-preview">
-          <article className="price-card">
-            <Badge plan="free" /><h3>Free</h3><div className="price">₹0 <small>forever</small></div>
-            <ul><li><Check /> 3 links every day</li><li><Check /> Free account, no card</li><li><Check /> Website URLs</li><li><Check /> CSV export</li></ul>
-            <Link className="button button-secondary full" to="/generator">Start free</Link>
-          </article>
-          {TIERS.map(t => (
-            <article className={`price-card${t === POPULAR_TIER ? " featured" : ""}`} key={t}>
-              {t === POPULAR_TIER && <span className="popular">MOST POPULAR</span>}<Badge plan={t} /><h3>{PLANS[t].name}</h3><div className="price">₹{PLANS[t].monthly.toLocaleString("en-IN")} <small>/ {PLAN_DAYS} days</small><span className="price-sub">or ₹{PLANS[t].yearly.toLocaleString("en-IN")} / year ({YEARLY_SAVING})</span></div>
-              <ul><li><Check /> {tierLinks(t)}</li><li><Check /> Unlimited runs</li><li><Check /> full YouTube runs</li><li><Check /> Saved sites + weekly runs</li></ul>
-              <Link className={`button ${t === POPULAR_TIER ? "button-gold" : "button-secondary"} full`} to="/pricing">Choose {PLANS[t].name}</Link>
+          <div className="hm-plans">
+            <article>
+              <h3>Free</h3>
+              <p className="hm-price">₹0</p><p className="hm-price-note">for as long as you like</p>
+              <p className="hm-plan-links">{FREE_LINKS} links every day</p>
+              <ul><li>Website or YouTube links</li><li>Live log of every link</li><li>CSV and TXT export</li></ul>
+              <Link className="hm-btn" to="/generator">Start free</Link>
             </article>
-          ))}
+            {TIERS.map(t => (
+              <article className={t === POPULAR_TIER ? "hm-popular" : undefined} key={t}>
+                <h3>{PLANS[t].name}{t === POPULAR_TIER && <span>Most popular</span>}</h3>
+                <p className="hm-price">₹{PLANS[t].monthly.toLocaleString("en-IN")}</p>
+                <p className="hm-price-note">for {PLANS[t].days} days{PLANS[t].yearly === null ? "" : `, or ₹${PLANS[t].yearly.toLocaleString("en-IN")} a year`}</p>
+                <p className="hm-plan-links">{tierLinks(t)}</p>
+                <ul><li>Unlimited runs</li><li>Full YouTube runs</li><li>Saved sites and weekly runs</li></ul>
+                <Link className="hm-btn" to="/pricing">Choose {PLANS[t].name}</Link>
+              </article>
+            ))}
+          </div>
         </div>
       </section>
 
-      <section className="section" id="faq">
-        <div className="container faq-layout">
-          <div><span className="eyebrow">FAQ</span><h2>Backlink generator questions, answered honestly.</h2><p>Backlinks should never be a black box. Here’s exactly what Backlink Generator does.</p></div>
+      <section className="hm-section" id="faq">
+        <div className="container hm-faq">
+          <div className="hm-head"><h2>Questions, answered honestly</h2><p>Something else on your mind? <Link className="hm-link" to="/contact">Ask us</Link></p></div>
           <div className="faq-list">
             {faqItems.map(([q, a], index) => <Faq key={q} q={q} a={a} initiallyOpen={index === 0} />)}
           </div>
         </div>
       </section>
 
-      <section className="resources-section" id="resources">
-        <div className="container">
-          <div className="resources-heading"><div><span className="eyebrow">FROM THE BLOG</span><h2>Practical guidance for responsible discovery.</h2></div><Link to="/blog">Read the blog <ArrowRight /></Link></div>
-          <div className="resource-grid">
-            <article><span>COMPARISON</span><div className="resource-art purple"><BarChart3 /></div><h3>Top 5 best free backlink generators in 2026</h3><Link to="/blog/best-free-backlink-generators">Read the comparison <ArrowRight /></Link></article>
-            <article><span>GUIDE</span><div className="resource-art green"><Link2 /></div><h3>What discovery backlinks can, and cannot, do for SEO</h3><Link to="/blog/what-are-discovery-backlinks">Read the guide <ArrowRight /></Link></article>
-            <article><span>COMPARISON</span><div className="resource-art dark"><Youtube /></div><h3>Top 3 YouTube backlink generators compared</h3><Link to="/blog/best-youtube-backlink-generators">Read the comparison <ArrowRight /></Link></article>
-          </div>
+      <section className="hm-section hm-posts" id="resources">
+        <div className="container hm-faq">
+          <div className="hm-head"><h2>Read before you run</h2><p><Link className="hm-link" to="/blog">See all articles</Link></p></div>
+          <ul>{HOME_POSTS.map(post => <li key={post.to}><Link to={post.to}>{post.title}</Link></li>)}</ul>
         </div>
       </section>
 
-      <section className="final-cta">
+      <section className="hm-cta">
         <div className="container">
-          <div><span className="eyebrow">START WITH 100 FREE LINKS</span><h2>Make your next discovery run visible from the start.</h2><p>Sign up free, no credit card. Paste your URL and follow every destination live.</p></div>
-          <form onSubmit={startFromHero}><input type="url" value={targetUrl} onChange={event => setTargetUrl(event.target.value)} placeholder="https://yourwebsite.com" required /><Button>Start free <ArrowRight /></Button></form>
+          <h2>Put your website on the list</h2>
+          <form onSubmit={event => start(event, "bottom")}>{urlForm("bottom")}<p>{FREE_LINKS} free links every day. No card needed.</p></form>
         </div>
       </section>
-
-    </>
+    </div>
   );
 }
 
@@ -909,22 +754,10 @@ function Faq({ q, a, initiallyOpen = false }: { q: string; a: string; initiallyO
   );
 }
 
-function InnerHero({
-  eyebrow,
-  title,
-  description,
-  children,
-}: {
-  eyebrow: string;
-  title: string;
-  description: string;
-  children?: ReactNode;
-}) {
+function InnerHero({ title, description, children }: { title: string; description: string; children?: ReactNode }) {
   return (
     <section className="inner-hero">
-      <div className="inner-orb one" /><div className="inner-orb two" />
       <div className="container">
-        <span className="eyebrow">{eyebrow}</span>
         <h1>{title}</h1>
         <p>{description}</p>
         {children && <div className="inner-hero-actions">{children}</div>}
@@ -934,42 +767,39 @@ function InnerHero({
 }
 
 function PlatformPage() {
-  const [active, setActive] = useState(0);
-  const stage = explorerStages[active];
   return (
     <div className="inner-page">
-      <InnerHero eyebrow="BACKLINK GENERATOR PLATFORM" title="One transparent workflow from URL to report." description="Configure, run, monitor, and export public discovery links without hidden automation or inflated promises.">
-        <Link className="button button-primary button-large" to="/generator">Start free <ArrowRight /></Link>
+      <InnerHero title="One transparent workflow from URL to report" description="Configure, run, monitor, and export public discovery links without hidden automation or inflated promises.">
+        <Link className="button button-primary button-large" to="/generator">Start free</Link>
         <Link className="button button-secondary button-large" to="/pricing">Compare plans</Link>
       </InnerHero>
       <section className="inner-section" id="capabilities">
-        <div className="container">
-          <div className="inner-section-heading"><span className="eyebrow">PLATFORM CAPABILITIES</span><h2>Everything needed for a controlled discovery run.</h2><p>Each capability is designed around visibility, deliberate user action, and usable output.</p></div>
-          <div className="capability-grid">
+        <div className="container mk-split">
+          <div className="mk-head"><h2>Everything needed for a controlled discovery run</h2><p>Each part is built so you can see what is happening, decide what runs, and keep the result.</p></div>
+          <dl className="mk-defs">
             {[
-              [Globe2, "URL intelligence", "Validate HTTP, HTTPS, YouTube watch, and youtu.be URLs before a run starts."],
-              [Settings2, "Flexible configuration", "Choose in-page or reusable-tab loading, set the pace, and shuffle the sequence."],
-              [Activity, "Live execution", "See the current destination, elapsed time, ETA, and every activity event."],
-              [Pause, "Instant control", "Pause, resume, or stop a run immediately without background execution."],
-              [BarChart3, "Result intelligence", "Search successful and failed links, then inspect each destination."],
-              [Download, "Portable reports", "Copy results or download clean CSV and TXT files for your records."],
-            ].map(([Icon, title, body], index) => {
-              const I = Icon as typeof Globe2;
-              return <article key={title as string}><span>0{index + 1}</span><I /><h3>{title as string}</h3><p>{body as string}</p></article>;
-            })}
-          </div>
+              ["URL intelligence", "Checks website, YouTube watch, Shorts and youtu.be links before a run starts."],
+              ["Flexible setup", "Load links in the page or in one reusable tab, set the pace, and shuffle the order."],
+              ["Live progress", "See the current page, time taken, time left, and every event as it happens."],
+              ["Instant control", "Pause, resume or stop at once. Nothing carries on in the background."],
+              ["Searchable results", "Filter the links that were sent and the ones that failed, then open any of them."],
+              ["Reports you keep", "Copy the results or download them as CSV or TXT."],
+            ].map(([title, body]) => <div key={title}><dt>{title}</dt><dd>{body}</dd></div>)}
+          </dl>
         </div>
       </section>
       <section className="inner-section soft" id="workflow">
         <div className="container">
-          <div className="inner-section-heading centered"><span className="eyebrow">EXPLORE THE WORKFLOW</span><h2>Five stages. One continuous experience.</h2></div>
-          <div className="inner-tabs">
-            {explorerStages.map((item, index) => <button className={active === index ? "active" : ""} key={item.label} onClick={() => setActive(index)}>{item.label}</button>)}
-          </div>
-          <div className="feature-showcase" id="reporting">
-            <div><span>0{active + 1}</span><h3>{stage.title}</h3><p>{stage.body}</p><ul><li><CheckCircle2 /> {stage.feature}</li>{stage.items.map(item => <li key={item}><CheckCircle2 /> {item}</li>)}</ul><Link className="text-link" to="/generator">Try this workflow <ArrowRight /></Link></div>
-            <div className="showcase-visual"><div className="showcase-window"><div><i /><i /><i /><small>backlinkgenerator.in</small></div><section><span><Activity /></span><h4>{stage.accent}</h4><p>{stage.body}</p><div className="showcase-progress"><i /></div><small>Ready to continue</small></section></div></div>
-          </div>
+          <div className="mk-head"><h2>A run, from start to finish</h2></div>
+          <ol className="mk-steps">
+            {explorerStages.map(item => (
+              <li key={item.label} id={item.id}>
+                <h3>{item.title}</h3>
+                <p>{item.body}</p>
+                <ul>{item.items.map(point => <li key={point}>{point}</li>)}</ul>
+              </li>
+            ))}
+          </ol>
         </div>
       </section>
       <MarketingCta />
@@ -980,21 +810,22 @@ function PlatformPage() {
 function SolutionsPage() {
   return (
     <div className="inner-page">
-      <InnerHero eyebrow="SOLUTIONS" title="Discovery workflows for every stage of growth." description="Whether a domain is brand new or an established content engine, Backlink Generator keeps public lookup generation simple and observable.">
-        <Link className="button button-primary button-large" to="/generator">Start free <ArrowRight /></Link>
+      <InnerHero title="Discovery workflows for every stage of growth" description="Whether your domain is brand new or already publishing every week, each run stays simple and easy to follow.">
+        <Link className="button button-primary button-large" to="/generator">Start free</Link>
       </InnerHero>
       <section className="inner-section">
-        <div className="container solution-stack">
+        <div className="container mk-rows">
           {[
-            ["01", "New website launches", "Create initial public lookup mentions after a new domain goes live.", ["3 free links a day with a free account", "Live one-at-a-time activity log", "Immediate CSV report"], Globe2],
-            ["02", "Content and product updates", "Repeat a controlled discovery workflow after major content, URL, or brand changes.", ["Saved local preferences", "Keyword-aware patterns", "Shuffle for varied ordering"], RefreshCw],
-            ["03", "YouTube video discovery", "Use a validated video ID across supported public video lookup pages.", ["Watch, Shorts and youtu.be links", "3 free links a day", "Every video page and unlimited runs with Pro"], Youtube],
-            ["04", "Agency reporting", "Give clients a clear record of every public destination processed in a run.", ["Searchable result table", "CSV and TXT exports", "Pro run history"], BarChart3],
-          ].map(([number, title, body, benefits, Icon], index) => {
-            const I = Icon as typeof Globe2;
-            const ids = ["launch", "refresh", "youtube", "agencies"];
-            return <article className="solution-row" id={ids[index]} key={title as string}><div><span>{number as string}</span><h2>{title as string}</h2><p>{body as string}</p>{(benefits as string[]).map(item => <small key={item}><CheckCircle2 /> {item}</small>)}<Link className="text-link" to={index === 2 ? "/pricing" : "/generator"}>{index === 2 ? "Explore Pro" : "Try it free"} <ArrowRight /></Link></div><div className={`solution-visual tone-${index + 1}`}><span><I /></span><div><small>BACKLINK GENERATOR WORKFLOW</small><strong>{title as string}</strong><p>{body as string}</p><i /></div></div></article>;
-          })}
+            { id: "launch", title: "New website launches", body: "Create the first public mentions of your domain after it goes live, so crawlers have a way in.", points: [`${FREE_LINKS} free links a day with a free account`, "Live log, one page at a time", "CSV report straight after the run"], to: "/backlinks-for-new-website", link: "Backlinks for a new website" },
+            { id: "refresh", title: "Content and product updates", body: "Run your URL again after a big content, address or brand change.", points: ["Your settings are remembered", "Keyword-aware link patterns", "Shuffle to vary the order"], to: "/website-indexing-tool", link: "Get updated pages indexed" },
+            { id: "youtube", title: "YouTube video discovery", body: "Send a video through public pages that list and describe YouTube videos.", points: ["Watch, Shorts and youtu.be links", `${FREE_LINKS} free links a day`, "Every video page and unlimited runs on paid plans"], to: "/youtube-backlink-generator", link: "YouTube backlink generator" },
+            { id: "agencies", title: "Agency reporting", body: "Show clients exactly which public pages were processed in each run.", points: ["Searchable results", "CSV and TXT exports", "Run history on paid plans"], to: "/pricing", link: "See paid plans" },
+          ].map(row => (
+            <article id={row.id} key={row.id}>
+              <div><h2>{row.title}</h2><p>{row.body}</p></div>
+              <div><ul className="mk-ticks">{row.points.map(point => <li key={point}><Check /> {point}</li>)}</ul><Link className="hm-link" to={row.to}>{row.link}</Link></div>
+            </article>
+          ))}
         </div>
       </section>
       <MarketingCta />
@@ -1005,33 +836,33 @@ function SolutionsPage() {
 function CompanyPage() {
   return (
     <div className="inner-page" id="about">
-      <InnerHero eyebrow="ABOUT BACKLINK GENERATOR" title="Discovery automation should never be a black box." description="Backlink Generator is built around a simple principle: users should understand what is loading, why it is loading, and what the result means.">
-        <Link className="button button-primary button-large" to="/contact">Contact us <ArrowRight /></Link>
+      <InnerHero title="Discovery automation should never be a black box" description="You should understand what is loading, why it is loading, and what the result means. Backlink Generator is built around that.">
+        <Link className="button button-primary button-large" to="/contact">Contact us</Link>
         <Link className="button button-secondary button-large" to="/generator">Try Backlink Generator</Link>
       </InnerHero>
       <section className="inner-section">
-        <div className="container company-story">
-          <div><span className="eyebrow">OUR APPROACH</span><h2>Clear controls. Honest claims. Useful output.</h2></div>
-          <div><p>Many backlink tools hide activity behind vague progress states or overstate what generated links can accomplish. Backlink Generator takes the opposite approach.</p><p>Every destination is shown as it loads. Runs begin only after a deliberate click. Free accounts can test the workflow once, with no credit card, and plan limits are explained before an upgrade.</p></div>
-        </div>
-      </section>
-      <section className="inner-section soft" id="principles">
-        <div className="container">
-          <div className="inner-section-heading centered"><span className="eyebrow">OUR PRINCIPLES</span><h2>How we make product decisions.</h2></div>
-          <div className="principles-grid">
-            {[
-              [ShieldCheck, "Transparency first", "Show every destination, status, limitation, and material product action."],
-              [MousePointerIcon, "User initiated", "Runs only start when you click, and never open unexpected popups."],
-              [BarChart3, "Evidence over hype", "Report observable results without promising search-ranking outcomes."],
-              [Users, "Useful at every tier", "Make the free experience genuinely useful before asking for an upgrade."],
-            ].map(([Icon, title, body]) => {
-              const I = Icon as typeof ShieldCheck;
-              return <article key={title as string}><I /><h3>{title as string}</h3><p>{body as string}</p></article>;
-            })}
+        <div className="container mk-split">
+          <div className="mk-head"><h2>Clear controls, honest claims, useful output</h2></div>
+          <div className="mk-prose">
+            <p>Many backlink tools hide what they do behind a vague progress bar, or overstate what generated links can achieve. We do the opposite.</p>
+            <p>Every page is shown as it loads, and a run begins only when you click. A free account gets {FREE_LINKS} links every day with no credit card, and plan limits are explained before you pay.</p>
+            <p>Paid plans start at ₹{PRICE_MONTHLY} for {PLANS.lite.days} days. They are one-time payments with a 7-day refund policy on your first one.</p>
           </div>
         </div>
       </section>
-      <section className="company-stats"><div className="container"><article><strong>3</strong><span>free links a day with a free account</span></article><article><strong>₹99</strong><span>paid plans from, 30 days</span></article><article><strong>{LIBRARY_LABEL}</strong><span>link sources</span></article><article><strong>7 days</strong><span>refund policy</span></article></div></section>
+      <section className="inner-section soft" id="principles">
+        <div className="container mk-split">
+          <div className="mk-head"><h2>How we make product decisions</h2></div>
+          <dl className="mk-defs">
+            {[
+              ["Transparency first", "Show every page, status and limit, and every action that matters."],
+              ["You start it", "Runs begin only when you click, and never open unexpected popups."],
+              ["Evidence over hype", "Report what we can see, without promising a search ranking."],
+              ["Useful on every plan", "Make the free account worth using before asking anyone to upgrade."],
+            ].map(([title, body]) => <div key={title}><dt>{title}</dt><dd>{body}</dd></div>)}
+          </dl>
+        </div>
+      </section>
       <MarketingCta />
     </div>
   );
@@ -1044,15 +875,15 @@ function MousePointerIcon() {
 function FaqPage() {
   return (
     <div className="inner-page">
-      <InnerHero eyebrow="HELP CENTER" title="Answers without the fine print." description="Understand Backlink Generator plans, generation behavior, exports, and realistic SEO expectations." />
+      <InnerHero title="Answers without the fine print" description="Understand Backlink Generator plans, generation behavior, exports, and realistic SEO expectations." />
       <section className="inner-section">
         <div className="container faq-page-layout">
-          <aside><strong>Browse topics</strong><a href="#product">Product</a><a href="#plans">Plans & billing</a><a href="#seo">SEO expectations</a><a href="#privacy">Privacy & control</a></aside>
+          <aside><strong>Browse topics</strong><a href="#product">Product</a><a href="#plans">Plans and billing</a><a href="#seo">SEO expectations</a><a href="#privacy">Privacy and control</a></aside>
           <div>
-            <section id="product"><span className="eyebrow">PRODUCT</span>{[faqItems[2], faqItems[3], ["Does Backlink Generator run in the background?", "No. A run starts only after you click, and the destination currently being processed stays visible on screen the whole time. Pause, resume and stop respond immediately, so you can halt a run at any point. Nothing is queued, hidden or continued after you close the tab — what you see in the live log is the entire activity."], ["What can I export?", "Every completed run can be copied to the clipboard or downloaded as a CSV or TXT file. The export lists each destination URL, its status, and the Tranco popularity rank of the linking domain, which makes it usable as a client-ready report. Exports are available on the free plan as well as Pro, with no watermark or row limit."]].map(([q, a], index) => <Faq key={q} q={q} a={a} initiallyOpen={index === 0} />)}</section>
-            <section id="plans"><span className="eyebrow">PLANS & BILLING</span>{[["What is included for free?", "Free users get 3 website links every day per run and CSV or TXT exports, with no card details. A free account gets 3 free links every day; Pro gives unlimited runs. The live activity log, run controls and Tranco ranks are included too — the free plan is the full workflow, just capped in volume and source count."], ["What do the paid plans unlock?", `${PLANS.lite.name} (₹${PLANS.lite.monthly}) gives up to ${PLANS.lite.linksLabel} links per run, ${PLANS.mid.name} (₹${PLANS.mid.monthly}) up to ${PLANS.mid.linksLabel}, and ${PLANS.pro.name} (₹${PLANS.pro.monthly.toLocaleString("en-IN")}) the full library of ${LIBRARY_LABEL} backlink sources. All of them add full YouTube runs, unlimited runs per day, saved sites with weekly runs, faster run speed, and saved run history across sessions. It is a one-time pass with no auto-renewal: when it expires the account simply returns to the free plan, and nothing is charged again unless you buy another pass.`], ["What is the refund policy?", "A first-time paid purchase can be refunded in full if you request it within seven days of payment. Email support with the address used at checkout and the refund is processed back to the original payment method. The policy covers the first payment only, so renewals and repeat passes are not refundable."]].map(([q, a]) => <Faq key={q} q={q} a={a} />)}</section>
-            <section id="seo"><span className="eyebrow">SEO EXPECTATIONS</span>{[faqItems[0], faqItems[1]].map(([q, a]) => <Faq key={q} q={q} a={a} />)}</section>
-            <section id="privacy"><span className="eyebrow">PRIVACY & CONTROL</span>{[["Are raw templates exposed?", "No. Backlink templates never reach the browser in raw form — the server fills each one with your target URL and returns only the finished links your current plan is allowed to use. That keeps the source library protected while still letting you see and export every destination the run actually visits."], ["What is stored for guest users?", "Guests can use the link and authority checkers and preview the website audit. To enforce limits, including the audit preview cap, we store an anonymous random device ID in a cookie (lp_did) and a one-way hash of your IP address; tool settings stay in your own browser. Neither identifies you as a person; they are used only to enforce limits and for aggregate stats. Run history is saved server-side only for signed-in accounts, where it is protected by row-level security so one account cannot read another account’s runs."]].map(([q, a]) => <Faq key={q} q={q} a={a} />)}</section>
+            <section id="product"><h2>Product</h2>{[faqItems[2], faqItems[3], ["Does Backlink Generator run in the background?", "No. A run starts only after you click, and the destination currently being processed stays visible on screen the whole time. Pause, resume and stop respond immediately, so you can halt a run at any point. Nothing is queued, hidden or continued after you close the tab — what you see in the live log is the entire activity."], ["What can I export?", "Every completed run can be copied to the clipboard or downloaded as a CSV or TXT file. The export lists each destination URL, its status, and the Tranco popularity rank of the linking domain, which makes it usable as a client-ready report. Exports are available on the free plan as well as paid plans, with no watermark or row limit."]].map(([q, a], index) => <Faq key={q} q={q} a={a} initiallyOpen={index === 0} />)}</section>
+            <section id="plans"><h2>Plans and billing</h2>{[["What is included for free?", "A free account gets 3 links every day and CSV or TXT exports, with no card details; paid plans give unlimited runs. The live activity log, run controls and Tranco ranks are included too — the free plan is the full workflow, just capped in volume and source count."], ["What do the paid plans unlock?", `${PLANS.lite.name} (₹${PLANS.lite.monthly} for ${PLANS.lite.days} days) gives up to ${PLANS.lite.linksLabel} links per run, ${PLANS.mid.name} (₹${PLANS.mid.monthly} for ${PLANS.mid.days} days) up to ${PLANS.mid.linksLabel}, and ${PLANS.pro.name} (₹${PLANS.pro.monthly.toLocaleString("en-IN")} for ${PLANS.pro.days} days) the full library of ${LIBRARY_LABEL} backlink sources. All of them add full YouTube runs, unlimited runs per day, saved sites with weekly runs, faster run speed, and saved run history across sessions. It is a one-time pass with no auto-renewal: when it expires the account simply returns to the free plan, and nothing is charged again unless you buy another pass.`], ["What is the refund policy?", "A first-time paid purchase can be refunded in full if you request it within seven days of payment. Email support with the address used at checkout and the refund is processed back to the original payment method. The policy covers the first payment only, so renewals and repeat passes are not refundable."]].map(([q, a]) => <Faq key={q} q={q} a={a} />)}</section>
+            <section id="seo"><h2>SEO expectations</h2>{[faqItems[0], faqItems[1]].map(([q, a]) => <Faq key={q} q={q} a={a} />)}</section>
+            <section id="privacy"><h2>Privacy and control</h2>{[["Are raw templates exposed?", "No. Backlink templates never reach the browser in raw form — the server fills each one with your target URL and returns only the finished links your current plan is allowed to use. That keeps the source library protected while still letting you see and export every destination the run actually visits."], ["What is stored for guest users?", "Guests can use the link and authority checkers and preview the website audit. To enforce limits, including the audit preview cap, we store an anonymous random device ID in a cookie (lp_did) and a one-way hash of your IP address; tool settings stay in your own browser. Neither identifies you as a person; they are used only to enforce limits and for aggregate stats. Run history is saved server-side only for signed-in accounts, where it is protected by row-level security so one account cannot read another account’s runs."]].map(([q, a]) => <Faq key={q} q={q} a={a} />)}</section>
           </div>
         </div>
       </section>
@@ -1077,10 +908,10 @@ function ContactPage() {
   };
   return (
     <div className="inner-page">
-      <InnerHero eyebrow="CONTACT" title="How can we help?" description="Ask a product question, request billing help, or share feedback with the Backlink Generator team." />
+      <InnerHero title="How can we help?" description="Ask a product question, request billing help, or share feedback with the Backlink Generator team." />
       <section className="inner-section">
         <div className="container contact-layout">
-          <div className="contact-details"><span className="eyebrow">GET IN TOUCH</span><h2>Start a conversation.</h2><p>We aim to respond to product and billing questions within two business days.</p><article><span><MessageCircle /></span><div><strong>General support</strong><a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a></div></article><article><span><Crown /></span><div><strong>Billing and refunds</strong><a href={`mailto:${BILLING_EMAIL}`}>{BILLING_EMAIL}</a></div></article><article><span><Send /></span><div><strong>Phone / WhatsApp</strong><a href={SUPPORT_PHONE_HREF}>{SUPPORT_PHONE}</a></div></article><small>Do not send passwords, payment card details, or other sensitive information.</small></div>
+          <div className="contact-details"><h2>Start a conversation</h2><p>We aim to respond to product and billing questions within two business days.</p><article><span><MessageCircle /></span><div><strong>General support</strong><a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a></div></article><article><span><Crown /></span><div><strong>Billing and refunds</strong><a href={`mailto:${BILLING_EMAIL}`}>{BILLING_EMAIL}</a></div></article><article><span><Send /></span><div><strong>Phone / WhatsApp</strong><a href={SUPPORT_PHONE_HREF}>{SUPPORT_PHONE}</a></div></article><small>Do not send passwords, payment card details, or other sensitive information.</small></div>
           <form className="contact-form" onSubmit={submit}>
             {sent ? <div className="contact-success"><CheckCircle2 /><h3>Message sent</h3><p>Thanks for reaching out. We’ll reply to your email within two business days.</p><Button variant="secondary" type="button" onClick={() => setSent(false)}>Send another</Button></div> : <>
               <div className="form-two"><label>First name<input name="firstName" required placeholder="Alex" /></label><label>Last name<input name="lastName" required placeholder="Morgan" /></label></div>
@@ -1088,7 +919,7 @@ function ContactPage() {
               <label>Topic<select name="topic" defaultValue="Product question"><option>Product question</option><option>Billing and refund</option><option>Template import</option><option>Feedback</option></select></label>
               <label>Message<textarea name="message" required placeholder="Tell us how we can help…" rows={6} /></label>
               {error && <div className="form-message">{error}</div>}
-              <Button className="full" disabled={busy}>{busy && <LoaderCircle className="spin" />} Send message <ArrowRight /></Button>
+              <Button className="full" disabled={busy}>{busy && <LoaderCircle className="spin" />} Send message</Button>
             </>}
           </form>
         </div>
@@ -1099,44 +930,40 @@ function ContactPage() {
 
 const legalCopy = {
   privacy: {
-    eyebrow: "PRIVACY POLICY",
-    title: "Privacy, explained clearly.",
+    title: "Privacy, explained clearly",
     intro: "This policy describes the information Backlink Generator processes and the controls available to you.",
     sections: [
-      ["Information we process", "For signed-in accounts, Backlink Generator processes an email address, plan status, run limits, and completed run records. Tool settings stay in your browser. To enforce free limits and the audit preview cap, we store an anonymous random device ID in a cookie (lp_did) and a one-way hash of the IP address; neither identifies a person, and they are used only for those limits and aggregate stats. Free links are limited to one daily run per account and device, and accounts made with temporary email addresses can't get it. For signed-in accounts we also keep a short description of the device you were last active on (browser, operating system and device type, such as \"Chrome · Windows · Desktop\") so our support team can help with account issues; we do not store your full browser details or IP address with your account."],
+      ["Information we process", "For signed-in accounts, Backlink Generator processes an email address, plan status, run limits, and completed run records. Tool settings stay in your browser. To enforce free limits and the audit preview cap, we store an anonymous random device ID in a cookie (lp_did) and a one-way hash of the IP address; neither identifies a person, and they are used only for those limits and aggregate stats. Free links are limited to one daily run per account and device, and accounts made with temporary email addresses can't get it. For signed-in accounts we also keep a short description of the device you were last active on (browser, operating system and device type, such as \"Chrome · Windows · Desktop\") so our support team can help with account issues; we do not store your full browser details or IP address with your account. We keep an activity log of sign-ups, sign-ins, onboarding, runs, tool checks (with the website checked), checkouts, payments and support requests for 180 days, to run the service, answer support questions and spot abuse. When an account is deleted, its entries are no longer linked to it."],
       ["How information is used", "Information is used to authenticate accounts, enforce plan limits, deliver allowed templates, provide run history, and administer subscriptions."],
       ["Chrome extension", "The Backlink Generator Chrome extension runs only when you click its icon, and analyses the page you are viewing inside your browser. It does not collect or sell browsing history, page content or personal information, and has no tracking or ads. The address of the page is sent to backlinkgenerator.in only when you choose Page speed or DA / PA, to fetch those results; it is not linked to you or stored with your account. Settings such as your target keyword are kept in the extension's local storage on your device. The optional permission to access other sites is requested only when you click Check broken links, and is used only to check those links."],
-      ["Service providers", "Supabase provides authentication and database infrastructure. Razorpay processes Pro payments. Backlink Generator does not store complete payment-card details."],
+      ["Service providers", "Supabase provides authentication and database infrastructure. Razorpay processes plan payments. Backlink Generator does not store complete payment-card details."],
       ["Your choices", "You can sign out, clear guest settings and the device cookie through browser controls, export run results, or request account deletion through the account page or support."],
       ["Security", "Row Level Security restricts profile and run records to their owners. Raw templates are delivered only through protected server functions."],
     ],
   },
   terms: {
-    eyebrow: "TERMS OF SERVICE",
-    title: "Fair terms for responsible use.",
+    title: "Fair terms for responsible use",
     intro: "By using Backlink Generator, you agree to use the service lawfully and understand the limits of public discovery links.",
     sections: [
       ["Permitted use", "You may use Backlink Generator to submit URLs you own or are authorized to promote to supported public lookup destinations."],
       ["Prohibited use", "Do not use the service to target unlawful content, bypass access controls, disrupt third-party services, or misrepresent generated links."],
       ["No ranking guarantee", "Backlink Generator does not promise search-engine ranking improvements. Generated destinations are mostly public lookup pages and may use nofollow links."],
       ["Availability", "Template availability, third-party page behavior, and successful iframe rendering can change without notice."],
-      ["Pro passes", "Pro is a one-time payment for 30 or 365 days of access. It does not renew automatically; buy again to extend."],
+      ["Paid passes", "Paid plans are one-time payments: Starter gives 7 days of access, Pro and Max 30 or 365 days. They do not renew automatically; buy again to extend."],
     ],
   },
   refund: {
-    eyebrow: "REFUND POLICY",
-    title: "A straightforward seven-day policy.",
-    intro: "We want first-time Pro customers to have enough time to confirm that Backlink Generator fits their workflow.",
+    title: "A straightforward seven-day policy",
+    intro: "We want first-time paid customers to have enough time to confirm that Backlink Generator fits their workflow.",
     sections: [
-      ["Eligibility", "You may request a refund within seven calendar days of your first Pro payment. Later Pro passes are generally not eligible unless required by law."],
+      ["Eligibility", "You may request a refund within seven calendar days of your first plan payment. Later passes are generally not eligible unless required by law."],
       ["How to request a refund", `Email ${BILLING_EMAIL} from the address associated with your account and include the approximate payment date.`],
       ["Processing", "Approved refunds are returned to the original payment method. Bank processing times vary and are outside Backlink Generator’s control."],
-      ["No automatic renewal", "Pro passes do not renew, so there is nothing to cancel. Submit a refund request when eligible."],
+      ["No automatic renewal", "Paid passes do not renew, so there is nothing to cancel. Submit a refund request when eligible."],
     ],
   },
   shipping: {
-    eyebrow: "SHIPPING POLICY",
-    title: "Delivered online, right away.",
+    title: "Delivered online, right away",
     intro: "Backlink Generator is an online service. We don't sell or ship physical products.",
     sections: [
       ["How your order is delivered", "Paid plans are switched on in your account online. Nothing is sent by post or courier, so no delivery address is needed."],
@@ -1147,8 +974,7 @@ const legalCopy = {
     ],
   },
   disclaimer: {
-    eyebrow: "DISCLAIMER",
-    title: "What our tools can and can't tell you.",
+    title: "What our tools can and can't tell you",
     intro: "Please read this before you rely on results from Backlink Generator, our free SEO tools or the Chrome extension.",
     sections: [
       ["No guaranteed results", "We don't guarantee search rankings, traffic, indexing or sales. Search engines decide how to treat every page and link, and many of the links we generate are nofollow or on public lookup pages."],
@@ -1160,12 +986,11 @@ const legalCopy = {
     ],
   },
   cookies: {
-    eyebrow: "COOKIE POLICY",
-    title: "The cookies we use, and why.",
+    title: "The cookies we use, and why",
     intro: "This page lists what Backlink Generator stores in your browser and how you can control it.",
     sections: [
       ["Essential cookie", "We set one essential cookie, lp_did. It holds a random ID for your device, lasts up to two years, and is used to apply free-use limits. It doesn't contain your name or email address."],
-      ["Browser storage", "We also use your browser's own storage to keep you signed in and to remember your privacy choice, theme, tool settings, invite code, recent audit results and support chat."],
+      ["Browser storage", "We also use your browser's own storage to keep you signed in and to remember your privacy choice, tool settings, invite code, recent audit results and support chat."],
       ["Optional analytics", "With your permission, we may use Google Analytics cookies to see which pages and features are used. They stay off unless you accept them."],
       ["Session recordings", "We don't record sessions today. If we add this later, it will run only for visitors who have allowed it."],
       ["Other companies", "Google (when you sign in with Google), Razorpay (when you pay) and the websites opened during a backlink run may set their own cookies, under their own policies."],
@@ -1181,14 +1006,14 @@ function LegalPage({ type }: { type: keyof typeof legalCopy }) {
   const content = legalCopy[type];
   return (
     <div className="inner-page legal-page">
-      <InnerHero eyebrow={content.eyebrow} title={content.title} description={content.intro} />
-      <section className="inner-section"><div className="container legal-layout"><aside><strong>Last updated</strong><span>{LEGAL_UPDATED[type] ?? "October 3, 2026"}</span><Link to="/contact">Contact support <ArrowRight /></Link></aside><article>{content.sections.map(([title, body], index) => <section id={title.toLowerCase().replace(/\s+/g, "-")} key={title}><span>0{index + 1}</span><div><h2>{title}</h2><p>{body}</p></div></section>)}</article></div></section>
+      <InnerHero title={content.title} description={content.intro} />
+      <section className="inner-section"><div className="container legal-layout"><aside><strong>Last updated</strong><span>{LEGAL_UPDATED[type] ?? "October 3, 2026"}</span><Link to="/contact">Contact support</Link></aside><article>{content.sections.map(([title, body]) => <section id={title.toLowerCase().replace(/\s+/g, "-")} key={title}><h2>{title}</h2><p>{body}</p></section>)}</article></div></section>
     </div>
   );
 }
 
 function MarketingCta() {
-  return <section className="marketing-cta"><div className="container"><div><span className="eyebrow">START FREE</span><h2>See every link as it happens.</h2><p>Sign up free and get up to 100 discovery links, no credit card.</p></div><Link className="button button-primary button-large" to="/generator">Open generator <ArrowRight /></Link></div></section>;
+  return <section className="marketing-cta"><div className="container"><div><h2>See every link as it happens</h2><p>Sign up free and get {FREE_LINKS} discovery links every day, no credit card.</p></div><Link className="button button-primary button-large" to="/generator">Open the generator</Link></div></section>;
 }
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -1223,10 +1048,14 @@ function safeNext(value: string | null) {
   return value && /^\/(?![/\\])/.test(value) ? value : "/generator";
 }
 
+// Google sends a failed sign-in back as #error_description=...; read it before Supabase or the router clears it.
+const returnedAuthError = typeof window === "undefined" ? "" : new URLSearchParams(window.location.hash.slice(1)).get("error_description") ?? "";
+
 // Sign-in popup shown before a guest's free run. `next` is where they land after signing in.
 export function SignInGate({ title, copy, next, onClose, site, perks, ready = "Ready to audit" }: { title: string; copy: string; next: string; onClose: () => void; site?: string; perks?: [ReactNode, string, string][]; ready?: string }) {
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(returnedAuthError && `Google sign-in did not finish: ${returnedAuthError}`);
+  useEffect(() => { if (next.startsWith("/tools/")) requestPlanOffer(); }, [next]);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
     window.addEventListener("keydown", onKey);
@@ -1235,8 +1064,13 @@ export function SignInGate({ title, copy, next, onClose, site, perks, ready = "R
   const google = async () => {
     setBusy(true);
     setError("");
-    const { error: oauthError } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: `${window.location.origin}${next}` } });
-    if (oauthError) { setError(oauthError.message); setBusy(false); }
+    try {
+      const { error: oauthError } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: `${window.location.origin}${next}` } });
+      if (oauthError) throw oauthError;
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Google sign-in failed. Please try again.");
+      setBusy(false);
+    }
   };
   const target = encodeURIComponent(next);
   let host = "";
@@ -1245,38 +1079,59 @@ export function SignInGate({ title, copy, next, onClose, site, perks, ready = "R
   if (site && /[,\s]/.test(site.trim())) host = site.trim();
   // Rendered into <body> so it sits above the dashboard header and sidebar.
   return createPortal(
-    <div className="modal-backdrop sg-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
-      <section className="signin-gate v2" role="dialog" aria-modal="true" aria-labelledby="signin-gate-title">
-        <div className="sg-hero">
-          <Button variant="ghost" className="modal-close sg-close" onClick={onClose} aria-label="Close"><X /></Button>
-          <span className="sg-badge"><Sparkles /> Free account</span>
+    <div className="modal-backdrop sn-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
+      <section className="sn" role="dialog" aria-modal="true" aria-labelledby="signin-gate-title">
+        <button type="button" className="sn-close" onClick={onClose} aria-label="Close"><X /></button>
+        <div className="sn-side">
           <h2 id="signin-gate-title">{title}</h2>
           <p>{copy}</p>
-          {host && (
-            <div className="sg-site">
-              <img src={`https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64`} alt="" width={28} height={28} />
-              <span><strong>{host}</strong><small>{ready}</small></span>
-              <em><Check /> Filled in</em>
-            </div>
-          )}
-        </div>
-        <div className="sg-body">
-          <div className="sg-buttons">
-            <button type="button" className="button button-large full signin-google" onClick={google} disabled={busy}>{busy ? <LoaderCircle className="spin" /> : <GoogleLogo />} Continue with Google</button>
-            <Link className="button button-secondary button-large full sg-email" to={`/login?mode=signup&next=${target}`}><MailIcon /> Sign up with email</Link>
-          </div>
           {perks && perks.length > 0 && (
-            <ul className="sg-perks">
-              {perks.map(([icon, head, text]) => <li key={head}><span className="sg-ic">{icon}</span><span><strong>{head}</strong><small>{text}</small></span></li>)}
+            <ul>
+              {perks.map(([icon, head, text]) => <li key={head}>{icon}<span><strong>{head}</strong><small>{text}</small></span></li>)}
             </ul>
           )}
-          {error && <div className="form-message">{error}</div>}
-          <div className="sg-trust"><span><ClockIcon /> 10 seconds</span><span><ShieldCheck /> No credit card</span><span><Check /> Results saved</span></div>
-          <small className="sg-signin">Already have an account? <Link to={`/login?next=${target}`}>Sign in</Link></small>
+        </div>
+        <div className="sn-main">
+          {host && (
+            <div className="sn-site">
+              <img src={`https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64`} alt="" width={36} height={36} />
+              <span><strong>{host}</strong><small>{ready}</small></span>
+            </div>
+          )}
+          {error && <div className="sn-error" role="alert">{error}</div>}
+          <button type="button" className="sn-btn sn-google" onClick={google} disabled={busy}>{busy ? <LoaderCircle className="spin" /> : <i><GoogleLogo /></i>} {busy ? "Opening Google…" : "Continue with Google"}</button>
+          <Link className="sn-btn sn-email" to={`/login?mode=signup&next=${target}`}><MailIcon /> Sign up with email</Link>
+          <p className="sn-note">Creating an account is free</p>
+          <p className="sn-have">Already have an account? <Link to={`/login?next=${target}`}>Sign in</Link></p>
         </div>
       </section>
     </div>,
     document.body,
+  );
+}
+
+// How long a signed-out visitor sees a tool's result before the sign-in popup.
+const PREVIEW_MS = 2000;
+
+// Wraps a tool's result. Guests see it for PREVIEW_MS, then it blurs and the sign-in popup opens;
+// `next` brings them back to the same result. Signed-in users are never interrupted.
+export function ResultLock({ children, next, site, perks }: { children: ReactNode; next: string; site?: string; perks?: [ReactNode, string, string][] }) {
+  const { session, loading } = useAuth();
+  const guest = !loading && !session;
+  const [previewed, setPreviewed] = useState(false);
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!guest) return;
+    const timer = setTimeout(() => { setPreviewed(true); setOpen(true); }, PREVIEW_MS);
+    return () => clearTimeout(timer);
+  }, [guest]);
+  const locked = guest && previewed;
+  return (
+    <div className={locked ? "result-lock locked" : "result-lock"}>
+      <div className="result-lock-body" inert={locked}>{children}</div>
+      {locked && <div className="result-lock-cover"><button type="button" className="button button-primary button-large" onClick={() => setOpen(true)}><ShieldCheck /> Sign in free to see your result</button></div>}
+      {locked && open && <SignInGate title="Your result is ready" copy="Sign in to see all of it. New accounts pick a plan first, then come straight back here." site={site} perks={perks} ready="Result ready" next={next} onClose={() => setOpen(false)} />}
+    </div>
   );
 }
 
@@ -1418,22 +1273,18 @@ function Login() {
 
   return (
     <div className="auth-page">
-      <aside className="auth-visual" aria-hidden="true">
-        <div className="auth-visual-glow" />
-        <div className="auth-orbit">
-          <span className="auth-node n1"><Link2 size={18} /></span>
-          <span className="auth-node n2"><Globe size={18} /></span>
-          <span className="auth-node n3"><Activity size={18} /></span>
-          <span className="auth-node n4"><Sparkles size={18} /></span>
-          <span className="auth-core"><Link2 size={34} /></span>
-        </div>
+      <aside className="auth-visual">
+        <div className="auth-visual-glow" aria-hidden="true" />
+        <Scene3D />
         <div className="auth-visual-copy">
           <h2>Every link, discovered.</h2>
           <p>Generate public discovery backlinks and watch them go live in real time.</p>
         </div>
+        <DashboardSlider />
       </aside>
       <div className="auth-panel">
-      <div className="auth-brand"><Logo /><ThemeButton /></div>
+      <Scene3D light />
+      <div className="auth-brand"><Logo /></div>
       <div className="auth-card">
         <h1>{signup ? "Create your account" : "Welcome back"}</h1>
         <p>{signup ? "Start generating discovery links in minutes." : "Sign in to continue to your generator."}</p>
@@ -1533,7 +1384,7 @@ async function payWithRazorpay(tier: Tier, period: BillingPeriod): Promise<"paid
   });
 }
 
-// 30-day or 1-year pass, shown wherever a plan is chosen. Yearly is the default.
+// Short pass (7 days for Starter, 30 for the others) or 1-year pass, shown wherever a plan is chosen.
 function PeriodToggle({ period, onChange }: { period: BillingPeriod; onChange: (period: BillingPeriod) => void }) {
   return (
     <div className="period-toggle" role="radiogroup" aria-label="Plan length">
@@ -1543,12 +1394,14 @@ function PeriodToggle({ period, onChange }: { period: BillingPeriod; onChange: (
   );
 }
 
-// Price line for a plan card: the price for the chosen length, and for yearly the per-month cost.
+// Price line for a plan card: the price for the chosen length and what that is per day. Yearly also
+// shows 12 monthly passes crossed out, except on Starter, which has no yearly pass.
 function PlanPrice({ tier, period }: { tier: Tier; period: BillingPeriod }) {
   return (
     <>
-      ₹{periodPrice(tier, period).toLocaleString("en-IN")} <small>/ {periodLength(period)}</small>
-      {period === "yearly" && <span className="price-sub">₹{perMonth(tier).toLocaleString("en-IN")}/month · <s>₹{(PLANS[tier].monthly * 12).toLocaleString("en-IN")}</s></span>}
+      ₹{periodPrice(tier, period).toLocaleString("en-IN")} <small>/ {periodLength(tier, period)}</small>
+      <span className="price-sub">₹{perDay(tier, period)}/day{passPeriod(tier, period) === "yearly" && <> · <s>₹{(PLANS[tier].monthly * 12).toLocaleString("en-IN")}</s></>}</span>
+      {moreLinks(tier) && <span className="more-links">{moreLinks(tier)}</span>}
     </>
   );
 }
@@ -1564,8 +1417,15 @@ const useUpgrade = () => useContext(UpgradeContext);
 
 // The plan highlighted as the usual choice on pricing cards.
 const POPULAR_TIER: Tier = "mid";
-// Every paid plan has these; only the links per run differ.
-const PAID_PERKS = ["Unlimited runs, 3× faster", "Every YouTube video page", "Saved sites, weekly runs + progress emails", "Unlimited website audits + PDF reports"];
+// How each plan is drawn in the payment popup, and the one line under its name.
+const PLAN_LOOK: Record<Tier, { icon: typeof Clock3; sub: string }> = {
+  lite: { icon: Clock3, sub: "Every paid feature for a week" },
+  mid: { icon: Crown, sub: "For sites that keep growing" },
+  pro: { icon: Rocket, sub: "The whole library, every run" },
+};
+
+// Wording of every button that opens Razorpay: what you pay and what it buys.
+const payLabel = (tier: Tier, period: BillingPeriod) => `Pay ₹${periodPrice(tier, period).toLocaleString("en-IN")} · ${periodLength(tier, period)}`;
 
 // A real person behind the site, with ways to reach them. Hidden until FOUNDER.name is set in src/lib/site.ts.
 function FounderNote() {
@@ -1619,54 +1479,57 @@ export function UpgradeModal({ onClose, title, copy }: { onClose: () => void; ti
 
   return (
     <div className="modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
-      <section className="completion-modal upgrade-modal" role="dialog" aria-modal="true" aria-labelledby="upgrade-title">
-        <Button variant="ghost" className="modal-close" onClick={onClose} aria-label="Close"><X /></Button>
-        <div className="upgrade-hero">
-          <div className="upgrade-hero-top"><span className="completion-icon"><Crown /></span></div>
+      <section className={`pw count-${tiers.length}`} role="dialog" aria-modal="true" aria-labelledby="upgrade-title">
+        <button type="button" className="pw-close" onClick={onClose} aria-label="Close"><X /></button>
+        <header>
           <h2 id="upgrade-title">{title ?? (isPaid ? `Extend or upgrade your ${planName(profile)} plan` : "Choose your plan")}</h2>
-          <p>{copy ?? "More links per run, full YouTube runs, unlimited runs, saved sites with weekly runs, and unlimited website audits with PDF reports."}{isPaid && profile?.pro_until ? ` Your plan runs until ${new Date(profile.pro_until).toLocaleDateString()}; new time is added on top.` : ""}</p>
+          <p>{copy ?? "Far more links per run, full YouTube runs and unlimited website audits. Nothing renews by itself."}</p>
+        </header>
+        <div className="pw-bar">
+          <span>Current plan: <b>{isPaid ? planName(profile) : "Free"}</b>{isPaid && profile?.pro_until ? ` until ${new Date(profile.pro_until).toLocaleDateString()}. New time is added on top.` : ""}</span>
+          <PeriodToggle period={period} onChange={setPeriod} />
         </div>
-        <ul className="upgrade-perks">{PAID_PERKS.map(perk => <li key={perk}><Check /> {perk}</li>)}</ul>
-        <PeriodToggle period={period} onChange={setPeriod} />
-        <div className={`upgrade-options count-${tiers.length}`}>
-          {tiers.map(key => (
-            <button key={key} type="button" className={key === POPULAR_TIER && tiers.length > 1 ? "upgrade-option best" : "upgrade-option"} onClick={() => checkout(key)} disabled={!!busy}>
-              {key === POPULAR_TIER && tiers.length > 1 && <em>MOST POPULAR</em>}
-              <strong>{PLANS[key].name}</strong>
-              <span className="upgrade-price"><PlanPrice tier={key} period={period} /></span>
-              <small>{PLANS[key].links ? `${PLANS[key].linksLabel} links per run` : `All ${LIBRARY_LABEL} links`}</small>
-              <span className="upgrade-cta">{busy === key ? <><LoaderCircle className="spin" /> Opening…</> : <>{key === current ? "Extend" : "Get"} {periodLength(period)} <ArrowRight /></>}</span>
-            </button>
-          ))}
+        {error && <p className="pw-error" role="alert">{error}</p>}
+        <div className="pw-cards">
+          {tiers.map(key => {
+            const { icon: Icon, sub } = PLAN_LOOK[key];
+            const main = key === POPULAR_TIER || tiers.length === 1;
+            const yearly = passPeriod(key, period) === "yearly";
+            return (
+              <article className={`pw-card tier-${key}${main ? " is-main" : ""}`} key={key}>
+                {key === current ? <em className="now">Your plan</em> : key === POPULAR_TIER ? <em>Most popular</em> : null}
+                <span className="pw-icon"><Icon /></span>
+                <h3>{PLANS[key].name}</h3>
+                <p>{sub}</p>
+                <p className="pw-price"><b>₹{periodPrice(key, period).toLocaleString("en-IN")}</b> <span>/ {periodLength(key, period)}</span>{yearly && <> <s>₹{(PLANS[key].monthly * 12).toLocaleString("en-IN")}</s></>}</p>
+                <span className="pw-day">₹{perDay(key, period)}/day</span>
+                {moreLinks(key) && <span className="more-links">{moreLinks(key)}</span>}
+                <ul>{PLAN_CARDS.find(card => card.key === key)!.features.map(feature => <li key={feature}><Check /> {feature}</li>)}</ul>
+                <button type="button" className="pw-btn" onClick={() => checkout(key)} disabled={!!busy}>{busy === key ? <><LoaderCircle className="spin" /> Opening Razorpay…</> : <>{payLabel(key, period)} <span aria-hidden="true">→</span></>}</button>
+              </article>
+            );
+          })}
         </div>
-        {error && <div className="form-message">{error}</div>}
-        <div className="upgrade-trust"><span><ShieldCheck /> Secure Razorpay checkout</span><span><CheckCircle2 /> One-time payment</span><span><Clock3 /> 7-day refund</span></div>
-        <div className="upgrade-pay-methods" aria-label="Payment methods"><span>UPI</span><span>RuPay</span><span>Visa</span><span>Mastercard</span><span>Net banking</span><span>Wallets</span><em>Secured by Razorpay</em></div>
-        <FounderNote />
-
-        <div className="upgrade-after">
-          <strong>What happens after you pay</strong>
-          <ol>
-            <li>Pay with UPI, card or net banking on Razorpay. Your plan turns on instantly.</li>
-            <li>Run as many times as you like. Every site is saved with its links and SEO score.</li>
-            <li>A 30-day or 1-year pass with no auto-renewal. Not happy? Email us within 7 days of your first payment for a refund.</li>
-          </ol>
-          <small>Questions before you buy? <a href={`mailto:${BILLING_EMAIL}`}>{BILLING_EMAIL}</a> · <a href={SUPPORT_PHONE_HREF}>{SUPPORT_PHONE}</a> · <Link to="/refund-policy" onClick={onClose}>Refund policy</Link></small>
-        </div>
+        <footer>
+          <p><ShieldCheck /> One-time payment by UPI, card or net banking on Razorpay. No autopay, and a 7-day refund on your first payment.</p>
+          <p>Questions before you buy? <a href={SUPPORT_PHONE_HREF}>{SUPPORT_PHONE}</a> or <a href={`mailto:${BILLING_EMAIL}`}>{BILLING_EMAIL}</a>. <Link to="/refund-policy" onClick={onClose}>Refund policy</Link></p>
+        </footer>
       </section>
     </div>
   );
 }
 
+// True while a new account still has onboarding to finish, so a run waiting to start holds until then.
+const OnboardingContext = createContext(false);
+
 function AppShell({ children }: { children: ReactNode }) {
   const { profile, session } = useAuth();
   // New accounts answer a few questions once; "Skip" counts as answered.
   const [onboardingClosed, setOnboardingClosed] = useState(false);
-  // Read during render, before the generator consumes it: a run that starts by itself after
-  // sign-up isn't interrupted; the questions wait for the next page.
-  const [autoRun] = useState(() => { try { return JSON.parse(localStorage.getItem("linkpulse-hero-intent") || "{}").autoStart === true; } catch { return false; } });
+  // The link a guest entered before signing in. Onboarding comes first, then the generator runs it.
+  const [pendingRun] = useState(() => { try { const intent = JSON.parse(localStorage.getItem("linkpulse-hero-intent") || "{}"); return intent.autoStart === true && typeof intent.url === "string" ? intent.url as string : ""; } catch { return ""; } });
   const pathname = usePathname();
-  const wantsOnboarding = !!session && !!profile && !onboardingDone(session.user.user_metadata?.onboarding) && !onboardingClosed && !(autoRun && pathname === "/generator");
+  const wantsOnboarding = !!session && !!profile && !onboardingDone(session.user.user_metadata?.onboarding) && !onboardingClosed;
   // Once open, the flow stays until the user finishes or skips: saving the answers on the
   // last question updates user_metadata, which would otherwise close it before the plan screen.
   const [onboardingStarted, setOnboardingStarted] = useState(false);
@@ -1676,10 +1539,17 @@ function AppShell({ children }: { children: ReactNode }) {
   // with a short loading screen instead, kept up at least 1.5s so its quote can be read.
   const [minWaitDone, setMinWaitDone] = useState(false);
   useEffect(() => { const timer = setTimeout(() => setMinWaitDone(true), 1500); return () => clearTimeout(timer); }, []);
-  const mayNeedOnboarding = !!session && !onboardingDone(session.user.user_metadata?.onboarding) && !onboardingClosed && !(autoRun && pathname === "/generator");
+  const mayNeedOnboarding = !!session && !onboardingDone(session.user.user_metadata?.onboarding) && !onboardingClosed;
   const onboardingLoading = mayNeedOnboarding && (!profile || !minWaitDone);
   const [open, setOpen] = useState(false);
   const [upgradeOpen, setUpgradeOpen] = useState(false);
+  // Signed in from a tool's result: offer the plans once to existing Free accounts. New accounts
+  // choose a plan at the end of onboarding, so they aren't asked twice.
+  const [planOffer, setPlanOffer] = useState(false);
+  useEffect(() => {
+    if (!session || !profile || !takePlanOffer()) return;
+    if (!mayNeedOnboarding && profile.plan !== "pro") setPlanOffer(true);
+  }, [session, profile, mayNeedOnboarding]);
   // Unread support replies, for the red dot next to "Support" in the sidebar.
   const [supportUnread, setSupportUnread] = useState(0);
   // The sidebar shows Support only once the user has a ticket (or is on a Support page).
@@ -1765,16 +1635,15 @@ function AppShell({ children }: { children: ReactNode }) {
           <NavLink title="Refer & earn" data-tone="gold" to="/referrals"><Gift /> Refer & earn</NavLink>
           <NavLink title="Account" data-tone="slate" to="/account"><UserRound /> Account</NavLink>
         </nav>
-        {/* Plan and limits live in the header pill ("Free plan · 3 free links today · Become Pro"). */}
+        {/* Plan and limits live in the header pill ("Free plan · 3 free links today · Upgrade"). */}
       </aside>
       <div className="app-main">
         <header className="app-header">
           <Button variant="ghost" className="menu-button app-menu" onClick={() => setOpen(true)}><Menu /></Button>
           <div><strong>{pageTitle(location.pathname)}</strong><span>Turn public lookup pages into discovery signals</span></div>
           <div>
-            <ThemeButton />
             <Link className="button button-secondary header-suggest" to="/support?new=1" title="Ask a question, report a bug or suggest a feature"><LifeBuoy size={15} /> <span>Help & feedback</span></Link>
-            {/* Plan, then its limit, then the way up: "Free plan · 3 free links today · Become Pro". */}
+            {/* Plan, then its limit, then the way up: "Free plan · 3 free links today · Upgrade". */}
             {(() => {
               const daysLeft = paid && profile?.pro_until ? Math.max(0, Math.ceil((new Date(profile.pro_until).getTime() - Date.now()) / 86_400_000)) : null;
               return (
@@ -1782,7 +1651,7 @@ function AppShell({ children }: { children: ReactNode }) {
                   <span className="header-plan-icon">{paid ? <Crown /> : <Zap />}</span>
                   <b>{planName(profile)}{paid ? "" : " plan"}</b>
                   <em>{paid ? `${daysLeft ?? 0} ${daysLeft === 1 ? "day" : "days"} left` : freeRunUsed ? "today's links used" : "3 free links today"}</em>
-                  <strong className={paid ? "header-plan-go" : "header-plan-go gold"}>{paid ? "Extend" : <><Crown /> Become Pro</>}</strong>
+                  <strong className={paid ? "header-plan-go" : "header-plan-go gold"}>{paid ? "Extend" : <><Crown /> Upgrade</>}</strong>
                 </button>
               );
             })()}
@@ -1805,7 +1674,7 @@ function AppShell({ children }: { children: ReactNode }) {
             </div>
           </div>
         </header>
-        <main className="app-content">{children}</main>
+        <main className="app-content"><OnboardingContext.Provider value={mayNeedOnboarding || needsOnboarding}>{children}</OnboardingContext.Provider></main>
         {/* Phones: the main pages as a bottom tab bar. */}
         <nav className="dash-tabbar" aria-label="Main">
           <NavLink to="/dashboard"><LayoutDashboard /><span>Overview</span></NavLink>
@@ -1817,8 +1686,9 @@ function AppShell({ children }: { children: ReactNode }) {
       </div>
       {open && <button className="sidebar-scrim" onClick={() => setOpen(false)} aria-label="Close sidebar" />}
       {upgradeOpen && <UpgradeModal onClose={() => setUpgradeOpen(false)} />}
+      {planOffer && !upgradeOpen && <UpgradeModal title="Your result is ready. Want to do more with it?" copy={`Paid plans give you unlimited runs and audits, far more links and PDF reports. Or close this to stay on Free with ${FREE_LINKS} links a day.`} onClose={() => setPlanOffer(false)} />}
       <div className="toast-stack" aria-live="polite">{toasts.map(t => <div key={t.id} className={`toast ${t.tone}`}>{t.tone === "ok" ? <CheckCircle2 /> : <CircleHelp />} {t.text}</div>)}</div>
-      {onboardingLoading ? <OnboardingLoader /> : needsOnboarding && !upgradeOpen && <Onboarding onDone={() => setOnboardingClosed(true)} />}
+      {onboardingLoading ? <OnboardingLoader /> : needsOnboarding && !upgradeOpen && <Onboarding pendingRun={pathname === "/generator" ? pendingRun : ""} onDone={() => setOnboardingClosed(true)} />}
     </div>
     </ToastContext.Provider>
     </UpgradeContext.Provider>
@@ -1873,6 +1743,12 @@ function GeneratorPreview() {
   );
 }
 
+const GENERATOR_PERKS: [ReactNode, string, string][] = [
+  [<Zap key="z" />, "Unlimited runs", `Plans from ₹${PRICE_MONTHLY}, paid once`],
+  [<Activity key="a" />, "Every link in a live log", "See each one as it is sent"],
+  [<FileDown key="f" />, "Saved to your account", "Open or export your runs any time"],
+];
+
 function Generator() {
   const { profile, session, refresh, loading: authLoading } = useAuth();
   const pro = profile?.plan === "pro";
@@ -1909,6 +1785,7 @@ function Generator() {
   const popup = useRef<Window | null>(null);
   const autoStart = useRef(false);
   const autoStarted = useRef(false);
+  const onboarding = useContext(OnboardingContext);
   // A video link switches to YouTube mode and a website link switches back.
   const changeUrl = (value: string) => {
     setUrl(value);
@@ -1928,8 +1805,9 @@ function Generator() {
         setKeyword(intent.keyword || "");
         setCategory(intent.category || "");
         setMode("iframe");
+        // A waiting run stays saved until it starts, so a refresh during onboarding doesn't lose it.
         if (intent.autoStart === true) autoStart.current = true;
-        localStorage.removeItem("linkpulse-hero-intent");
+        else localStorage.removeItem("linkpulse-hero-intent");
       } else if (saved.url) changeUrl(saved.url);
       if (saved.mode) setMode(saved.mode);
       if (saved.speed) setSpeed(saved.speed);
@@ -2042,12 +1920,14 @@ function Generator() {
   };
 
   useEffect(() => {
-    // Wait for the session to load, so a user returning from sign-in isn't asked again.
-    if (autoStart.current && !autoStarted.current && url && !authLoading) {
+    // Wait for the session to load, so a user returning from sign-in isn't asked again,
+    // and for a new account to finish onboarding.
+    if (autoStart.current && !autoStarted.current && url && !authLoading && !onboarding) {
       autoStarted.current = true;
+      try { localStorage.removeItem("linkpulse-hero-intent"); } catch { /* Storage can be blocked. */ }
       generate();
     }
-  }, [url, authLoading]);
+  }, [url, authLoading, onboarding]);
 
   useEffect(() => {
     if (status !== "running" || results.length >= links.length) return;
@@ -2131,7 +2011,7 @@ function Generator() {
                 <Button className="generate-button" onClick={generate} disabled={status === "running" || status === "paused"}><Sparkles /> Generate backlinks</Button>
               </div>
               {error && <div className="inline-error"><CircleHelp /> {error}</div>}
-              <div className="gen-hero-meta">{!pro && <div className="runs-left"><span><Zap size={17} /></span><div><strong>{runsLeft ? "3 free links today" : "Today's free links used"}</strong><small>{!runsLeft ? <button type="button" className="link-button" onClick={() => setGate(true)}>See Pro plans</button> : session ? "Ready to use" : <button type="button" className="link-button" onClick={askToSignIn}>Sign in to start</button>}</small></div></div>}</div>
+              <div className="gen-hero-meta">{!pro && <div className="runs-left"><span><Zap size={17} /></span><div><strong>{runsLeft ? "3 free links today" : "Today's free links used"}</strong><small>{!runsLeft ? <button type="button" className="link-button" onClick={() => setGate(true)}>See plans</button> : session ? "Ready to use" : <button type="button" className="link-button" onClick={askToSignIn}>Sign in to start</button>}</small></div></div>}</div>
             </div>
             <ul className="audit-hero-proof">
               <li><CheckCircle2 /> Every link in a live log</li>
@@ -2185,7 +2065,7 @@ function Generator() {
 
       {results.length > 0 && <Results results={results} target={url} autoVerify={status === "finished"} />}
       {status === "finished" && !pro && results.length >= 100 && <CompletionModal results={results} url={url} available={available} />}
-      {signIn && <SignInGate title="Sign in to get your free backlinks" copy="Create your free account to start. Your 3 free links for today begin as soon as you're in, with the URL you entered." next="/generator" onClose={() => setSignIn(false)} />}
+      {signIn && <SignInGate title="Sign in to run your backlinks" copy="Create your account and pick a plan. Your run then starts by itself." site={url} ready="Ready to run" perks={GENERATOR_PERKS} next="/generator" onClose={() => setSignIn(false)} />}
       {gate && <UpgradeModal title="You've used today's free links" copy="Pick a plan to keep going: unlimited runs with far more links, full YouTube runs, saved sites with weekly runs, and unlimited website audits with PDF reports." onClose={() => setGate(false)} />}
     </div>
   );
@@ -2364,9 +2244,9 @@ function Pricing() {
   const yes = "Yes";
   return (
     <div className="pricing-page">
-      <section className="pricing-hero"><span className="eyebrow"><Crown /> PRICING</span><h1>A simple plan for every stage.</h1><p>Start free, then pick a {PLAN_DAYS}-day pass from ₹{PRICE_MONTHLY}, or a 1-year pass with {YEARLY_SAVING}, for more links, full YouTube runs, unlimited runs and weekly runs for your sites.</p>
+      <section className="pricing-hero"><div className="container"><h1>A simple plan for every stage</h1><p>Start free, then pick a {PLANS.lite.days}-day pass from ₹{PRICE_MONTHLY}, a {PLANS.mid.days}-day pass, or a 1-year pass, for more links, full YouTube runs, unlimited runs and weekly runs for your sites.</p>
         <PeriodToggle period={period} onChange={setPeriod} />
-      </section>
+      </div></section>
       {error && <div className="pricing-error">{error}</div>}
       <div className="container plan-grid">
         {PLAN_CARDS.map(card => {
@@ -2374,16 +2254,16 @@ function Pricing() {
           const plan = paid ? PLANS[card.key as Tier] : null;
           return (
             <article className={`plan-card ${card.key === POPULAR_TIER ? "recommended" : ""}`} key={card.key}>
-              {card.key === POPULAR_TIER && <span className="recommended-label">MOST POPULAR</span>}
-              <div className="plan-card-top"><Badge plan={card.key} /><h2>{plan ? plan.name : "Free"}</h2><p>{card.copy}</p></div>
+              {card.key === POPULAR_TIER && <span className="recommended-label">Most popular</span>}
+              <div className="plan-card-top"><h2>{plan ? plan.name : "Free"}</h2><p>{card.copy}</p></div>
               <div className="price">{plan ? <PlanPrice tier={card.key as Tier} period={period} /> : <>₹0 <small>forever</small></>}</div>
-              <Button variant={card.key === POPULAR_TIER ? "gold" : "secondary"} className="full" onClick={() => checkout(card.key)} disabled={busy === card.key}>{busy === card.key && <LoaderCircle className="spin" />}{plan ? `Choose ${plan.name}` : "Start free"}</Button>
+              <Button variant={card.key === POPULAR_TIER ? "gold" : "secondary"} className="full" onClick={() => checkout(card.key)} disabled={busy === card.key}>{busy === card.key && <LoaderCircle className="spin" />}{busy === card.key ? "Opening Razorpay…" : !plan ? "Start free" : <>{session ? payLabel(card.key as Tier, period) : `Choose ${plan.name}`} <span aria-hidden="true">→</span></>}</Button>
               <ul>{card.features.map(f => <li key={f}><CheckCircle2 /> {f}</li>)}</ul>
             </article>
           );
         })}
       </div>
-      <p className="refund-note"><ShieldCheck /> One-time payments for 30 days or 1 year, no auto-renewal. 7-day refund policy: contact us within seven days of your first payment.</p>
+      <p className="refund-note"><ShieldCheck /> One-time payments, no auto-renewal. 7-day refund policy: contact us within seven days of your first payment.</p>
       <div className="container pricing-trust">
         <div className="upgrade-pay-methods" aria-label="Payment methods"><span>UPI</span><span>RuPay</span><span>Visa</span><span>Mastercard</span><span>Net banking</span><span>Wallets</span><em>Secured by Razorpay</em></div>
         <div className="what-you-get">
@@ -2392,9 +2272,9 @@ function Pricing() {
         </div>
         <FounderNote />
       </div>
-      <section className="container comparison" id="compare"><div><span className="eyebrow">COMPARE PLANS</span><h2>Everything you need to choose.</h2></div><table><thead><tr><th>Feature</th><th>Free</th>{TIERS.map(t => <th key={t}>{PLANS[t].name}</th>)}</tr></thead><tbody>{[
-        ["Price (30 days)", "₹0", ...TIERS.map(t => `₹${PLANS[t].monthly.toLocaleString("en-IN")}`)],
-        [`Price (1 year, ${YEARLY_SAVING})`, "₹0", ...TIERS.map(t => `₹${PLANS[t].yearly.toLocaleString("en-IN")}`)],
+      <section className="container comparison" id="compare"><div><h2>Everything you need to choose</h2></div><table><thead><tr><th>Feature</th><th>Free</th>{TIERS.map(t => <th key={t}>{PLANS[t].name}</th>)}</tr></thead><tbody>{[
+        ["Price (short pass)", "₹0", ...TIERS.map(t => `₹${PLANS[t].monthly.toLocaleString("en-IN")} / ${PLANS[t].days} days`)],
+        ["Price (1 year)", "₹0", ...TIERS.map(t => PLANS[t].yearly === null ? "—" : `₹${PLANS[t].yearly.toLocaleString("en-IN")}`)],
         ["Links per run", String(FREE_LINKS), ...TIERS.map(t => (PLANS[t].links ? `Up to ${PLANS[t].linksLabel}` : `All (${LIBRARY_LABEL})`))],
         ["Runs", "1 a day (3 links)", "Unlimited", "Unlimited", "Unlimited"],
         ["YouTube mode", `${FREE_LINKS} links a day`, yes, yes, yes],
@@ -2405,7 +2285,7 @@ function Pricing() {
         ["Fast speed", "—", yes, yes, yes],
         ["Exports", "CSV / TXT", "CSV / TXT", "CSV / TXT", "CSV / TXT"],
       ].map(row => <tr key={row[0]}>{row.map((cell, i) => <td key={i}>{i > 0 && cell === yes ? <CheckCircle2 className="check-cell" /> : cell}</td>)}</tr>)}</tbody></table></section>
-      <section className="honesty container"><ShieldCheck /><div><h3>A clear promise, not a ranking guarantee.</h3><p>Backlink Generator links are mostly nofollow links from public lookup and search pages. They can help search engines discover a site, but they do not guarantee higher rankings.</p></div></section>
+      <section className="honesty container"><ShieldCheck /><div><h3>A clear promise, not a ranking guarantee</h3><p>Backlink Generator links are mostly nofollow links from public lookup and search pages. They can help search engines discover a site, but they do not guarantee higher rankings.</p></div></section>
     </div>
   );
 }
@@ -3378,7 +3258,7 @@ function NewTicketForm({ initialKind = "question", onCancel }: { initialKind?: T
           return <button type="button" role="radio" aria-checked={kind === key} key={key} className={kind === key ? "active" : ""} onClick={() => setKind(key)}><span className={`dash-stat-icon ${tone}`}><Icon /></span>{label}</button>;
         })}
       </div>
-      {kind === "idea" && <p className="sp-reward"><Gift /> If we build your idea, you get 1 month of Pro free.</p>}
+      {kind === "idea" && <p className="sp-reward"><Gift /> If we build your idea, you get 1 month of Starter free.</p>}
       <div className="ws-form-grid two sp-fields">
         <label className="sp-message">Message<textarea value={message} onChange={event => setMessage(event.target.value)} maxLength={5000} required minLength={10} rows={5} placeholder={kind === "bug" ? "What did you do, what happened, and what did you expect?" : kind === "idea" ? "What should we build, and how would it help you?" : "How can we help? e.g. How do weekly runs work?"} /></label>
       </div>
@@ -3538,8 +3418,8 @@ function ReferralsPage() {
         minimal
         icon={Gift}
         eyebrow="Refer & earn"
-        title="Invite 3 friends, get 1 month of Pro"
-        copy={`Share your link. When ${per} friends sign up and run the generator, you get 30 days of Pro, up to ${data?.maxRewards ?? 12} times.`}
+        title="Invite 3 friends, get 1 month of Starter"
+        copy={`Share your link. When ${per} friends sign up and run the generator, you get 30 days of Starter, up to ${data?.maxRewards ?? 12} times.`}
         visual={data?.ready ? (
           <BannerCard title="Your progress">
             <div className="bcard-big"><strong>{toward} / {per}</strong><span>friends to your next free month</span></div>
@@ -3572,7 +3452,7 @@ function ReferralsPage() {
             <ol className="dash-steps ref-steps">
               <li><span className="dash-stat-icon blue"><Send /></span><strong>1. Share your link</strong><p>Send it on WhatsApp, in a group or to a client.</p></li>
               <li><span className="dash-stat-icon green"><UserRound /></span><strong>2. Friends sign up and run</strong><p>They get 3 free backlinks a day. A friend counts once they run the generator.</p></li>
-              <li><span className="dash-stat-icon gold"><Gift /></span><strong>3. You get Pro</strong><p>Every {per} friends add 30 days of Pro to your account automatically.</p></li>
+              <li><span className="dash-stat-icon gold"><Gift /></span><strong>3. You get Starter</strong><p>Every {per} friends add 30 days of Starter to your account automatically.</p></li>
             </ol>
             {(data.held ?? 0) > 0 && <p className="ws-empty">{data.held} sign-up{data.held === 1 ? " came" : "s came"} from your own device, so {data.held === 1 ? "it doesn't" : "they don't"} count.</p>}
           </section>
@@ -3650,7 +3530,7 @@ const GOAL_PLANS: Record<string, { title: string; steps: string[] }> = {
 const TRUST_ANSWERS: Record<string, string> = {
   proof: "Every link appears in the live log as it's sent. Open any of them to check it yourself, or download the full list as CSV.",
   results: "Your free daily links are enough to see search engines crawl the new pages. Paid plans are only worth it once you've seen that.",
-  price: `${PLANS.lite.name} starts at ₹${PLANS.lite.monthly} for ${PLAN_DAYS} days, one-time. It doesn't renew on its own.`,
+  price: `${PLANS.lite.name} starts at ₹${PLANS.lite.monthly} for ${PLANS.lite.days} days, one-time. It doesn't renew on its own.`,
   person: `Talk to us before you buy: ${SUPPORT_PHONE} or ${SUPPORT_EMAIL}.`,
   refund: "Your first payment has a 7-day refund. Just email us.",
   more: `${PLANS.lite.name} sends up to ${PLANS.lite.linksLabel} links per run, ${PLANS.mid.name} up to ${PLANS.mid.linksLabel}, and ${PLANS.pro.name} the full ${LIBRARY_LABEL} library.`,
@@ -3684,11 +3564,24 @@ const growthPoints = (tier: "free" | Tier) => Array.from({ length: GROWTH_WEEKS 
 const dayLabel = (days: number) => new Date(Date.now() + days * 86_400_000).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
 const monthLabel = (months: number) => { const date = new Date(); date.setDate(1); date.setMonth(date.getMonth() + months); return date.toLocaleDateString("en-IN", { month: "short", year: "numeric" }); };
 
+// The tools every paid plan opens, by name.
+const PREMIUM_TOOLS = ["Backlink generator", "YouTube backlinks", "Website audit", "PDF reports", "Bulk audit", "Weekly runs"];
+function PlanTools({ tier }: { tier: Tier }) {
+  return (
+    <div className="plan-tools">
+      <strong>Premium tools with {PLANS[tier].name}</strong>
+      <ul>{PREMIUM_TOOLS.map(name => <li key={name}>{name}</li>)}</ul>
+    </div>
+  );
+}
+
 // Side card on the plan screen: links the chosen plan sends over its length, drawn like an
 // analytics chart. One run a week (4 a month); the plan's own numbers, not a traffic forecast.
 function PlanGrowthCard({ tier, period }: { tier: Tier; period: BillingPeriod }) {
-  const yearly = period === "yearly";
-  const steps = yearly ? 12 : GROWTH_WEEKS;
+  const yearly = passPeriod(tier, period) === "yearly";
+  const days = periodDays(tier, period);
+  const steps = yearly ? 12 : Math.floor(days / 7);
+  const length = yearly ? "12 months" : `${days} days`;
   const perStep = (PLANS[tier].links ?? LIBRARY_MIN) * (yearly ? 4 : 1);
   const points = Array.from({ length: steps + 1 }, (_, i) => i * perStep);
   const total = points.at(-1)!;
@@ -3699,17 +3592,17 @@ function PlanGrowthCard({ tier, period }: { tier: Tier; period: BillingPeriod })
   const line = points.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
   return (
     <div className="ob-gcard">
-      <div className="ob-gcard-head"><span><BarChart3 /> Links sent</span><em>{yearly ? "12 months" : "30 days"}</em></div>
+      <div className="ob-gcard-head"><span><BarChart3 /> Links sent</span><em>{length}</em></div>
       <strong className="ob-gcard-total">{shortNumber(total)}{plus}</strong>
       <small>{PLANS[tier].name} · one run a week · ₹{periodPrice(tier, period).toLocaleString("en-IN")}</small>
-      <svg key={`${tier}-${period}`} className="ob-gcard-chart" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" role="img" aria-label={`${shortNumber(total)}${plus} links sent over ${yearly ? "12 months" : "30 days"} on ${PLANS[tier].name}`}>
+      <svg key={`${tier}-${period}`} className="ob-gcard-chart" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" role="img" aria-label={`${shortNumber(total)}${plus} links sent over ${length} on ${PLANS[tier].name}`}>
         <defs><linearGradient id="ob-gcard-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="var(--blue)" stopOpacity=".3" /><stop offset="100%" stopColor="var(--blue)" stopOpacity="0" /></linearGradient></defs>
         {[0.25, 0.5, 0.75].map(f => <line key={f} className="ob-growth-grid" x1={pad} x2={width - pad} y1={y(total * f)} y2={y(total * f)} />)}
         <path className="ob-growth-area" d={`${line} L${x(steps)},${height - pad} L${x(0)},${height - pad} Z`} fill="url(#ob-gcard-fill)" />
         <path className="ob-growth-line" d={line} pathLength={1} />
         <circle className="ob-gcard-dot" cx={x(steps)} cy={y(total)} r={4} />
       </svg>
-      <div className="ob-gcard-axis">{(yearly ? [monthLabel(0), monthLabel(6), monthLabel(12)] : [dayLabel(0), dayLabel(14), dayLabel(28)]).map(label => <span key={label}>{label}</span>)}</div>
+      <div className="ob-gcard-axis">{(yearly ? [monthLabel(0), monthLabel(6), monthLabel(12)] : days === 7 ? [dayLabel(0), dayLabel(7)] : [dayLabel(0), dayLabel(14), dayLabel(28)]).map(label => <span key={label}>{label}</span>)}</div>
     </div>
   );
 }
@@ -3754,7 +3647,7 @@ function OnboardingGrowth({ host }: { host: string }) {
       </div>
       <div className="ob-growth-total">
         <strong>{tier !== "free" && !PLANS[tier].links ? `${shown.toLocaleString("en-IN")}+` : shown.toLocaleString("en-IN")}</strong>
-        <span>links sent to {host || "your site"} in 30 days on {label}</span>
+        <span>links sent to {host || "your site"} in 30 days on {label}{tier !== "free" && PLANS[tier].days < 30 && ` (renewing the ${PLANS[tier].days}-day pass each week)`}</span>
       </div>
       <svg key={tier} className="ob-growth-chart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${label}: ${points.map(value).join(", ")} links by week`}>
         <defs>
@@ -3876,13 +3769,17 @@ function OnboardingLoader() {
   );
 }
 
-const ONBOARDING_BADGES: Partial<Record<Tier, string>> = { lite: "Best value", mid: "Most popular" };
+const ONBOARDING_BADGES: Partial<Record<Tier, string>> = { lite: "Best value", mid: "Most popular", pro: "Maximum growth" };
 
 // Asked once after signup, one question per screen. Answers go on the user's own metadata,
 // so they need no table, and the admin Onboarding tab summarises them.
-function Onboarding({ onDone }: { onDone: () => void }) {
+// pendingRun: the link entered before sign-in. It fills in the site question and runs when this closes.
+function Onboarding({ onDone, pendingRun }: { onDone: () => void; pendingRun: string }) {
   const navigate = useNavigate();
-  const { session } = useAuth();
+  const { session, profile } = useAuth();
+  const paid = profile?.plan === "pro";
+  // Opened over a tool's result (signed in from it): finishing returns to that result.
+  const onTool = !!usePathname()?.startsWith("/tools/");
   const total = ONBOARDING_SCREENS.length + 1;
   // A refresh picks up where the user left off: the step and answers so far live in this
   // browser, and answers already saved to the account (last screen reached) reopen the plan screen.
@@ -3894,7 +3791,7 @@ function Onboarding({ onDone }: { onDone: () => void }) {
       const local = JSON.parse(localStorage.getItem(progressKey) || "null");
       if (local && typeof local.step === "number") return { step: Math.min(Math.max(0, local.step), total), answers: { trust: [], ...local.answers } };
     } catch { /* Storage can be blocked. */ }
-    return { step: 0, answers: { trust: [] } };
+    return { step: 0, answers: { trust: [], ...(pendingRun && !youtubeId(pendingRun) ? { url: pendingRun } : {}) } };
   });
   const [step, setStep] = useState(initial.step);
   const [direction, setDirection] = useState(1);
@@ -3920,7 +3817,7 @@ function Onboarding({ onDone }: { onDone: () => void }) {
     }
     goTo(step + 1);
   };
-  // completed: false keeps onboarding open after a refresh until a plan or Free is picked.
+  // completed: false keeps onboarding open after a refresh until a plan is paid for.
   const save = async (final: OnboardingAnswers, completed: boolean) => {
     setSaving(true);
     try { await supabase.auth.updateUser({ data: { onboarding: { ...final, completed, at: new Date().toISOString() } } }); } catch { /* Not critical: the user can still continue. */ }
@@ -3933,19 +3830,26 @@ function Onboarding({ onDone }: { onDone: () => void }) {
       const list = answers.trust ?? [];
       return setAnswers({ ...answers, trust: list.includes(value) ? list.filter(v => v !== value) : [...list, value] });
     }
-    const next = { ...answers, [question.key]: value };
+    const next = { ...answers, [question.key]: value, skipped: undefined };
     setAnswers(next);
     if (step === total - 1) save(next, false);
     // A short pause so the picked card shows as selected before the screen moves on.
     window.setTimeout(() => goTo(step + 1), 220);
   };
-  const skip = async () => { await save({ skipped: true }, true); forgetProgress(); onDone(); };
+  // Skip passes over the questions, not the plan: new accounts pay for a plan on the last screen.
+  // Accounts that already pay have nothing to pick.
+  const skip = async () => {
+    if (paid) { await save({ ...answers, skipped: true }, true); forgetProgress(); onDone(); return; }
+    setAnswers({ ...answers, skipped: true });
+    goTo(total);
+  };
   const [chosenTier, setChosenTier] = useState<Tier>("lite");
   const [period, setPeriod] = useState<BillingPeriod>(DEFAULT_PERIOD);
   const [paying, setPaying] = useState(false);
   const [payError, setPayError] = useState("");
   // Hands the site to the generator (or the audit, for ranking goals) for after onboarding.
   const keepIntent = () => {
+    if (pendingRun) return false;
     const url = answers.url ? (/^https?:\/\//i.test(answers.url) ? answers.url : `https://${answers.url}`) : "";
     const audit = answers.goal === "ranking" && !!url;
     try {
@@ -3955,13 +3859,14 @@ function Onboarding({ onDone }: { onDone: () => void }) {
     return audit;
   };
   const finish = async () => {
+    if (onTool) { await save(answers, true); forgetProgress(); onDone(); return; }
     const audit = keepIntent();
     await save(answers, true);
     forgetProgress();
     onDone();
     navigate(audit ? "/tools/audit" : "/generator");
   };
-  // Closing the checkout keeps the user here to pick again or continue free.
+  // Closing the checkout keeps the user here to pick again.
   const pay = async () => {
     setPaying(true); setPayError("");
     try {
@@ -3981,7 +3886,7 @@ function Onboarding({ onDone }: { onDone: () => void }) {
   const sectionIndex = ONBOARDING_SECTIONS.findIndex(s => step >= s.from && step <= s.to);
   // On the plan screen the tip describes the plan currently picked.
   const tip = done
-    ? { title: `${PLANS[chosenTier].name}: ₹${periodPrice(chosenTier, period).toLocaleString("en-IN")} for ${periodLength(period)}`, text: "", items: [PLANS[chosenTier].links ? `Up to ${PLANS[chosenTier].linksLabel} links per run` : `Every link in the ${LIBRARY_LABEL} library`, "Unlimited runs", "Every YouTube video page", "Unlimited website audits", "One payment, no auto-renewal"] }
+    ? { title: `${PLANS[chosenTier].name}: ₹${periodPrice(chosenTier, period).toLocaleString("en-IN")} for ${periodLength(chosenTier, period)}`, text: "", items: [PLANS[chosenTier].links ? `Up to ${PLANS[chosenTier].linksLabel} links per run` : `Every link in the ${LIBRARY_LABEL} library`, "Unlimited runs", "Every YouTube video page", "Unlimited website audits", "One payment, no auto-renewal"] }
     : { ...ONBOARDING_TIPS[Math.min(step, ONBOARDING_TIPS.length - 1)], items: undefined as string[] | undefined };
   const label = (key: "site" | "goal" | "experience") => QUESTIONS.find(q => q.key === key)?.options.find(([v]) => v === answers[key])?.[1];
   // Each row shows the icon of the answer picked, or a faded default until it is answered.
@@ -4037,6 +3942,9 @@ function Onboarding({ onDone }: { onDone: () => void }) {
     const chosen = PLANS[chosenTier];
     title = "You're all set! Pick your plan";
     const ours = periodPrice(chosenTier, period);
+    // Other tools are priced for 30 days or a year, so compare our cost over the same time.
+    const compared = passPeriod(chosenTier, period);
+    const oursCompared = compared === "yearly" ? ours : ours * 30 / periodDays(chosenTier, period);
     hint = "One-time payment · no auto-renewal";
     body = (
       <div className="ob-plan">
@@ -4052,20 +3960,21 @@ function Onboarding({ onDone }: { onDone: () => void }) {
                   <strong>{p.name}{ONBOARDING_BADGES[tier] && <em>{ONBOARDING_BADGES[tier]}</em>}</strong>
                   <small>{p.links ? `Up to ${p.linksLabel} links per run` : `Every link in the ${LIBRARY_LABEL} library`} · unlimited runs</small>
                 </span>
-                <span className="ob-plan-price"><b>₹{periodPrice(tier, period).toLocaleString("en-IN")}</b><small>{period === "yearly" ? `1 year · ₹${perMonth(tier)}/mo` : "30 days"}</small></span>
+                <span className="ob-plan-price"><b>₹{periodPrice(tier, period).toLocaleString("en-IN")}</b><small>{periodLength(tier, period)} · ₹{perDay(tier, period)}/day</small>{moreLinks(tier) && <span className="more-links">{moreLinks(tier)}</span>}</span>
               </button>
             );
           })}
         </div>
+        <div className="plan-tools-inline"><PlanTools tier={chosenTier} /></div>
         <div className="ob-plan-perks">
-          <p>What other backlink tools charge {period === "yearly" ? "for a year" : "for 30 days"}</p>
+          <p>What other backlink tools charge {compared === "yearly" ? "for a year" : "for 30 days"}</p>
           <ul className="ob-rivals">
             {RIVALS.map(r => {
-              const less = Math.floor((1 - ours / rivalCost(r, period)) * 100);
-              return <li key={r.name}><span><b>{r.name}</b><s>{rivalPrice(r, period)}</s>{less > 0 && <em className="ob-save">{less}% less</em>}</span><small>{r.note}</small></li>;
+              const less = Math.floor((1 - oursCompared / rivalCost(r, compared)) * 100);
+              return <li key={r.name}><span><b>{r.name}</b><s>{rivalPrice(r, compared)}</s>{less > 0 && <em className="ob-save">{less}% less</em>}</span><small>{r.note}</small></li>;
             })}
           </ul>
-          <strong>{SITE_NAME} {PLANS[chosenTier].name}: ₹{ours.toLocaleString("en-IN")} for {periodLength(period)} · online, nothing to install</strong>
+          <strong>{SITE_NAME} {PLANS[chosenTier].name}: ₹{ours.toLocaleString("en-IN")} for {periodLength(chosenTier, period)} · online, nothing to install</strong>
           <small>Prices from each tool's own website, Nov 2026 (₹ at ~₹88/$).</small>
         </div>
         {payError && <p className="ob-error" role="alert">{payError}</p>}
@@ -4073,10 +3982,11 @@ function Onboarding({ onDone }: { onDone: () => void }) {
     );
     action = (
       <>
-        <button type="button" className="ob-continue" onClick={pay} disabled={saving || paying}>
-          {paying ? <LoaderCircle className="spin" /> : <>Pay ₹{periodPrice(chosenTier, period).toLocaleString("en-IN")} · {chosen.name} for {periodLength(period)} <ArrowRight /></>}
+        <button type="button" className="ob-continue pw-btn" onClick={pay} disabled={saving || paying}>
+          {paying ? <><LoaderCircle className="spin" /> Opening Razorpay…</> : <>{payLabel(chosenTier, period)} <span aria-hidden="true">→</span></>}
         </button>
-        <button type="button" className="ob-link" onClick={finish} disabled={paying}>Continue with Free ({FREE_LINKS} links)</button>
+        {/* A plan is required to continue; only accounts that already pay can carry on. */}
+        {paid && <button type="button" className="ob-link" onClick={finish} disabled={saving || paying}>{`Continue with your ${planName(profile)} plan`}</button>}
       </>
     );
   }
@@ -4086,7 +3996,7 @@ function Onboarding({ onDone }: { onDone: () => void }) {
       <div className="ob-head">
         {step > 0 ? <button type="button" className="ob-link ob-back" onClick={() => goTo(step - 1)} disabled={paying}><ChevronLeft /> Back</button> : <span />}
         <span className="logo"><span className="logo-mark"><Activity size={18} /></span><span>Backlink <span>Generator</span></span></span>
-        {!done ? <button type="button" className="ob-link" onClick={skip} disabled={saving}>Skip</button> : <span />}
+        {!done ? <button type="button" className="ob-link" onClick={skip} disabled={saving}>Skip questions</button> : <span />}
       </div>
 
       <div className="ob-progress" aria-label={`Step ${step + 1} of ${total + 1}`}>
@@ -4121,7 +4031,7 @@ function Onboarding({ onDone }: { onDone: () => void }) {
         </div>
         <aside className="ob-side">
           {done
-            ? <div className="ob-card ob-tip ob-tip-chart"><PlanGrowthCard tier={chosenTier} period={period} /></div>
+            ? <div className="ob-card ob-tip ob-tip-chart"><PlanGrowthCard tier={chosenTier} period={period} /><PlanTools tier={chosenTier} /></div>
             : <div className="ob-card ob-tip"><span className="ob-icon"><Sparkles /></span><strong>{tip.title}</strong>{tip.items ? <ul className="ob-tip-list">{tip.items.map(item => <li key={item}><CheckCircle2 /> {item}</li>)}</ul> : <p>{tip.text}</p>}</div>}
         </aside>
       </div>
@@ -4280,7 +4190,7 @@ function OverviewDashboard() {
     : data.unauditedSite
       ? { title: `Check ${data.unauditedSite.name || data.unauditedSite.host}'s SEO score`, copy: "Get a score out of 100 and a list of fixes, then watch it change as links grow.", cta: "Run the audit", action: () => auditSite(data.unauditedSite!.url) }
       : !paid
-        ? { title: "Send more links with Pro", copy: "Pro sends up to 10,000 links per run, with unlimited runs and weekly runs for your websites.", cta: "See plans", action: openUpgrade }
+        ? { title: "Send more links with Starter", copy: "Starter sends up to 10,000 links per run, with unlimited runs and weekly runs for your websites.", cta: "See plans", action: openUpgrade }
         : { title: "Promote another page", copy: "Run the generator for a new blog post, product page or video so it gets discovered too.", cta: "Start a run", action: () => navigate("/generator") };
 
   return (
@@ -4334,7 +4244,7 @@ function OverviewDashboard() {
           <strong>{planName(profile)}</strong>
           <div className="ov-stat-foot">
             <span className="ov-note">{daysLeft !== null ? `${daysLeft} ${daysLeft === 1 ? "day" : "days"} left` : "3 free links a day"}</span>
-            <button type="button" className="button button-secondary ov-mini" onClick={openUpgrade}>{paid ? "Extend" : "Get Pro"}</button>
+            <button type="button" className="button button-secondary ov-mini" onClick={openUpgrade}>{paid ? "Extend" : "Upgrade"}</button>
           </div>
         </article>
       </section>
@@ -4483,7 +4393,7 @@ function DashboardHome() {
 }
 
 function NotFound() {
-  return <div className="not-found"><span>404</span><h1>That page has gone off-link.</h1><p>Let’s get you back to something useful.</p><Link className="button button-primary" to="/">Return home</Link></div>;
+  return <div className="not-found"><div className="container"><h1>That page has gone off-link</h1><p>The address may have changed, or it may have a typo. These pages are a good place to pick up again.</p><div className="inner-hero-actions"><Link className="button button-primary button-large" to="/">Go to the home page</Link><Link className="button button-secondary button-large" to="/free-seo-tools">See free SEO tools</Link></div></div></div>;
 }
 
 export default function SiteApp() {
@@ -4520,7 +4430,7 @@ export default function SiteApp() {
       if (detail?.[1] === "sites") { page = <RequireAuth><SiteDetailPage key={detail[2]} id={detail[2]} /></RequireAuth>; layout = "app"; }
       else if (detail?.[1] === "history") { page = <RequireAuth><RunDetailPage key={detail[2]} id={detail[2]} /></RequireAuth>; layout = "app"; }
       else if (detail?.[1] === "support") { page = <RequireAuth><TicketPage key={detail[2]} id={detail[2]} /></RequireAuth>; layout = "app"; }
-      else { page = <NotFound />; layout = "standalone"; }
+      else { page = <NotFound />; }
     }
   }
 

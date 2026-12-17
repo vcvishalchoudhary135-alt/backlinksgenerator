@@ -17,7 +17,6 @@ export default function AdminLogin() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    try { document.documentElement.dataset.theme = localStorage.getItem("linkpulse-theme") === "dark" ? "dark" : "light"; } catch { /* storage blocked */ }
     // Already signed in as admin: go straight to the dashboard.
     adminSupabase.auth.getSession().then(({ data }) => {
       if (data.session) adminApi("/admin/me").then(() => router.replace("/admin")).catch(() => adminSupabase.auth.signOut());

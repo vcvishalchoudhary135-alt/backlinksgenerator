@@ -6,8 +6,7 @@ const page: IntentPage = {
   path: "/backlinks-for-new-website",
   title: "Free Backlinks for a New Website – Get Found in Your First Weeks",
   description: `How to get your first backlinks for a new website for free: discovery links, business listings, social profiles and Search Console. ${FREE_LINKS} free discovery links every day.`,
-  eyebrow: "NEW WEBSITE BACKLINKS",
-  h1: "Free backlinks for a new website.",
+  h1: "Free backlinks for a new website",
   lead: "A brand-new site has no links, so search engines barely know it exists. These first steps give it a path to Google, without risky shortcuts.",
   cta: { label: "Start free discovery links", href: "/generator" },
   secondary: { label: "Free SEO audit", href: "/website-audit" },
@@ -55,9 +54,9 @@ A new site should do both: discovery links to get crawled, earned links to grow.
     ["Are free backlinks safe?", "Discovery links from public lookup pages, real business listings and your own social profiles are safe. Buying bulk links or joining link networks is risky and against Google's spam policies."],
     ["Do discovery links help rankings?", "Mostly indirectly. They help search engines find and crawl a new site sooner. They are mostly nofollow and won't replace links earned from real websites."],
     ["How long until a new website shows up in Google?", "Often within a few days to a few weeks once it's in Search Console with a sitemap and has a few links pointing to it. Competitive rankings take much longer."],
-    ["What's free?", `A free account gets ${FREE_LINKS} discovery links every day and one full website audit. Paid plans start at ₹99 for 30 days.`],
+    ["What's free?", `A free account gets ${FREE_LINKS} discovery links every day and one full website audit. Paid plans start at ₹99 for 7 days.`],
   ],
-  ctaBand: { title: "Give your new website its first paths to Google.", text: `${FREE_LINKS} free discovery links every day with a free account. No card needed.` },
+  ctaBand: { title: "Give your new website its first paths to Google", text: `${FREE_LINKS} free discovery links every day with a free account. No card needed.` },
 };
 
 export const metadata = intentMetadata(page);

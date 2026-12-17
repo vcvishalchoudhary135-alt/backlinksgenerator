@@ -139,7 +139,7 @@ export default function SupportWidget() {
               <div className="sw-kinds" role="radiogroup" aria-label="Type">
                 {KINDS.map(([value, label, Icon]) => <button type="button" role="radio" aria-checked={kind === value} key={value} className={kind === value ? "active" : ""} onClick={() => setKind(value)}><Icon /> {label}</button>)}
               </div>
-              {kind === "idea" && <p className="sw-note">If we build your idea, you get 1 month of Pro free{signedIn ? "" : " (needs an account)"}.</p>}
+              {kind === "idea" && <p className="sw-note">If we build your idea, you get 1 month of Starter free{signedIn ? "" : " (needs an account)"}.</p>}
               {!signedIn && <>
                 <input value={name} onChange={event => setName(event.target.value)} maxLength={80} required placeholder="Your name" aria-label="Your name" />
                 <input value={email} onChange={event => setEmail(event.target.value)} maxLength={200} required type="email" placeholder="Your email (we reply here)" aria-label="Your email" />

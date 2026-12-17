@@ -23,22 +23,22 @@ const faqs: [string, string][] = [
   ["What are Core Web Vitals?", "Google's measures of real page experience: Largest Contentful Paint (loading), Interaction to Next Paint (responsiveness) and Cumulative Layout Shift (visual stability). We fetch them from Google PageSpeed Insights. When Chrome has enough real visits to your page, you see real-visitor data; otherwise you see lab results from a simulated mobile phone."],
   ["What is AI search readiness?", "Whether AI answer engines like ChatGPT search, Perplexity and Claude can read and cite your page. We check that their crawlers aren't blocked in robots.txt, that your content is in the HTML rather than loaded by JavaScript, that you have brand entity markup and answer-friendly formatting, and whether you publish an optional llms.txt file."],
   ["Does it crawl my whole website?", "It audits one page in depth plus the site-wide settings around it. Run it on your home page first, then on your most important pages, such as top products, services or blog posts, because each page can have different issues."],
-  ["Is it free?", `Yes. Your first full report needs no sign-in and includes every check and fix. A free account then gives you one more. A paid plan (from ₹${PRICE_MONTHLY} for 30 days, one-time payment) adds unlimited audits, a branded PDF report with desktop and mobile screenshots, CSV export, far more backlink sources and YouTube mode.`],
+  ["Is it free?", `Yes. A free account (no credit card) gives you one full report with every check and fix. Without an account you see a short preview of the result. A paid plan (from ₹${PRICE_MONTHLY} for 7 days, one-time payment) adds unlimited audits, a branded PDF report with desktop and mobile screenshots, CSV export, far more backlink sources and YouTube mode.`],
   ["What's in the PDF report?", "A branded cover page with your score and desktop and mobile screenshots of the site, an executive summary with charts, a prioritised fix list, Core Web Vitals, search and social previews, keyword and heading charts, and every check with its fix. It's ready to send to a client or developer."],
 ];
 
 const body = `
 ## How to audit your website
 
-1. **Enter your home page or any important page.** "example.com" works too. Your first audit needs no sign-in, and the full report opens right away.
+1. **Enter your home page or any important page.** "example.com" works too. You see a preview of the result first, then a free account opens the full report.
 2. **Keep Core Web Vitals ticked** to add Google's speed test. It takes about 20 seconds longer, so the main report appears first.
 3. **Start with "Fix these first".** These are the failed and high-impact checks that matter most for rankings.
 4. **Work through each section.** Every check explains what it found and exactly how to fix it.
-5. **Download the PDF report (Pro)** to share with your developer or client, then audit again after the fixes.
+5. **Download the PDF report (paid plans)** to share with your developer or client, then audit again after the fixes.
 
 ## What makes this audit different
 
-Most free audit tools show nothing until you sign up. Here your first full report needs no sign-up, and every check comes with a plain-English fix. It also covers checks that many free tools skip:
+The full report is free with an account, with no credit card, and every check comes with a plain-English fix. It also covers checks that many free tools skip:
 
 - **AI search readiness.** Are ChatGPT, Perplexity and Claude allowed to read your page? Is your content visible without JavaScript?
 - **Real Core Web Vitals** from Google, not just an estimate.
@@ -97,13 +97,13 @@ export default function WebsiteAudit() {
         </section>
         <section className="inner-section soft">
           <div className="container faq-layout">
-            <div><span className="eyebrow">FAQ</span><h2>Website audit questions</h2></div>
+            <div><h2>Website audit questions</h2></div>
             <div className="faq-list">
               {faqs.map(([q, a], index) => <details className="faq-item" key={q} open={index === 0}><summary>{q}</summary><p>{a}</p></details>)}
             </div>
           </div>
         </section>
-        <section className="marketing-cta"><div className="container"><div><span className="eyebrow">FREE</span><h2>Fixed the issues? Now build authority.</h2><p>Create 100 discovery backlinks free, and follow each one in a live log.</p></div><Link className="button button-primary button-large" href="/generator">Open the backlink generator</Link></div></section>
+        <section className="marketing-cta"><div className="container"><div><h2>Fixed the issues? Now build authority</h2><p>Get 3 free discovery backlinks every day, and follow each one in a live log.</p></div><Link className="button button-primary button-large" href="/generator">Open the backlink generator</Link></div></section>
       </div>
     </MarketingShell>
   );

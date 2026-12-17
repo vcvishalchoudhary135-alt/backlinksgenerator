@@ -82,7 +82,7 @@ You do not need a big budget. Start with links that are easy and legitimate, the
 
 Each of these produces a different kind of link. Our guide to [types of backlinks](/blog/types-of-backlinks) explains which ones matter most.
 
-There is also a quick discovery step for new sites. [Backlink Generator](/) submits your URL to public lookup pages such as site statistics, WHOIS, SEO analysis and archive pages, which gives crawlers more paths to your domain. These links are mostly nofollow: they help discovery, but they do not guarantee rankings and are not a substitute for earned links. You get 3 free links every day with a free account; Pro gives unlimited runs. Read [what discovery backlinks are](/blog/what-are-discovery-backlinks) before you use them.
+There is also a quick discovery step for new sites. [Backlink Generator](/) submits your URL to public lookup pages such as site statistics, WHOIS, SEO analysis and archive pages, which gives crawlers more paths to your domain. These links are mostly nofollow: they help discovery, but they do not guarantee rankings and are not a substitute for earned links. You get 3 free links every day with a free account; paid plans give unlimited runs. Read [what discovery backlinks are](/blog/what-are-discovery-backlinks) before you use them.
 
 ## How to find your backlinks
 
@@ -346,7 +346,7 @@ A backlink list is only useful if you act on it. Here is what is worth doing:
 
 ### Tracking links you created yourself
 
-If you use a tool to create discovery links, keep your own record so you can check them later. [Backlink Generator](/) submits your URL to public lookup pages (site stats, WHOIS, SEO analysis, archives) and lets you export every result as a CSV or TXT file, including the linking domain's Tranco popularity rank. These links are mostly nofollow and help search engines discover your pages; they do not guarantee rankings. You get 3 free links every day with a free account, and Pro gives unlimited runs.
+If you use a tool to create discovery links, keep your own record so you can check them later. [Backlink Generator](/) submits your URL to public lookup pages (site stats, WHOIS, SEO analysis, archives) and lets you export every result as a CSV or TXT file, including the linking domain's Tranco popularity rank. These links are mostly nofollow and help search engines discover your pages; they do not guarantee rankings. You get 3 free links every day with a free account, and paid plans give unlimited runs.
 
 Do not expect every one of those links to appear in Search Console. Lookup pages are crawled on the search engine's own schedule, and Search Console shows only a sample.
 

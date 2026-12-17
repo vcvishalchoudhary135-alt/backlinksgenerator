@@ -16,7 +16,7 @@ export async function POST(request: Request) {
     if (!mode) throw new HttpError(400, "Choose a mode: pages, list or compare.");
     const usage = await toolUsage(request, "site-audit");
     const pro = usage.pro || isAdmin(user);
-    if (!pro) throw new HttpError(402, "All pages, URL list and Compare sites are part of Pro. Upgrade to check up to 25 pages (or 5 sites) at once.");
+    if (!pro) throw new HttpError(402, "All pages, URL list and Compare sites are part of every paid plan. Upgrade to check up to 25 pages (or 5 sites) at once.");
     const limit = BATCH_LIMITS.pro[mode];
 
     let urls: string[] = [], found = 0, sitemapFound = true;

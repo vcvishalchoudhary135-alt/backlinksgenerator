@@ -114,8 +114,8 @@ export function ToolPromos({ url, which, onAllPages, onCompare, onPdf, pro = tru
         return (
           <button type="button" key={k} className={`promo-card ${c.tone}${locked ? " locked" : ""}`} onClick={locked ? onUpgrade : c.go}>
             <span className="promo-ic"><c.icon /></span>
-            <span className="promo-text"><strong>{c.title} {locked && <em className="promo-pro"><Crown /> PRO</em>}</strong><small>{c.copy}</small></span>
-            <span className="promo-cta">{locked ? <><Crown /> Unlock with Pro</> : c.cta} <ArrowRight /></span>
+            <span className="promo-text"><strong>{c.title} {locked && <em className="promo-pro"><Crown /> PAID</em>}</strong><small>{c.copy}</small></span>
+            <span className="promo-cta">{locked ? <><Crown /> Unlock with a paid plan</> : c.cta} <ArrowRight /></span>
             <Sparkles className="promo-spark" aria-hidden="true" />
           </button>
         );

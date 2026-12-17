@@ -1,9 +1,10 @@
 "use client";
 
 import { FormEvent, useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { guestCheckUsed, markGuestCheck, takeToolIntent, TOOL_PATHS } from "../../lib/tool-intent";
-import { SignInGate, useAuth } from "../routes";
+import { ResultLock, SignInGate, useAuth } from "../routes";
 import { ToolPromos } from "../website-audit/audit-extras";
 import { CheckCircle2, Clock3, Download, Gauge, Globe, Info, LoaderCircle, ShieldCheck } from "lucide-react";
 
@@ -102,6 +103,12 @@ function AuthorityPreview() {
 
 // hero: inside the dashboard, the form sits in a purple banner like the Website audit's,
 // with a sample result card beside it.
+const GATE_PERKS: [ReactNode, string, string][] = [
+  [<Gauge key="g" />, "Estimated authority score", "For up to 10 domains at once, side by side"],
+  [<ShieldCheck key="s" />, "Tranco rank and domain age", "Real public data behind each score"],
+  [<Download key="d" />, "Export to CSV", "Download every result as a spreadsheet"],
+];
+
 export default function AuthorityTool({ mode = "full", hero = false }: { mode?: "form" | "full"; hero?: boolean }) {
   const router = useRouter();
   const [input, setInput] = useState("");
@@ -269,13 +276,9 @@ export default function AuthorityTool({ mode = "full", hero = false }: { mode?: 
   const gate = signIn && (
     <SignInGate
       title="Sign in to check authority"
-      copy="Create your free account in seconds. Your check starts right here as soon as you're in."
+      copy="Create your account and pick a plan. Your check then starts right here."
       site={input.split(/[\n,]+/).map(d => d.trim()).filter(Boolean).slice(0, 3).join(", ") + (count > 3 ? ` +${count - 3} more` : "")}
-      perks={[
-        [<Gauge key="g" />, "Estimated authority score", "For up to 10 domains at once, side by side"],
-        [<ShieldCheck key="s" />, "Tranco rank and domain age", "Real public data behind each score"],
-        [<Download key="d" />, "Export to CSV", "Keep every result in your free dashboard"],
-      ]}
+      perks={GATE_PERKS}
       ready={count > 1 ? `${count} domains ready to check` : "Ready to check"}
       next={signInNext} onClose={() => setSignIn(false)} />
   );
@@ -302,7 +305,7 @@ export default function AuthorityTool({ mode = "full", hero = false }: { mode?: 
             <AuthorityPreview />
           </div>
         </section>
-        {data && <div className="panel ws-tool-panel"><div className="tool-app">{results}</div></div>}
+        {data && <ResultLock next={`${TOOL_PATHS.authority}?domains=${encodeURIComponent(data.results.map(r => r.domain).join("\n"))}`} site={data.results.slice(0, 3).map(r => r.domain).join(", ")} perks={GATE_PERKS}><div className="panel ws-tool-panel"><div className="tool-app">{results}</div></div></ResultLock>}
         {gate}
       </>
     );

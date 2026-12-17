@@ -47,13 +47,13 @@ We compared five popular free tools on the things that actually matter when you 
 
 **Why we rank it first:**
 
-- **3 free backlinks every day with a free account.** Sign in, paste your URL and start. Pro gives unlimited runs with far more links.
+- **3 free backlinks every day with a free account.** Sign in, paste your URL and start. Paid plans give unlimited runs with far more links.
 - **Every link is logged.** Every destination is requested one at a time and listed in a live activity log, so you can see exactly which page is being created. Most generators only show a final list.
 - **Real controls.** Pause, resume or stop a run instantly, choose the speed, and shuffle the order.
 - **Quality signal on every link.** Each result shows the Tranco popularity rank of the linking domain, so you can see at a glance which links come from well-known sites.
 - **Exports you can keep.** Download a CSV or TXT report, or copy all links in one click.
 - **Honest about results.** Most links are nofollow mentions on public lookup pages. They help discovery; they do not guarantee rankings, and we say so plainly.
-- **Affordable plans for India.** Pro costs ₹99 for 30 days (up to 10,000 links per run), Pro Plus ₹500 (up to 30,000 links per run) and Coach ₹1,799 (every link in the library). All are one-time payments with no auto-renewal and unlock more sources, [YouTube backlinks](/youtube-backlink-generator), unlimited runs, run history and faster speed. There is a 7-day refund policy on your first payment.
+- **Affordable plans for India.** Starter costs ₹99 for 7 days (up to 10,000 links per run), Pro ₹499 for 30 days (up to 30,000 links per run) and Max ₹999 for 30 days (every link in the library). All are one-time payments with no auto-renewal and unlock more sources, [YouTube backlinks](/youtube-backlink-generator), unlimited runs, run history and faster speed. There is a 7-day refund policy on your first payment.
 
 **Best for:** new websites, bloggers, small businesses and agencies who want fast, transparent discovery links with a report they can share.
 
@@ -137,7 +137,7 @@ We compared three YouTube backlink generators on what they produce, what they co
 
 | Tool | Price | Signup | What you get | Live view | Export |
 |---|---|---|---|---|---|
-| Backlink Generator (YouTube mode) | 3 free links a day; paid plans from ₹99 for 30 days | Yes, free account | Video ID submitted to public video pages | Yes | CSV and TXT, plus run history |
+| Backlink Generator (YouTube mode) | 3 free links a day; paid plans from ₹99 for 7 days | Yes, free account | Video ID submitted to public video pages | Yes | CSV and TXT, plus run history |
 | Lenostube YouTube Backlink Generator | Free | No | Backlinks and embeds for your video, copyable list | Not stated | Copy list |
 | SmallSEOTools YouTube Backlink Generator | Free | Not stated | Automated backlinks for a video URL | Not stated | Not stated |
 
@@ -149,9 +149,9 @@ Our [YouTube backlink generator](/youtube-backlink-generator) gives you 3 free l
 
 - **Strict URL validation.** Only real watch and youtu.be links are accepted, so you never waste a run on a broken URL.
 - **You follow every link live.** Each destination appears in a live activity log with pause, resume and stop controls.
-- **Fast Pro speed.** Runs move at 0.8 seconds per link.
+- **Fast speed on paid plans.** Runs move at 0.8 seconds per link.
 - **Reports and history.** Export CSV or TXT and find past runs in your history, which is useful for agencies reporting to clients.
-- **Same account for websites and videos.** One paid plan covers your site and your channel: from ₹99 for 30 days, with a 7-day refund on the first payment.
+- **Same account for websites and videos.** One paid plan covers your site and your channel: from ₹99 for 7 days, with a 7-day refund on the first payment.
 
 **Best for:** creators and agencies who promote videos regularly and want a record of every run.
 
@@ -198,7 +198,7 @@ A backlink generator is one small step. A sensible routine after publishing a vi
 - **Tools that post spam comments** or create mass profile links with your video URL.
 - **Guaranteed ranking claims.** If the result cannot be promised, the promise is the red flag.
 
-For the full picture on what these links do, read [do YouTube backlinks work?](/blog/do-youtube-backlinks-work) and our list of the [best YouTube SEO tools](/blog/best-youtube-seo-tools). You can try the tool itself on the [YouTube backlink generator](/youtube-backlink-generator) page, or see the [Pro pricing](/pricing).
+For the full picture on what these links do, read [do YouTube backlinks work?](/blog/do-youtube-backlinks-work) and our list of the [best YouTube SEO tools](/blog/best-youtube-seo-tools). You can try the tool itself on the [YouTube backlink generator](/youtube-backlink-generator) page, or see the [pricing](/pricing).
 
 ## FAQ
 
@@ -522,7 +522,7 @@ The optional keyword field lets keyword-aware templates use your main topic. Kee
 
 ## Step 4: Pick a speed and order
 
-Normal speed (1.5 seconds per link) works for most runs. Pro users can choose fast speed (0.8 seconds). Keep shuffle on to vary the order between runs.
+Normal speed (1.5 seconds per link) works for most runs. Paid users can choose fast speed (0.8 seconds). Keep shuffle on to vary the order between runs.
 
 ## Step 5: Watch, pause or stop
 
@@ -565,7 +565,7 @@ When a run finishes, each destination shows as **Sent** or **Failed** in the liv
 | Many destinations fail | Check your URL for typos and that the site loads. Try the other loading mode and run again later |
 | Nothing seems to load | Check your connection and that your browser is not blocking the page |
 | The run stopped early | You may have paused or stopped it. Start a new run, or resume if it is paused |
-| Free links used up | Each account gets 3 free links a day; they come back tomorrow. See the [Pro plan](/pricing) for unlimited runs |
+| Free links used up | Each account gets 3 free links a day; they come back tomorrow. See the [paid plans](/pricing) for unlimited runs |
 
 ## What to do next
 
@@ -574,7 +574,7 @@ A generator is the first step, not the last. Learn what these links are in [what
 ## FAQ
 
 ### Do I need an account?
-Yes, a free one. Sign in with Google or email to get 3 free links every day, no credit card. A paid plan (from ₹99 for 30 days) unlocks unlimited runs, far more sources for websites and YouTube videos, and run history.
+Yes, a free one. Sign in with Google or email to get 3 free links every day, no credit card. A paid plan (from ₹99 for 7 days) unlocks unlimited runs, far more sources for websites and YouTube videos, and run history.
 
 ### Can I use it for client websites?
 Yes, as long as the client has authorised it. The CSV export makes a simple client report.

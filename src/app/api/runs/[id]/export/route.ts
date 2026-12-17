@@ -1,3 +1,4 @@
+import { track } from "../../../../../lib/server/activity";
 import { runWithLinks } from "../../../../../lib/server/run-detail";
 import { fail, HttpError, requireUser } from "../../../../../lib/server/supabase-admin";
 
@@ -21,6 +22,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       ...items.map(item => [item.n, item.url, item.domain, item.source ?? "", item.rank ?? "", item.sent ? "yes" : "no", item.check ?? "not checked", item.checkedAt ?? "", exact ? "saved at run start" : "rebuilt (approximate)"].map(cell).join(",")),
     ];
     const date = run.created_at.slice(0, 10);
+    await track("export", user.id, `${host} · ${items.length.toLocaleString("en-IN")} links`, { request });
     return new Response(`﻿${lines.join("\r\n")}\r\n`, {
       headers: {
         "Content-Type": "text/csv; charset=utf-8",

@@ -1,3 +1,4 @@
+import { track } from "./activity";
 import type { User } from "@supabase/supabase-js";
 import { describeDevice } from "./device";
 import { db, getProfile, optionalUser } from "./supabase-admin";
@@ -5,7 +6,9 @@ import { usageIds } from "./tool-quota";
 
 export type LoggedTool = "generator" | "site-audit" | "audit-report" | "link-check" | "authority" | "pagespeed";
 
-// Records one use of a tool for the admin's Tools tab. Never throws: a logging
+const TOOL_LABELS: Record<LoggedTool, string> = { generator: "", "site-audit": "Website audit", "audit-report": "PDF audit report", "link-check": "Link checker", authority: "Authority checker", pagespeed: "PageSpeed" };
+
+// Records one use of a tool for the admin's Tools and Activity tabs. Never throws: a logging
 // problem (or the table not existing yet) must not break the tool itself.
 export async function logToolUse(request: Request, tool: LoggedTool, target: string | null, knownUser?: User | null) {
   try {
@@ -23,6 +26,7 @@ export async function logToolUse(request: Request, tool: LoggedTool, target: str
       p_target: host,
     });
     if (error) console.warn("Tool use not logged:", error.message);
+    await track(tool === "generator" ? "run" : "tool", user?.id ?? null, [TOOL_LABELS[tool], host].filter(Boolean).join(" · "), { request });
   } catch (cause) {
     console.warn("Tool use not logged:", (cause as Error).message);
   }

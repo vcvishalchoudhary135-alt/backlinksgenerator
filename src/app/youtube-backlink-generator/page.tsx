@@ -20,7 +20,7 @@ export const metadata: Metadata = {
 const faqs = [
   ["What is a YouTube backlink generator?", "It submits your video URL to public lookup and video information pages, so those pages mention and link to your video. This gives search engines more paths to discover it."],
   ["Which YouTube links are supported?", "Standard youtube.com/watch?v= links, Shorts links and youtu.be short links. Backlink Generator validates the link and extracts the video ID before a run starts."],
-  ["Is the YouTube backlink generator free?", `Yes. A free account gets ${FREE_LINKS} links every day, for a YouTube video or a website, with no credit card. Paid plans, from ₹${PRICE_MONTHLY} for 30 days, send your video to every video page we have, with unlimited runs. They are one-time payments with no auto-renewal.`],
+  ["Is the YouTube backlink generator free?", `Yes. A free account gets ${FREE_LINKS} links every day, for a YouTube video or a website, with no credit card. Paid plans, from ₹${PRICE_MONTHLY} for 7 days, send your video to every video page we have, with unlimited runs. They are one-time payments with no auto-renewal.`],
   ["Will it make my video rank higher?", "No tool can guarantee that. YouTube ranks videos mainly on watch time, engagement and relevance. Video backlinks help discovery; strong titles, thumbnails and content drive rankings."],
   ["Is it safe for my channel?", "Yes. Runs only request public pages about your video URL. They never touch your YouTube account, and no views, likes or subscribers are bought."],
   ["Do YouTube backlinks work?", "They help in one specific way: more public pages mention your video, so search engines have more paths to find and index it. They do not replace watch time, click-through rate or audience retention, which are what YouTube ranks on."],
@@ -92,8 +92,8 @@ const jsonLd = {
       publisher: { "@id": `${SITE_URL}/#organization` },
       offers: [
         { "@type": "Offer", name: "Free", price: "0", priceCurrency: "INR" },
-        ...TIERS.map(tier => ({ "@type": "Offer", name: `${PLANS[tier].name} (30 days)`, price: String(PLANS[tier].monthly), priceCurrency: "INR" })),
-            ...TIERS.map(tier => ({ "@type": "Offer", name: `${PLANS[tier].name} (1 year)`, price: String(PLANS[tier].yearly), priceCurrency: "INR" })),
+        ...TIERS.map(tier => ({ "@type": "Offer", name: `${PLANS[tier].name} (${PLANS[tier].days} days)`, price: String(PLANS[tier].monthly), priceCurrency: "INR" })),
+            ...TIERS.filter(tier => PLANS[tier].yearly !== null).map(tier => ({ "@type": "Offer", name: `${PLANS[tier].name} (1 year)`, price: String(PLANS[tier].yearly), priceCurrency: "INR" })),
       ],
     },
     {
@@ -116,10 +116,8 @@ export default function YoutubeBacklinkGenerator() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <div className="inner-page">
         <section className="inner-hero">
-          <div className="inner-orb one" /><div className="inner-orb two" />
           <div className="container">
-            <span className="eyebrow">YOUTUBE BACKLINK GENERATOR</span>
-            <h1>Free YouTube Backlink Generator.</h1>
+            <h1>Free YouTube Backlink Generator</h1>
             <p>Paste your video link and get {FREE_LINKS} free backlinks a day from public video pages. Follow every link in a live log, then export a report.</p>
             <YoutubeForm />
           </div>
@@ -129,13 +127,13 @@ export default function YoutubeBacklinkGenerator() {
         </section>
         <section className="inner-section soft">
           <div className="container faq-layout">
-            <div><span className="eyebrow">FAQ</span><h2>YouTube backlink questions</h2></div>
+            <div><h2>YouTube backlink questions</h2></div>
             <div className="faq-list">
               {faqs.map(([q, a], index) => <details className="faq-item" key={q} open={index === 0}><summary>{q}</summary><p>{a}</p></details>)}
             </div>
           </div>
         </section>
-        <section className="marketing-cta"><div className="container"><div><span className="eyebrow">PAID PLANS</span><h2>Promote your next video with a clear report.</h2><p>From ₹{PRICE_MONTHLY} for 30 days, one-time payment. 7-day refund on your first payment.</p></div><Link className="button button-primary button-large" href="/pricing">See plans</Link></div></section>
+        <section className="marketing-cta"><div className="container"><div><h2>Promote your next video with a clear report</h2><p>From ₹{PRICE_MONTHLY} for 7 days, one-time payment. 7-day refund on your first payment.</p></div><Link className="button button-primary button-large" href="/pricing">See plans</Link></div></section>
       </div>
     </MarketingShell>
   );

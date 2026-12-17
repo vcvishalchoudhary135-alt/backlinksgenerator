@@ -17,12 +17,10 @@ import {
   LogOut,
   Menu,
   MessageSquare,
-  Moon,
   Pencil,
   RefreshCw,
   Search,
   Send,
-  Sun,
   Upload,
   UserPlus,
   Users,
@@ -35,6 +33,7 @@ import type { LucideIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { ChangeEvent, ReactNode } from "react";
 import { adminApi, adminSupabase } from "../../lib/supabase";
+import ActivityTab from "./activity-tab";
 import { BarList, ColumnChart, compact, shortDate } from "./charts";
 import { answerLabel, QUESTIONS } from "../../lib/onboarding";
 import type { OnboardingAnswers } from "../../lib/onboarding";
@@ -65,12 +64,13 @@ type AdminUser = {
 
 type Template = { id: string; name: string; template: string; category: string; type: string; tier: string; active: boolean; domain_rank?: number | null };
 
-const TABS = ["Overview", "Onboarding", "Support", "Follow-ups", "Pending runs", "Tools", "Users", "Payments", "Templates"] as const;
+const TABS = ["Overview", "Activity", "Onboarding", "Support", "Follow-ups", "Pending runs", "Tools", "Users", "Payments", "Templates"] as const;
 type Tab = (typeof TABS)[number];
 
-const TAB_ICONS: Record<Tab, LucideIcon> = { Overview: LayoutDashboard, Onboarding: MessageSquare, Support: LifeBuoy, "Follow-ups": Send, "Pending runs": Zap, Tools: Wrench, Users, Payments: CreditCard, Templates: FileText };
+const TAB_ICONS: Record<Tab, LucideIcon> = { Overview: LayoutDashboard, Activity, Onboarding: MessageSquare, Support: LifeBuoy, "Follow-ups": Send, "Pending runs": Zap, Tools: Wrench, Users, Payments: CreditCard, Templates: FileText };
 const TAB_NOTES: Record<Tab, string> = {
   Overview: "Live platform metrics",
+  Activity: "Everything people do, newest first. Kept for 180 days",
   Onboarding: "What users told us when they signed up",
   Support: "Questions, bug reports and feature ideas",
   "Follow-ups": "People worth a personal message",
@@ -118,7 +118,6 @@ export default function AdminDashboard() {
   };
 
   useEffect(() => {
-    try { document.documentElement.dataset.theme = localStorage.getItem("linkpulse-theme") === "dark" ? "dark" : "light"; } catch { /* storage blocked */ }
     adminSupabase.auth.getSession().then(({ data }) => {
       if (!data.session) return router.replace("/admin/login");
       setAdminEmail(data.session.user.email ?? "");
@@ -156,7 +155,6 @@ export default function AdminDashboard() {
         <div className="ad-title"><strong>{tab}</strong><small>{TAB_NOTES[tab]}</small></div>
         <div className="ad-header-actions">
           {stats && <PaymentModeBadge mode={stats.paymentMode} />}
-          <ThemeToggle />
         </div>
       </header>
 
@@ -179,6 +177,7 @@ export default function AdminDashboard() {
         {stats && tab === "Payments" && <PaymentsTab stats={stats} />}
         {tab === "Templates" && <TemplatesTab />}
         {tab === "Pending runs" && <PendingTab onCount={setPendingCount} />}
+        {tab === "Activity" && <ActivityTab days={days} money={money} relative={relative} downloadCsv={downloadCsv} />}
         {tab === "Tools" && <ToolsTab days={days} />}
         {tab === "Support" && <SupportTab onUnread={setSupportUnread} />}
         {tab === "Follow-ups" && <FollowUpsTab />}
@@ -186,18 +185,6 @@ export default function AdminDashboard() {
       </div>
     </div>
   );
-}
-
-function ThemeToggle() {
-  const [dark, setDark] = useState(false);
-  useEffect(() => setDark(document.documentElement.dataset.theme === "dark"), []);
-  const toggle = () => {
-    const next = !dark;
-    setDark(next);
-    document.documentElement.dataset.theme = next ? "dark" : "light";
-    try { localStorage.setItem("linkpulse-theme", next ? "dark" : "light"); } catch { /* storage blocked */ }
-  };
-  return <button className="button button-ghost icon-button" onClick={toggle} aria-label={`Use ${dark ? "light" : "dark"} theme`}>{dark ? <Sun /> : <Moon />}</button>;
 }
 
 function money(value: number, currency: string) {
@@ -238,7 +225,7 @@ function Overview({ stats }: { stats: Stats }) {
         <ChartCard title="New users" subtitle="Sign-ups per day"><ColumnChart data={series("signups")} label="New users" /></ChartCard>
         <ChartCard title="Runs" subtitle={stats.usageTracked ? "Generator runs started per day, guests included" : "Completed signed-in runs per day"}><ColumnChart data={series("runs")} label="Runs" /></ChartCard>
         <ChartCard title="Links generated" subtitle="Backlinks handed out per day"><ColumnChart data={series("links")} label="Links" format={compact} /></ChartCard>
-        <ChartCard title="Revenue" subtitle={`Paid Pro passes per day (${currency})`}><ColumnChart data={series("revenue")} label="Revenue" format={v => money(v, currency)} /></ChartCard>
+        <ChartCard title="Revenue" subtitle={`Paid passes per day (${currency})`}><ColumnChart data={series("revenue")} label="Revenue" format={v => money(v, currency)} /></ChartCard>
       </section>
 
       <section className="ad-grid-2">
@@ -358,7 +345,7 @@ function UsersTab({ stats, reload }: { stats: Stats; reload: () => void }) {
 
   const remove = async (user: AdminUser) => {
     const paid = user.paid_total ? ` Their ${money(user.paid_total, stats.currency)} of payments will also be removed from revenue.` : "";
-    if (!window.confirm(`Permanently delete ${user.email}? Their runs, saved sites and payment records are deleted too.${paid} This can't be undone.`)) return;
+    if (!window.confirm(`Permanently delete ${user.email}? Their runs, saved sites, support tickets and payment records are deleted too.${paid} This can't be undone.`)) return;
     setWorking(user.id); setMessage("");
     try {
       await adminApi(`/admin/users/${user.id}`, { method: "DELETE" });
@@ -618,7 +605,7 @@ function TemplatesTab() {
                 <td><strong>{t.name}</strong><small className="ad-url">{t.template}</small></td>
                 <td>{t.category}</td>
                 <td>{t.type}</td>
-                <td><select value={t.tier} onChange={e => update(t, { tier: e.target.value })} aria-label={`Tier for ${t.name}`}><option value="free">Free</option><option value="pro">Pro</option></select></td>
+                <td><select value={t.tier} onChange={e => update(t, { tier: e.target.value })} aria-label={`Tier for ${t.name}`}><option value="free">Free</option><option value="pro">Paid</option></select></td>
                 <td><label className="mini-toggle"><input type="checkbox" checked={t.active} onChange={e => update(t, { active: e.target.checked })} aria-label={`${t.name} active`} /><i /></label></td>
               </tr>
             ))}
@@ -771,7 +758,7 @@ const TOOL_NAMES: Record<string, string> = {
   "audit-report": "PDF audit report",
   "link-check": "Link checker",
   authority: "Authority checker",
-  pagespeed: "PageSpeed",
+  pagespeed: "Website audit: speed test",
 };
 
 // Who used which tool: totals per tool, daily uses, top checked sites and the latest uses.
@@ -901,7 +888,7 @@ function SupportTab({ onUnread }: { onUnread: (count: number) => void }) {
   };
   const reward = async () => {
     if (!selected || !detail) return;
-    if (!window.confirm(`Mark this idea as built and give ${detail.user?.email ?? "the user"} 1 month of Pro? This can only be done once.`)) return;
+    if (!window.confirm(`Mark this idea as built and give ${detail.user?.email ?? "the user"} 1 month of Starter? This can only be done once.`)) return;
     setBusy(true); setNote("");
     try { await adminApi(`/admin/support/${selected}/reward`, { method: "POST" }); await Promise.all([loadTicket(selected), loadInbox()]); }
     catch (cause) { setNote(cause instanceof Error ? cause.message : "Could not grant the reward."); }
@@ -961,8 +948,8 @@ function SupportTab({ onUnread }: { onUnread: (count: number) => void }) {
               {t.kind === "idea" && !t.guest && (
                 <div className="ad-sp-reward">
                   {detail.reward
-                    ? <span>Reward given {shortDate(detail.reward.granted_at)}: Pro until {shortDate(detail.reward.pro_until)}.</span>
-                    : <><span>If this idea is built, the user gets 1 month of Pro (once).</span><button className="button button-secondary" onClick={reward} disabled={busy}>Mark built + grant 1 month Pro</button></>}
+                    ? <span>Reward given {shortDate(detail.reward.granted_at)}: paid plan until {shortDate(detail.reward.pro_until)}.</span>
+                    : <><span>If this idea is built, the user gets 1 month of Starter (once).</span><button className="button button-secondary" onClick={reward} disabled={busy}>Mark built + grant 1 month Starter</button></>}
                 </div>
               )}
               <div className="ad-sp-thread">
@@ -998,7 +985,7 @@ const FOLLOW_UP_GROUPS: { key: keyof FollowUpGroups; title: string; why: string;
   { key: "neverRan", title: "Signed up, never ran", why: "Created an account but never sent a link. A short how-to usually helps.", subject: "Your free backlinks are waiting",
     body: "Hi,\n\nThanks for signing up to Backlink Generator. You get 3 free backlinks every day: paste your website at https://www.backlinkgenerator.in/generator and click start; it takes under a minute.\n\nAny questions, just reply.\n\nThanks,\nBacklink Generator" },
   { key: "engaged", title: "Keeps coming back (free)", why: "Free users who ran on 3+ different days: the most likely to upgrade.", subject: "More backlinks for your site",
-    body: "Hi,\n\nI noticed you've been using Backlink Generator regularly, thank you! Pro gives you up to 10,000 links per run, unlimited runs and weekly runs for ₹99 for 30 days (or ₹990 for a year).\n\nHappy to answer any questions.\n\nThanks,\nBacklink Generator" },
+    body: "Hi,\n\nI noticed you've been using Backlink Generator regularly, thank you! Starter gives you up to 10,000 links per run, unlimited runs and weekly runs for ₹99 for 7 days.\n\nHappy to answer any questions.\n\nThanks,\nBacklink Generator" },
   { key: "ending", title: "Plan ending or ended", why: "Paid plans ending within 5 days or ended in the last week.", subject: "Your Backlink Generator plan",
     body: "Hi,\n\nYour Backlink Generator plan is ending soon (or has just ended). Passes don't renew on their own, so if you'd like to keep going you can extend it from your account.\n\nHow did it go? Any feedback helps.\n\nThanks,\nBacklink Generator" },
 ];

@@ -1,3 +1,4 @@
+import { track } from "../../../../lib/server/activity";
 import { siteDetails } from "../../../../lib/server/sites";
 import { db, fail, HttpError, requireUser } from "../../../../lib/server/supabase-admin";
 
@@ -64,6 +65,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       throw error;
     }
     if (!data) throw new HttpError(404, "Site not found.");
+    if ("weekly" in update) await track("site", user.id, `Turned weekly runs ${data.weekly ? "on" : "off"} for ${data.host}`, { request });
     return Response.json({ site: { id: data.id, weekly: data.weekly, name: data.name ?? null, category: data.category ?? null } });
   } catch (cause) {
     return fail(cause);
@@ -75,8 +77,9 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
   try {
     const user = await requireUser(request);
     const { id } = await params;
-    const { error } = await db().from("lp_sites").delete().eq("id", id).eq("user_id", user.id);
+    const { data: removed, error } = await db().from("lp_sites").delete().eq("id", id).eq("user_id", user.id).select("host").maybeSingle();
     if (error) throw error;
+    if (removed) await track("site", user.id, `Removed ${removed.host}`, { request });
     return Response.json({ ok: true });
   } catch (cause) {
     return fail(cause);

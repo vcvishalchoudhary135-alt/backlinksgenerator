@@ -314,7 +314,7 @@ export async function POST(request: Request) {
   try {
     const user = await requireUser(request);
     const profile = await getProfile(user);
-    if (profile.plan !== "pro") throw new HttpError(402, "Downloadable PDF reports are part of Pro.");
+    if (profile.plan !== "pro") throw new HttpError(402, "Downloadable PDF reports are part of every paid plan.");
 
     const body = await request.json().catch(() => ({}));
     const report = body.report as Report | undefined;

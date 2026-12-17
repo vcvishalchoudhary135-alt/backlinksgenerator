@@ -10,7 +10,7 @@ const MAX_OUTPUT_TOKENS = 350;
 const HISTORY = 6;            // messages sent to the model
 const MAX_CHARS = 600;        // per message
 
-const plans = TIERS.map(t => `${PLANS[t].name}: ₹${PLANS[t].monthly} for 30 days or ₹${PLANS[t].yearly} for 1 year, ${PLANS[t].links ? `up to ${PLANS[t].linksLabel}` : `all ${LIBRARY_LABEL}`} links per run`).join("; ");
+const plans = TIERS.map(t => `${PLANS[t].name}: ₹${PLANS[t].monthly} for ${PLANS[t].days} days${PLANS[t].yearly === null ? "" : ` or ₹${PLANS[t].yearly} for 1 year`}, ${PLANS[t].links ? `up to ${PLANS[t].linksLabel}` : `all ${LIBRARY_LABEL}`} links per run`).join("; ");
 
 // Everything the assistant may state as fact. Keep it short: it's sent with every question.
 const KNOWLEDGE = `You are the help assistant for ${SITE_NAME} (backlinkgenerator.in), an Indian SEO tool.

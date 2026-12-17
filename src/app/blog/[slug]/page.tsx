@@ -66,12 +66,12 @@ export default async function BlogPost({ params }: Props) {
     <MarketingShell>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <article className="blog-article">
-        <header className="container blog-header">
+        <header className="blog-hero"><div className="container">
           <nav className="blog-breadcrumb" aria-label="Breadcrumb"><Link href="/">Home</Link> / <Link href="/blog">Blog</Link> / <span>{post.category}</span></nav>
           <h1>{post.title}</h1>
           <p>{post.description}</p>
           <div className="blog-meta">By {BLOG_AUTHOR} · Updated <time dateTime={post.updated}>{formatDate(post.updated)}</time> · {post.readingMinutes} min read</div>
-        </header>
+        </div></header>
         <div className="container blog-layout">
           <aside className="blog-toc">
             <strong>On this page</strong>
@@ -81,13 +81,13 @@ export default async function BlogPost({ params }: Props) {
           <div className="blog-body"><Markdown source={post.body} /></div>
         </div>
       </article>
-      <section className="inner-section soft">
+      <div className="inner-page"><section className="inner-section soft">
         <div className="container">
-          <div className="inner-section-heading"><span className="eyebrow">KEEP READING</span><h2>Related guides</h2></div>
+          <div className="mk-head"><h2>Related guides</h2></div>
           <div className="blog-grid">
             {related.map(item => (
               <Link className="blog-card" href={`/blog/${item.slug}`} key={item.slug}>
-                <small>{item.category.toUpperCase()}</small>
+                <small>{item.category}</small>
                 <h3>{item.title}</h3>
                 <p>{item.description}</p>
                 <span>{item.readingMinutes} min read</span>
@@ -96,7 +96,7 @@ export default async function BlogPost({ params }: Props) {
           </div>
         </div>
       </section>
-      <section className="marketing-cta"><div className="container"><div><span className="eyebrow">START FREE</span><h2>Create free backlinks now.</h2><p>Free account, no credit card. See every link in a live log, then export your report.</p></div><Link className="button button-primary button-large" href="/generator">Open the generator</Link></div></section>
+      <section className="marketing-cta"><div className="container"><div><h2>Create free backlinks now</h2><p>Free account, no credit card. See every link in a live log, then export your report.</p></div><Link className="button button-primary button-large" href="/generator">Open the generator</Link></div></section></div>
     </MarketingShell>
   );
 }

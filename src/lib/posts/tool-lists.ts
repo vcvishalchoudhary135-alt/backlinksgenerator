@@ -87,7 +87,7 @@ Keyword Planner lives inside Google Ads. You can use it without running ads, tho
 
 ## 10. Backlink Generator
 
-A brand-new site has a discovery problem: search engines have no links leading to it. [Backlink Generator](/) submits your URL to public lookup pages such as site statistics, WHOIS, SEO analysis and archive pages, which then mention your domain. You get 3 free backlinks every day with a free account (Pro after that), and you can follow every link in a live activity log, pause or stop the run, and export the results as CSV or TXT.
+A brand-new site has a discovery problem: search engines have no links leading to it. [Backlink Generator](/) submits your URL to public lookup pages such as site statistics, WHOIS, SEO analysis and archive pages, which then mention your domain. You get 3 free backlinks every day with a free account (paid plans after that), and you can follow every link in a live activity log, pause or stop the run, and export the results as CSV or TXT.
 
 Be clear about what it is: most of these links are nofollow discovery mentions. They help crawlers find a new domain or page; they do not guarantee rankings. Read [what discovery backlinks are](/blog/what-are-discovery-backlinks) for the full picture.
 
@@ -291,7 +291,7 @@ The free version crawls up to 500 URLs, which covers almost every small business
 
 A new business website usually has zero links pointing to it, so search engines have few paths to find it. [Backlink Generator](/) submits your URL to public lookup pages (site statistics, WHOIS, SEO analysis and archives) that then mention your domain. You get 3 free backlinks every day with a free account, with a live activity log showing every link and a CSV or TXT export.
 
-Paid plans cost ₹99 (Pro), ₹500 (Pro Plus) or ₹1,799 (Coach) for 30 days, as a one-time payment with no auto-renewal. All add more sources, unlimited runs, run history and faster speed. See [pricing](/pricing) for details.
+Paid plans cost ₹99 for 7 days (Starter), ₹499 for 30 days (Pro) or ₹999 for 30 days (Max), as a one-time payment with no auto-renewal. All add more sources, unlimited runs, run history and faster speed. See [pricing](/pricing) for details.
 
 Be realistic: these are mostly nofollow discovery mentions. They help a new site get found; they do not guarantee rankings. Real local authority comes from citations, reviews and links from local partners, which our guide to [local citations in India](/blog/local-citations-india) explains.
 
@@ -389,7 +389,7 @@ Thumbnails drive click-through rate, and click-through rate decides how many peo
 
 When you publish a video you also want it discovered outside YouTube. [Backlink Generator's YouTube mode](/youtube-backlink-generator) submits your watch or youtu.be link to public lookup pages so they mention the video URL. Every link is listed in a live activity log, you can pause or stop at any time, and you can export the full list as CSV or TXT.
 
-You get 3 free links a day with a free account. Paid plans, from ₹99 for 30 days as a one-time payment with no auto-renewal, run every video page. These links are discovery mentions, mostly nofollow. They do not guarantee views or rankings; watch time and click-through rate matter far more. Our article on [whether YouTube backlinks work](/blog/do-youtube-backlinks-work) explains the evidence honestly.
+You get 3 free links a day with a free account. Paid plans, from ₹99 for 7 days as a one-time payment with no auto-renewal, run every video page. These links are discovery mentions, mostly nofollow. They do not guarantee views or rankings; watch time and click-through rate matter far more. Our article on [whether YouTube backlinks work](/blog/do-youtube-backlinks-work) explains the evidence honestly.
 
 **Best for:** adding a discovery step to your publishing checklist.
 
@@ -462,7 +462,7 @@ Site owners often frame this as either-or: use an automated backlink generator, 
 - **You changed domains or URLs** and want the new address mentioned in more places.
 - **You want a quick, documented baseline** of mentions you can export and share with a client.
 
-Backlink Generator gives 3 free backlinks every day with a free account; Pro gives unlimited runs. You can follow every link in a live activity log, pause or stop the run, shuffle the order, see the Tranco popularity rank of each linking domain and export the results as CSV or TXT. It does not guarantee rankings, and we say so plainly. Our guide on [how to use a backlink generator](/blog/how-to-use-a-backlink-generator) covers the sensible way to run it.
+Backlink Generator gives 3 free backlinks every day with a free account; paid plans give unlimited runs. You can follow every link in a live activity log, pause or stop the run, shuffle the order, see the Tranco popularity rank of each linking domain and export the results as CSV or TXT. It does not guarantee rankings, and we say so plainly. Our guide on [how to use a backlink generator](/blog/how-to-use-a-backlink-generator) covers the sensible way to run it.
 
 ## When manual link building is the only real answer
 
@@ -563,9 +563,9 @@ Read [free backlink strategies](/blog/free-backlink-strategies) for step-by-step
 
 ## Where discovery backlinks fit
 
-[Backlink Generator](/) is free to start: you get 3 free backlinks every day with a free account, and Pro gives unlimited runs. It submits your URL to public pages such as site statistics, WHOIS, SEO analysis and archives, which then mention your domain. These pages exist for nearly every domain, so this is not a link scheme. Most of the links are nofollow, and their job is discovery, not authority. They do not guarantee rankings.
+[Backlink Generator](/) is free to start: you get 3 free backlinks every day with a free account, and paid plans give unlimited runs. It submits your URL to public pages such as site statistics, WHOIS, SEO analysis and archives, which then mention your domain. These pages exist for nearly every domain, so this is not a link scheme. Most of the links are nofollow, and their job is discovery, not authority. They do not guarantee rankings.
 
-A paid plan is a payment for software features (more sources, full YouTube runs, unlimited runs, run history), not for links that pass ranking credit. Plans cost ₹99 (Pro), ₹500 (Pro Plus) or ₹1,799 (Coach) for 30 days, one-time, with no auto-renewal.
+A paid plan is a payment for software features (more sources, full YouTube runs, unlimited runs, run history), not for links that pass ranking credit. Plans cost ₹99 for 7 days (Starter), ₹499 for 30 days (Pro) or ₹999 for 30 days (Max), one-time, with no auto-renewal.
 
 ## A safe link building budget
 
@@ -730,12 +730,12 @@ Before the alternatives, credit where it is due. The SmallSEOTools Backlink Make
 
 [Backlink Generator](/) also submits your URL to public lookup pages such as site statistics, WHOIS, SEO analysis and archive pages. The difference is in visibility and control.
 
-- **3 free backlinks every day with a free account; Pro for unlimited runs.**
+- **3 free backlinks every day with a free account; paid plans for unlimited runs.**
 - **Every link is logged live** one at a time, loaded in the background or in a single reusable tab, so you can see exactly what page is being created.
 - **Pause, resume or stop** at any moment, choose slow or normal speed, and shuffle the order.
 - **Tranco popularity rank** shown for each linking domain, so you can see which links come from well-known sites.
 - **CSV and TXT export** or copy all links in one click, useful for client reports.
-- **Paid plans for heavier use:** more sources for websites and [YouTube videos](/youtube-backlink-generator), unlimited runs, run history and fast speed. Plans cost ₹99 (Pro), ₹500 (Pro Plus) or ₹1,799 (Coach) for 30 days, one-time, with no auto-renewal and a 7-day refund on your first payment.
+- **Paid plans for heavier use:** more sources for websites and [YouTube videos](/youtube-backlink-generator), unlimited runs, run history and fast speed. Plans cost ₹99 for 7 days (Starter), ₹499 for 30 days (Pro) or ₹999 for 30 days (Max), one-time, with no auto-renewal and a 7-day refund on your first payment.
 
 As with any generator, most links are nofollow discovery mentions. They help crawlers find a new domain or page; they do not guarantee rankings.
 
@@ -850,7 +850,7 @@ Bing Webmaster Tools gives you Bing's own URL Inspection, sitemap submission, a 
 
 Search engines find new pages mainly by following links. A brand-new domain has none, which is one reason it can sit undiscovered. [Backlink Generator](/) submits your URL to public lookup pages (site statistics, WHOIS, SEO analysis and archive pages) that then mention it, giving crawlers more paths to your domain.
 
-You get 3 free backlinks every day with a free account; after that, Pro gives unlimited runs. Every link is logged live, you can pause or stop the run, and you can export the list as CSV or TXT. Most links are nofollow discovery mentions; they can help discovery but they do not guarantee indexing or rankings. Our guide on [getting a website indexed faster](/blog/get-website-indexed-faster) puts this in context.
+You get 3 free backlinks every day with a free account; after that, paid plans give unlimited runs. Every link is logged live, you can pause or stop the run, and you can export the list as CSV or TXT. Most links are nofollow discovery mentions; they can help discovery but they do not guarantee indexing or rankings. Our guide on [getting a website indexed faster](/blog/get-website-indexed-faster) puts this in context.
 
 **Best for:** new domains and important new pages with no inbound links yet.
 

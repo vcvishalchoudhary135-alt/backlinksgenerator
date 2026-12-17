@@ -52,6 +52,11 @@ export async function optionalUser(request: Request): Promise<User | null> {
   ];
   if (!token || token.startsWith("sb_publishable_") || publicKeys.includes(token)) return null;
   const { data, error } = await db().auth.getUser(token);
+  // A wrong SUPABASE_SECRET_KEY also answers 401. Say so, or every signed-in visitor is asked to sign in again.
+  if (error && /invalid api key/i.test(error.message)) {
+    console.error("SUPABASE_SECRET_KEY is not a valid key for this Supabase project. Check .env.local or the Vercel settings.");
+    throw new HttpError(503, "You're signed in, but our server is not set up correctly. Please try again later.");
+  }
   if (error || !data.user) throw new HttpError(401, "Your session has expired. Please sign in again.");
   return data.user;
 }

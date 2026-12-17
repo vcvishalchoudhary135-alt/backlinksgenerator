@@ -1,3 +1,4 @@
+import { track } from "../../../../../lib/server/activity";
 import { PRIORITIES, TICKET_STATUSES, UUID } from "../../../../../lib/server/support";
 import { db, fail, HttpError, requireAdmin } from "../../../../../lib/server/supabase-admin";
 import { PLANS, toTier } from "../../../../../lib/site";
@@ -43,8 +44,10 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     if ((TICKET_STATUSES as readonly string[]).includes(body.status)) update.status = body.status;
     if ((PRIORITIES as readonly string[]).includes(body.priority)) update.priority = body.priority;
     if (!Object.keys(update).length) throw new HttpError(400, "Send a valid status or priority.");
-    const { error } = await db().from("lp_tickets").update(update).eq("id", id);
+    const { data: ticket, error } = await db().from("lp_tickets").update(update).eq("id", id).select("ref, user_id").maybeSingle();
     if (error) throw error;
+    if (!ticket) throw new HttpError(404, "Ticket not found.");
+    await track("admin", ticket.user_id, `Ticket ${ticket.ref}: ${Object.values(update).join(", ")}`);
     return Response.json({ ok: true, ...update });
   } catch (cause) {
     return fail(cause);

@@ -1,0 +1,139 @@
+/* Payment popup and pay buttons, in the style of the OrderBlocks billing page: dark panel, one card per
+   plan, monospace prices and a glowing lime card for the main plan. */
+.pw { --lime: #c8f135; --panel: #14122a; --mute: #b9b4d3; position: relative; width: min(1000px, 100%); max-height: calc(100svh - 32px); overflow-y: auto; padding: 26px 28px; border: 1px solid rgba(255, 255, 255, .12); border-radius: 26px; color: #f7f6fd; background: var(--panel); box-shadow: 0 40px 100px rgba(5, 3, 20, .55); text-align: left; animation: pw-in .25s cubic-bezier(.22, 1, .36, 1); }
+.pw.count-2 { max-width: 700px; }
+.pw.count-1 { max-width: 460px; }
+@keyframes pw-in { from { opacity: 0; transform: scale(.97); } }
+.pw :is(h2, h3, p, ul) { margin: 0; }
+.pw header { padding-right: 48px; }
+.pw h2 { color: #fff; font-family: var(--font-anek), var(--font-inter), sans-serif; font-stretch: 92%; font-size: 34px; font-weight: 700; line-height: 1.05; letter-spacing: -.02em; text-wrap: balance; }
+.pw header p { max-width: 80ch; margin-top: 8px; color: var(--mute); font-size: 15px; line-height: 1.5; }
+.pw-close { position: absolute; top: 20px; right: 20px; width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 12px; color: var(--mute); background: rgba(255, 255, 255, .06); cursor: pointer; }
+.pw-close:hover { color: #fff; background: rgba(255, 255, 255, .14); }
+.pw-close svg { width: 19px; }
+.pw-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 16px 0 26px; color: var(--mute); font-size: 14px; }
+.pw-bar b { color: #fff; }
+.pw .period-toggle { margin: 0; padding: 3px; border: 1px solid rgba(255, 255, 255, .12); border-radius: 11px; background: rgba(255, 255, 255, .04); }
+.pw .period-toggle button { height: 36px; padding: 0 14px; border-radius: 8px; color: var(--mute); background: none; box-shadow: none; font-size: 14px; font-weight: 600; }
+.pw .period-toggle button.active { color: #fff; background: rgba(255, 255, 255, .13); }
+.pw .period-toggle em, .pw .period-toggle button.active em { padding: 0; color: var(--lime); background: none; font-size: 12.5px; font-weight: 600; }
+.pw-error { margin: -14px 0 28px !important; padding: 11px 15px; border: 1px solid rgba(255, 120, 120, .4); border-radius: 12px; color: #ffc9c7; background: rgba(224, 64, 63, .16); font-size: 14px; }
+.pw-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.count-2 .pw-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.count-1 .pw-cards { grid-template-columns: minmax(0, 1fr); }
+.pw-card { position: relative; display: flex; flex-direction: column; align-items: flex-start; padding: 22px; border: 1px solid rgba(255, 255, 255, .12); border-radius: 24px; background: rgba(255, 255, 255, .035); transition: border-color .15s ease; }
+.pw-card:hover { border-color: rgba(255, 255, 255, .26); }
+.pw-card.is-main { border: 2px solid rgba(200, 241, 53, .65); padding: 21px; background: linear-gradient(180deg, rgba(200, 241, 53, .11), rgba(255, 255, 255, .02)); box-shadow: 0 26px 70px -40px var(--lime); }
+.pw-card em { position: absolute; top: -13px; left: 50%; padding: 4px 13px; border-radius: 99px; color: #1c1400; background: #ffc83d; font-size: 12.5px; font-style: normal; font-weight: 700; line-height: 1.4; white-space: nowrap; transform: translateX(-50%); }
+.pw-card em.now { color: var(--panel); background: #fff; }
+.pw-icon { width: 38px; height: 38px; display: grid; place-items: center; margin-bottom: 14px; border-radius: 12px; color: #7cc9ff; background: rgba(56, 170, 255, .16); }
+.pw-card.tier-pro .pw-icon { color: #c4b1ff; background: rgba(150, 120, 255, .2); }
+.pw-card.tier-mid .pw-icon { color: #0e1200; background: var(--lime); }
+.pw-icon svg { width: 18px; height: 18px; }
+.pw h3 { color: #fff; font-size: 18px; font-weight: 650; line-height: 1.3; }
+.pw-card > p { color: var(--mute); font-size: 14px; line-height: 1.45; }
+.pw-card .pw-price { margin-top: 16px; }
+.pw-price b { color: #fff; font-family: var(--font-geist-mono), ui-monospace, monospace; font-size: 34px; font-weight: 700; line-height: 1.1; letter-spacing: -.04em; }
+.is-main .pw-price b { color: var(--lime); }
+.pw-day { margin-top: 10px; padding: 3px 10px; border-radius: 99px; color: #4be3bd; background: rgba(0, 184, 148, .18); font-family: var(--font-geist-mono), ui-monospace, monospace; font-size: 13px; font-weight: 700; }
+.pw-card ul { display: grid; gap: 7px; margin: 16px 0 20px; padding: 0; list-style: none; color: #e6e3f5; font-size: 14px; line-height: 1.4; }
+.pw-card li { display: flex; gap: 9px; }
+.pw-card li:first-child { color: #fff; font-weight: 650; }
+.pw-card li svg { flex: none; width: 15px; height: 15px; margin-top: 2px; color: var(--mute); stroke-width: 3; }
+.is-main li svg { color: var(--lime); }
+.pw footer { display: grid; gap: 6px; margin-top: 20px; color: var(--mute); font-size: 14px; line-height: 1.5; }
+.pw footer svg { display: inline; width: 16px; height: 16px; margin-right: 3px; color: #4be3bd; vertical-align: -3px; }
+.pw footer a { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+.pw :is(button, a):focus-visible { outline: 3px solid var(--lime); outline-offset: 2px; }
+
+/* The button that opens Razorpay */
+.pw-btn { width: 100%; min-height: 46px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; margin-top: auto; padding: 0 14px; border: 1px solid rgba(90, 185, 255, .5); border-radius: 13px; color: #bfe4ff; background: transparent; font-size: 14.5px; font-weight: 700; cursor: pointer; transition: background .15s ease, transform .1s ease; }
+.pw-btn:hover:not(:disabled) { background: rgba(90, 185, 255, .14); }
+.pw-btn:active:not(:disabled) { transform: scale(.98); }
+.pw-btn:disabled { opacity: .55; cursor: wait; }
+.pw-btn svg { width: 16px; height: 16px; }
+.tier-pro .pw-btn { color: #dbd0ff; border-color: rgba(165, 140, 255, .55); }
+.tier-pro .pw-btn:hover:not(:disabled) { background: rgba(165, 140, 255, .16); }
+.is-main .pw-btn, .ob-continue.ob-continue.pw-btn { color: #0e1200; border-color: transparent; background: #c8f135; box-shadow: 0 10px 30px -14px #c8f135; }
+.is-main .pw-btn:hover:not(:disabled), .ob-continue.ob-continue.pw-btn:hover:not(:disabled) { background: #b7e01c; }
+.ob-continue.pw-btn { margin-top: 0; }
+
+@media (max-width: 820px) {
+  .pw { padding: 24px 18px; border-radius: 22px; }
+  .pw h2 { font-size: 28px; }
+  .pw.count-3 { max-width: 480px; }
+  .pw .pw-cards { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  /* Main plan first on a phone, so its button is on the first screen. */
+  .pw-card.is-main { order: -1; }
+}
+@media (prefers-reduced-motion: reduce) { .pw { animation: none; } }
+/* The Help bubble would sit on a pay button on phones. */
+body:has(.pw) .sw-bubble { display: none; }
+
+/* Sign-in popup: violet side says what you get, white side signs you in. */
+.sn-backdrop { z-index: 1000; overflow-y: auto; }
+.sn { position: relative; width: min(800px, 100%); display: grid; grid-template-columns: 1.08fr 1fr; margin: auto; overflow: hidden; border-radius: 26px; background: #fff; box-shadow: 0 40px 100px rgba(5, 3, 20, .5); text-align: left; animation: pw-in .25s cubic-bezier(.22, 1, .36, 1); }
+.sn :is(h2, p, ul) { margin: 0; }
+.sn-close { position: absolute; top: 14px; right: 14px; z-index: 1; width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 12px; color: #3d3958; background: #f2effe; cursor: pointer; }
+.sn-close:hover { color: #14112b; background: #dcd6f7; }
+.sn-close svg { width: 19px; }
+.sn-side { padding: 38px 34px; color: #fff; background: #4b30dc; }
+.sn-side h2 { color: #fff; font-family: var(--font-anek), var(--font-inter), sans-serif; font-stretch: 92%; font-size: 38px; font-weight: 700; line-height: 1.02; letter-spacing: -.02em; text-wrap: balance; }
+.sn-side > p { margin-top: 12px; color: #e9e5ff; font-size: 16px; line-height: 1.5; }
+.sn-side ul { display: grid; gap: 16px; margin-top: 28px; padding: 24px 0 0; border-top: 1px solid rgba(255, 255, 255, .22); list-style: none; }
+.sn-side li { display: flex; gap: 12px; }
+.sn-side li svg { flex: none; width: 20px; height: 20px; margin-top: 1px; color: #c8ff62; }
+.sn-side li span { display: grid; gap: 2px; }
+.sn-side li strong { font-size: 15px; font-weight: 650; line-height: 1.4; }
+.sn-side li small { color: #dcd6f7; font-size: 14px; line-height: 1.4; }
+.sn-main { display: flex; flex-direction: column; justify-content: center; gap: 12px; min-width: 0; padding: 66px 34px 34px; }
+.sn-site { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; padding-bottom: 20px; border-bottom: 1px solid #dcd6f7; }
+.sn-site img { flex: none; padding: 6px; border-radius: 10px; background: #f2effe; }
+.sn-site span { display: grid; min-width: 0; }
+.sn-site strong { overflow: hidden; color: #14112b; font-size: 16px; font-weight: 650; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
+.sn-site small { color: #3d3958; font-size: 14px; }
+.sn-error { padding: 11px 14px; border-radius: 12px; color: #9b1c1c; background: #fdecec; font-size: 14px; line-height: 1.45; }
+.sn-btn { width: 100%; min-height: 52px; display: flex; align-items: center; justify-content: center; gap: 10px; border: 1px solid transparent; border-radius: 13px; font-size: 15.5px; font-weight: 650; text-decoration: none; cursor: pointer; transition: background .15s ease, transform .1s ease; }
+.sn-btn:active:not(:disabled) { transform: scale(.985); }
+.sn-btn:disabled { cursor: wait; opacity: .75; }
+.sn-btn > svg { width: 18px; height: 18px; }
+.sn-google { color: #fff; background: #14112b; }
+.sn-google:hover:not(:disabled) { background: #2a2450; }
+.sn-google i { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: #fff; }
+.sn-email { color: #14112b; border-color: #cfc7f3; background: #fff; }
+.sn-email:hover { background: #f2effe; }
+.sn-main .sn-note { color: #3d3958; font-size: 14px; text-align: center; }
+.sn-main .sn-have { margin-top: 10px; color: #3d3958; font-size: 14.5px; text-align: center; }
+.sn-have a { color: #4b30dc; font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
+.sn :is(button, a):focus-visible { outline: 3px solid #4b30dc; outline-offset: 2px; }
+body:has(.sn) .sw-bubble { display: none; }
+@media (max-width: 720px) {
+  .sn { grid-template-columns: minmax(0, 1fr); max-width: 460px; }
+  .sn-close { color: #fff; background: rgba(255, 255, 255, .16); }
+  .sn-side { padding: 26px 24px 24px; }
+  .sn-side h2 { padding-right: 46px; font-size: 30px; }
+  .sn-side ul { gap: 10px; margin-top: 18px; padding-top: 18px; }
+  .sn-side li small { display: none; }
+  .sn-main { padding: 22px 24px 26px; }
+}
+@media (prefers-reduced-motion: reduce) { .sn { animation: none; } }
+
+/* The cookie banner covered the pay buttons here; it returns once onboarding or the plan popup closes. */
+body:has(.ob, .pw) .consent-banner { display: none; }
+
+/* "200% more links than Starter", next to each per-day price */
+.more-links { display: block; color: #0b7a4b; font-size: 13px; font-weight: 650; line-height: 1.4; letter-spacing: 0; }
+.pw .more-links { margin-top: 8px; color: #4be3bd; }
+.ob-plan-price .more-links { font-size: 12px; }
+
+/* Tool names on the last onboarding step: under the links chart, or under the plans when that card is hidden */
+.ob .plan-tools { margin-top: 10px; padding-top: 10px; border-top: 1px solid #dcd6f7; }
+.ob .plan-tools strong { color: #14112b; font-size: 13px; font-weight: 700; }
+.ob .plan-tools ul { display: flex; flex-wrap: wrap; gap: 5px; margin: 7px 0 0; padding: 0; list-style: none; }
+.ob .plan-tools li { display: block; padding: 3px 8px; border-radius: 7px; color: #3820b8; background: #f2effe; box-shadow: none; font-size: 12px; font-weight: 600; line-height: 1.4; }
+.ob .ob-gcard-chart { height: 90px; }
+.plan-tools-inline { display: none; }
+@media (max-width: 1000px) {
+  .plan-tools-inline { display: block; padding: 0 14px 12px; border-radius: 16px; background: #fff; }
+  .ob .plan-tools-inline .plan-tools { border: 0; }
+}

@@ -118,7 +118,6 @@
 .ad-actions > div { display: flex; gap: 10px; }
 .ad-plan { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; color: var(--muted); background: var(--canvas); border: 1px solid var(--line); }
 .ad-plan.pro { color: #8a5a00; background: var(--gold-soft); border-color: color-mix(in srgb, var(--gold) 40%, var(--line)); }
-:root[data-theme="dark"] .ad-plan.pro { color: #f1c35b; }
 .ad-status { font-size: 12px; font-weight: 600; }
 .ad-status.paid { color: var(--success); }
 .ad-status.created { color: var(--muted); }
@@ -133,7 +132,6 @@
 .ad-login { min-height: 100vh; display: grid; place-items: center; padding: 20px 16px; background: var(--canvas); color: var(--ink); }
 .ad-login-card { width: min(400px, 100%); display: grid; gap: 14px; padding: 30px 28px; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); }
 .ad-login-icon { width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; color: white; background: var(--ink); }
-:root[data-theme="dark"] .ad-login-icon { color: var(--surface); }
 .ad-login-card h1 { margin: 4px 0 0; font-size: 22px; }
 .ad-login-card > p { margin: -6px 0 6px; color: var(--muted); font-size: 14px; }
 .ad-login-card label { display: grid; gap: 6px; font-size: 13px; font-weight: 600; }
@@ -258,3 +256,13 @@
 .ad-followups { display: grid; gap: 16px; }
 .ad-followups .ad-table td { vertical-align: middle; }
 .ad-followups .button { min-height: 32px; padding: 0 12px; font-size: 12px; }
+
+/* Activity log */
+.ad-event { display: inline-block; padding: 3px 9px; border-radius: 7px; color: #3d3958; background: #efedf7; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.ad-event.signup, .ad-event.payment_ok { color: #0b6b41; background: #ddf5e7; }
+.ad-event.payment_failed { color: #9b1c1c; background: #fde3e3; }
+.ad-event.admin { color: #7a4d00; background: #fdf0cf; }
+.ad-event.run, .ad-event.run_done, .ad-event.tool { color: #3820b8; background: #ebe6ff; }
+.ad-event-who { padding: 0; border: 0; color: inherit; background: none; font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.ad-event-who:hover { color: #3820b8; text-decoration: underline; }
+.ad-event-detail { display: block; max-width: 380px; overflow-wrap: anywhere; }

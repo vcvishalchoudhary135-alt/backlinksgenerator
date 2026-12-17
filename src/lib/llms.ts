@@ -14,7 +14,7 @@ const pages: [string, string, string][] = [
   ["Website Audit", "/website-audit", "Free tool: SEO score and fixes from 65+ checks on meta tags, content, links, speed, SSL, security, exposed files, structured data, accessibility, Core Web Vitals and AI search readiness"],
   ["Link Checker", "/link-checker", "Free tool: lists every link on a page as internal or external, dofollow or nofollow, with anchor text and broken-link status"],
   ["Authority Checker", "/domain-authority-checker", "Free tool: an estimated authority score (not Moz DA), Tranco rank and domain age, for up to 10 domains"],
-  ["Pricing", "/pricing", `Free plan, ${PLANS.lite.name} (₹${PLANS.lite.monthly}/30 days), ${PLANS.mid.name} (₹${PLANS.mid.monthly}/30 days) and ${PLANS.pro.name} (₹${PLANS.pro.monthly}/30 days)`],
+  ["Pricing", "/pricing", `Free plan, ${PLANS.lite.name} (₹${PLANS.lite.monthly}/${PLANS.lite.days} days), ${PLANS.mid.name} (₹${PLANS.mid.monthly}/${PLANS.mid.days} days) and ${PLANS.pro.name} (₹${PLANS.pro.monthly}/${PLANS.pro.days} days)`],
   ["How it works", "/platform", "URL validation, live activity log, run controls and reports"],
   ["Use cases", "/solutions", "New website launches, content updates, YouTube videos and agency reporting"],
   ["FAQ", "/faq", "Answers about plans, safety, SEO expectations, privacy and refunds"],
@@ -41,9 +41,9 @@ Key facts:
 
 - Free account (Google or email, no credit card): 3 backlinks every day, plus CSV and TXT export. A paid plan unlocks unlimited runs with far more links.
 - Website audit: one full report free with a free account; tools open in the user dashboard. Paid plans add unlimited audits and PDF reports.
-- ${PLANS.lite.name}: up to ${PLANS.lite.linksLabel} links per run. ₹${PLANS.lite.monthly} for 30 days.
-- ${PLANS.mid.name}: up to ${PLANS.mid.linksLabel} links per run. ₹${PLANS.mid.monthly} for 30 days.
-- ${PLANS.pro.name}: every link in the ${LIBRARY_LABEL} library on every run. ₹${PLANS.pro.monthly} for 30 days.
+- ${PLANS.lite.name}: up to ${PLANS.lite.linksLabel} links per run. ₹${PLANS.lite.monthly} for ${PLANS.lite.days} days.
+- ${PLANS.mid.name}: up to ${PLANS.mid.linksLabel} links per run. ₹${PLANS.mid.monthly} for ${PLANS.mid.days} days.
+- ${PLANS.pro.name}: every link in the ${LIBRARY_LABEL} library on every run. ₹${PLANS.pro.monthly} for ${PLANS.pro.days} days.
 - Both paid plans: every YouTube video page, unlimited runs, saved sites with weekly runs, growth charts, run history and faster speed. One-time payment, no auto-renewal, 7-day refund on the first payment.
 - Each result shows the Tranco popularity rank of the linking domain.
 - Most generated links are nofollow discovery mentions. ${SITE_NAME} does not guarantee search rankings and says so openly.

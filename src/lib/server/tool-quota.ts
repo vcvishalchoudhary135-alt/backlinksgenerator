@@ -107,7 +107,7 @@ export async function consumeTool(request: Request, tool: Tool, user?: User | nu
   if (id.pro) return { pro: true, signedIn: true, scope: "pro", limit: FREE_RUNS, used: 0, remaining: null };
   if (!id.user) throw new HttpError(401, tool === "generator" ? "Sign in free to get your 3 free backlinks for today." : "Sign in free to see the full audit.");
   if (id.user && isDisposableEmail(id.user.email ?? "")) {
-    throw new HttpError(403, "The free run needs a permanent email address. Sign in with your real email, or upgrade to Pro.");
+    throw new HttpError(403, "The free run needs a permanent email address. Sign in with your real email, or choose a paid plan.");
   }
   const keys = keysFor(tool, id);
   let used: number | null;

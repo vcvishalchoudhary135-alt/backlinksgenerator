@@ -8,7 +8,7 @@ type PageSeo = { title: string; description: string; crumb?: string; noIndex?: b
 const seo: Record<string, PageSeo> = {
   "/": { title: "Free Backlink Generator – 1 Lakh+ Backlinks in One Click", description: `Free backlink generator: submit your URL to ${LIBRARY_LABEL} public lookup and search pages in one click. ${FREE_LINKS} free backlinks every day, with a live log and CSV report.` },
   "/generator": { title: "Online Backlink Maker – Start a One-Click Backlink Run", crumb: "Generator", description: `Paste your URL and run a one-click backlink submission: 3 free links every day, up to ${LIBRARY_LABEL} on ${PLANS.pro.name}. Pause, resume, follow every link in a live log and export a report.` },
-  "/pricing": { title: `Backlink Generator Pricing – Free, ${PLANS.lite.name}, ${PLANS.mid.name} & ${PLANS.pro.name} from ₹${PRICE_MONTHLY}`, crumb: "Pricing", description: `Start with 3 free backlinks every day. ${PLANS.lite.name} (₹${PLANS.lite.monthly}/30 days) gives up to ${PLANS.lite.linksLabel} links per run, ${PLANS.mid.name} (₹${PLANS.mid.monthly}/30 days) up to ${PLANS.mid.linksLabel}, and ${PLANS.pro.name} (₹${PLANS.pro.monthly}/30 days) the full ${LIBRARY_LABEL} library. All add YouTube backlinks, unlimited runs and weekly runs.` },
+  "/pricing": { title: `Backlink Generator Pricing – Free, ${PLANS.lite.name}, ${PLANS.mid.name} & ${PLANS.pro.name} from ₹${PRICE_MONTHLY}`, crumb: "Pricing", description: `Start with 3 free backlinks every day. ${PLANS.lite.name} (₹${PLANS.lite.monthly}/${PLANS.lite.days} days) gives up to ${PLANS.lite.linksLabel} links per run, ${PLANS.mid.name} (₹${PLANS.mid.monthly}/${PLANS.mid.days} days) up to ${PLANS.mid.linksLabel}, and ${PLANS.pro.name} (₹${PLANS.pro.monthly}/${PLANS.pro.days} days) the full ${LIBRARY_LABEL} library. All add YouTube backlinks, unlimited runs and weekly runs.` },
   "/platform": { title: "How the One-Click Backlink Generator Works – Features", crumb: "Platform", description: `How Backlink Generator submits one URL to ${LIBRARY_LABEL} public lookup and search pages: ranked sources, live log, pause and resume, saved sites, weekly runs and CSV reports.` },
   "/solutions": { title: "Backlinks for New Websites, Agencies & YouTube in One Click", crumb: "Solutions", description: "One-click discovery backlink workflows for new website launches, content updates, YouTube videos and agencies that report to clients." },
   "/company": { title: "About Backlink Generator – One Click Instead of Manual Work", crumb: "About", description: "Why we built a one-click backlink tool instead of a manual backlink service, why we show every link it loads, and why we never promise rankings." },
@@ -25,7 +25,7 @@ const seo: Record<string, PageSeo> = {
   "/history": { title: `Backlink Run History | ${SITE_NAME}`, description: "Your runs, links added and links left, with resume for unfinished runs.", noIndex: true },
   "/account": { title: `Account and Subscription | ${SITE_NAME}`, description: "Manage your Backlink Generator account and plan.", noIndex: true },
   "/analytics": { title: `Analytics | ${SITE_NAME}`, description: "Your links, runs and site growth over time.", noIndex: true },
-  "/referrals": { title: `Refer & earn | ${SITE_NAME}`, description: "Invite friends to Backlink Generator and earn free months of Pro.", noIndex: true },
+  "/referrals": { title: `Refer & earn | ${SITE_NAME}`, description: "Invite friends to Backlink Generator and earn free months of Starter.", noIndex: true },
   "/support": { title: `Support | ${SITE_NAME}`, description: "Your questions, bug reports and feature ideas, with our replies.", noIndex: true },
   "/sites": { title: `My Sites | ${SITE_NAME}`, description: "Your saved sites, with links added, growth, SEO score and weekly runs.", noIndex: true },
 };
@@ -99,8 +99,8 @@ function structuredData(path: string, page: PageSeo) {
           publisher: { "@id": `${SITE_URL}/#organization` },
           offers: [
             { "@type": "Offer", name: "Free", price: "0", priceCurrency: "INR" },
-            ...TIERS.map(tier => ({ "@type": "Offer", name: `${PLANS[tier].name} (30 days)`, price: String(PLANS[tier].monthly), priceCurrency: "INR" })),
-            ...TIERS.map(tier => ({ "@type": "Offer", name: `${PLANS[tier].name} (1 year)`, price: String(PLANS[tier].yearly), priceCurrency: "INR" })),
+            ...TIERS.map(tier => ({ "@type": "Offer", name: `${PLANS[tier].name} (${PLANS[tier].days} days)`, price: String(PLANS[tier].monthly), priceCurrency: "INR" })),
+            ...TIERS.filter(tier => PLANS[tier].yearly !== null).map(tier => ({ "@type": "Offer", name: `${PLANS[tier].name} (1 year)`, price: String(PLANS[tier].yearly), priceCurrency: "INR" })),
           ],
         },
       ],

@@ -62,7 +62,7 @@ With [Backlink Generator](/):
 
 - **One click starts the run.** Paste your URL and press Generate.
 - **You see every link.** Each page loads in a live log, so you know exactly what was created.
-- **Scale is a setting, not a price.** The free plan covers 3 links a day. Pro runs up to 10,000 links per run, Pro Plus up to 30,000 and Coach the full library of 1 lakh+ sources. See [pricing](/pricing).
+- **Scale is a setting, not a price.** The free plan covers 3 links a day. Starter runs up to 10,000 links per run, Pro up to 30,000 and Max the full library of 1 lakh+ sources. See [pricing](/pricing).
 - **Runs can pause and resume.** A long run is saved as it goes and continues where it stopped.
 
 What it does not do: write content, earn editorial links or guarantee rankings. Most of these links are nofollow discovery mentions. Read [what discovery backlinks are](/blog/what-are-discovery-backlinks) for the full picture.

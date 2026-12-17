@@ -1,3 +1,4 @@
+import { track } from "../../../../../lib/server/activity";
 import { db, fail, HttpError, requireAdmin } from "../../../../../lib/server/supabase-admin";
 
 export async function PUT(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -12,6 +13,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
     const { data, error } = await db().from("lp_templates").update(patch).eq("id", id).select().maybeSingle();
     if (error) throw error;
     if (!data) throw new HttpError(404, "Template not found.");
+    await track("admin", null, `Template ${data.name}: ${Object.entries(patch).map(([key, value]) => `${key} ${value}`).join(", ")}`);
     return Response.json({ template: data });
   } catch (cause) {
     return fail(cause);

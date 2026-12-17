@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Broken link checker", robots: { inde
 // The public page sends its form here.
 export default function Page() {
   return (
-    <DashboardToolPage tool="links" banner={false} title="Broken link checker" copy="Every link on a page, with broken, redirected and nofollow links flagged.">
+    <DashboardToolPage tool="links" banner={false} guests title="Broken link checker" copy="Every link on a page, with broken, redirected and nofollow links flagged.">
       <LinkCheckerTool hero />
     </DashboardToolPage>
   );

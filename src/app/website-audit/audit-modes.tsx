@@ -127,7 +127,7 @@ export default function AuditModes({ mode, active = true, onRan, onNew, onUpgrad
       const start = await api<{ urls: string[]; found: number; truncated: boolean; sitemapFound: boolean; token: string }>("/api/tools/site-audit/batch",
         mode === "pages" ? { mode, url: site } : { mode, urls: mode === "list" ? list : sites.filter(s => s.trim()) });
       if (mode === "pages" && !start.sitemapFound) setNote("No sitemap found, so only the page you entered is checked. Paste more pages in URL list mode.");
-      else if (start.truncated) setNote(`Found ${start.found} ${mode === "compare" ? "sites" : "pages"}; checking the first ${start.urls.length}${pro ? "" : " on the free plan (Pro checks up to 25)"}.`);
+      else if (start.truncated) setNote(`Found ${start.found} ${mode === "compare" ? "sites" : "pages"}; checking the first ${start.urls.length}${pro ? "" : " on the free plan (paid plans check up to 25)"}.`);
       const queue: Row[] = start.urls.map(url => ({ url, state: "queued" }));
       setRows(queue);
       setPass(start.token);
@@ -162,10 +162,10 @@ export default function AuditModes({ mode, active = true, onRan, onNew, onUpgrad
       <div className="audit-form am-locked">
         <span className="am-lock-ic"><Crown /></span>
         <div>
-          <strong>{mode === "pages" ? "All pages (sitemap)" : mode === "list" ? "URL list" : "Compare sites"} is a Pro feature</strong>
+          <strong>{mode === "pages" ? "All pages (sitemap)" : mode === "list" ? "URL list" : "Compare sites"} is a paid feature</strong>
           <p>Audit {what} in one run, with charts, a results table and CSV export. Single page audits stay free.</p>
         </div>
-        <button type="button" className="button button-gold" onClick={onUpgrade}><Crown /> Upgrade to Pro</button>
+        <button type="button" className="button button-gold" onClick={onUpgrade}><Crown /> See paid plans</button>
       </div>
     );
   }
@@ -192,7 +192,7 @@ export default function AuditModes({ mode, active = true, onRan, onNew, onUpgrad
         )}
         <div className="am-actions">
           <button className="button button-primary button-large" disabled={busy}>{busy ? <><LoaderCircle className="spin" /> Checking…</> : <><ScanSearch /> {mode === "compare" ? "Compare websites" : mode === "pages" ? "Check all pages" : "Check these pages"}</>}</button>
-          <span className={`am-limit ${pro ? "pro" : ""}`}>{pro ? <><Crown /> Up to {limit} {mode === "compare" ? "sites" : "pages"}</> : <>Pro feature</>}</span>
+          <span className={`am-limit ${pro ? "pro" : ""}`}>{pro ? <><Crown /> Up to {limit} {mode === "compare" ? "sites" : "pages"}</> : <>Paid feature</>}</span>
         </div>
         {error && <div className="form-message">{error}</div>}
         {note && <div className="am-note"><CircleAlert /> {note}</div>}

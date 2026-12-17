@@ -1,9 +1,11 @@
 "use client";
 
 import { FormEvent, useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { saveToolIntent, takeToolIntent, TOOL_PATHS } from "../../lib/tool-intent";
+import { guestCheckUsed, markGuestCheck, takeToolIntent, TOOL_PATHS } from "../../lib/tool-intent";
+import { ResultLock, SignInGate, useAuth } from "../routes";
 import { AlertTriangle, Check, CheckCircle2, Copy, Download, ExternalLink, Link2, LoaderCircle, Search, ShieldCheck, Unlink, X } from "lucide-react";
 
 type Link = { href: string; text: string; type: "internal" | "external"; rel: string[]; follow: boolean; status?: number | null };
@@ -92,6 +94,13 @@ function LinksPreview() {
   );
 }
 
+const toolLink = (url: string, broken: boolean) => `${TOOL_PATHS.links}?url=${encodeURIComponent(url)}${broken ? "&broken=1" : ""}`;
+const GATE_PERKS: [ReactNode, string, string][] = [
+  [<Link2 key="l" />, "Every link on the page", "Internal, external, dofollow and nofollow"],
+  [<Unlink key="u" />, "Broken links found", "Up to 150 links checked one by one"],
+  [<Download key="d" />, "Export to CSV", "Download the full list as a spreadsheet"],
+];
+
 // hero: inside the dashboard, the form sits in a purple banner like the Website audit's,
 // with a sample result card beside it.
 export default function LinkCheckerTool({ mode = "full", hero = false }: { mode?: "form" | "full"; hero?: boolean }) {
@@ -104,24 +113,35 @@ export default function LinkCheckerTool({ mode = "full", hero = false }: { mode?
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
 
+  // Dashboard: run what was entered on the public page (/tools/links?url=...&broken=1), or sent from
+  // another tool. Signed-out visitors get one check, then the sign-in popup (see ResultLock).
+  const { session, loading: authLoading } = useAuth();
+  const [signInNext, setSignInNext] = useState("");
+  const linkTarget = useRef<{ url: string; broken: boolean } | null>(null);
   const started = useRef(false);
-  // Dashboard: run what was entered on the public page.
   useEffect(() => {
-    if (mode !== "full" || started.current) return;
+    if (mode !== "full" || authLoading) return;
+    if (!linkTarget.current) {
+      const params = new URLSearchParams(window.location.search);
+      const intent = takeToolIntent<{ url: string; checkStatus: boolean }>("links");
+      const fromLink = (params.get("url")?.trim() || "").slice(0, 2048);
+      linkTarget.current = fromLink ? { url: fromLink, broken: params.get("broken") === "1" } : { url: intent?.url ?? "", broken: !!intent?.checkStatus };
+      if (linkTarget.current.url) { setUrl(linkTarget.current.url); setCheckStatus(linkTarget.current.broken); }
+    }
+    const target = linkTarget.current;
+    if (!target.url || started.current) return;
+    if (!session && guestCheckUsed("links")) { setSignInNext(toolLink(target.url, target.broken)); return; }
     started.current = true;
-    const intent = takeToolIntent<{ url: string; checkStatus: boolean }>("links");
-    if (intent?.url) { setUrl(intent.url); setCheckStatus(!!intent.checkStatus); run(intent.url, !!intent.checkStatus); }
-  }, [mode]);
+    setSignInNext("");
+    run(target.url, target.broken);
+  }, [mode, authLoading, session]);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    // Public page: listing a page's links runs right here, free; broken-link checks open the dashboard.
-    if (mode === "form" && checkStatus) {
-      saveToolIntent("links", { url, checkStatus });
-      setLoading(true);
-      router.push(TOOL_PATHS.links);
-      return;
-    }
+    // Public page: the check runs in the dashboard.
+    const next = toolLink(url.trim(), checkStatus);
+    if (mode === "form") { setLoading(true); router.push(next); return; }
+    if (!session && guestCheckUsed("links")) { setSignInNext(next); return; }
     run(url, checkStatus);
   }
 
@@ -133,6 +153,7 @@ export default function LinkCheckerTool({ mode = "full", hero = false }: { mode?
       const data = await res.json().catch(() => ({ error: "The server sent an unexpected response." }));
       if (!res.ok) throw new Error(data.error || `Request failed (${res.status}).`);
       setReport(data);
+      if (!session) markGuestCheck("links");
       setFilter("all");
       setQuery("");
     } catch (cause) {
@@ -248,7 +269,8 @@ export default function LinkCheckerTool({ mode = "full", hero = false }: { mode?
             <LinksPreview />
           </div>
         </section>
-        {report && s && <div className="panel ws-tool-panel"><div className="tool-app">{results}</div></div>}
+        {report && s && <ResultLock next={toolLink(url.trim(), checkStatus)} site={report.finalUrl} perks={GATE_PERKS}><div className="panel ws-tool-panel"><div className="tool-app">{results}</div></div></ResultLock>}
+        {signInNext && !session && <SignInGate title="Sign in to check links" copy="Create your account and pick a plan. Your check then starts right here." site={url} perks={GATE_PERKS} ready="Ready to check" next={signInNext} onClose={() => setSignInNext("")} />}
       </>
     );
   }
@@ -259,7 +281,6 @@ export default function LinkCheckerTool({ mode = "full", hero = false }: { mode?
       {error && <div className="form-message">{error}</div>}
 
       {results}
-      {mode === "form" && report && <div className="tool-upsell">Want to know which of these links are broken? <Link href={TOOL_PATHS.links}>Check broken links in your free dashboard →</Link></div>}
     </div>
   );
 }

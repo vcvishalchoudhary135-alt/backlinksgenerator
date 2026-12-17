@@ -7,7 +7,7 @@ import LinkCheckerTool from "./link-checker-tool";
 
 const path = "/link-checker";
 const title = "Free Link Checker – Internal, External & Nofollow Links";
-const description = "Check every link on a page for free. See internal and external links, dofollow and nofollow, anchor text and broken links, then export a CSV. Free, no signup needed to list links.";
+const description = "Check every link on a page for free. See internal and external links, dofollow and nofollow, anchor text and broken links, then export a CSV. Free with an account, no credit card.";
 
 export const metadata: Metadata = {
   title: { absolute: title },
@@ -22,7 +22,7 @@ const faqs = [
   ["What is the difference between internal and external links?", "Internal links point to other pages on the same website, including its subdomains. External links point to a different website. Internal links help visitors and search engines move around your site; external links send them elsewhere."],
   ["What do dofollow and nofollow mean?", "A dofollow link is a normal link. A link with rel=\"nofollow\", \"sponsored\" or \"ugc\" tells search engines not to treat it as an endorsement. If the page itself has a robots nofollow rule, every link on it counts as nofollow, and the checker tells you so."],
   ["Can I use it to verify a backlink?", "Yes. Enter the page that should link to you, choose the External filter and search for your domain. You will see whether the link exists, its anchor text and whether it is dofollow."],
-  ["Is it free?", "Yes. Listing a page's links is free with no signup; finding broken links needs a free account. Each check reads one page and up to 1,000 links. To keep the tool fast for everyone, each visitor can run 15 checks every 10 minutes."],
+  ["Is it free?", "Yes. Listing links and finding broken ones are both free with an account (Google or email, no credit card). Without an account you see a short preview of the result. Each check reads one page and up to 1,000 links. To keep the tool fast for everyone, each visitor can run 15 checks every 10 minutes."],
 ];
 
 const body = `
@@ -76,11 +76,9 @@ export default function LinkChecker() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <div className="inner-page">
         <section className="inner-hero tool-hero">
-          <div className="inner-orb one" /><div className="inner-orb two" />
           <div className="container">
-            <span className="eyebrow">FREE SEO TOOL</span>
-            <h1>Link Checker: internal, external and nofollow links.</h1>
-            <p>Enter any page to list every link on it, see which are dofollow, and find broken links. Free to start, no signup.</p>
+            <h1>Link Checker: internal, external and nofollow links</h1>
+            <p>Enter any page to list every link on it, see which are dofollow, and find broken links. Free with an account, no credit card.</p>
           </div>
         </section>
         <section className="tool-section">
@@ -91,13 +89,13 @@ export default function LinkChecker() {
         </section>
         <section className="inner-section soft">
           <div className="container faq-layout">
-            <div><span className="eyebrow">FAQ</span><h2>Link checker questions</h2></div>
+            <div><h2>Link checker questions</h2></div>
             <div className="faq-list">
               {faqs.map(([q, a], index) => <details className="faq-item" key={q} open={index === 0}><summary>{q}</summary><p>{a}</p></details>)}
             </div>
           </div>
         </section>
-        <section className="marketing-cta"><div className="container"><div><span className="eyebrow">FREE</span><h2>Need more links pointing at your site?</h2><p>Create 100 discovery backlinks free, and follow each one in a live log.</p></div><Link className="button button-primary button-large" href="/generator">Open the backlink generator</Link></div></section>
+        <section className="marketing-cta"><div className="container"><div><h2>Need more links pointing at your site?</h2><p>Get 3 free discovery backlinks every day, and follow each one in a live log.</p></div><Link className="button button-primary button-large" href="/generator">Open the backlink generator</Link></div></section>
       </div>
     </MarketingShell>
   );

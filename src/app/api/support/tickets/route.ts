@@ -1,3 +1,4 @@
+import { track } from "../../../../lib/server/activity";
 import { isDisposableEmail } from "../../../../lib/disposable-emails";
 import { cleanText, consumeDaily, createTicket, TICKET_KINDS, visitorKeys } from "../../../../lib/server/support";
 import type { TicketKind } from "../../../../lib/server/support";
@@ -44,6 +45,7 @@ export async function POST(request: Request) {
       userId: user?.id ?? null, guestName, guestEmail, kind, subject, message, source,
       pageUrl: cleanText(body.page, 500), userAgent: cleanText(request.headers.get("user-agent"), 300),
     });
+    await track("support", user?.id ?? null, `New ${kind} ${ticket.ref}: ${subject}`, { request });
     // Guests only get the reference number: there is no link to a guest ticket.
     return Response.json(user ? { ok: true, ref: ticket.ref, id: ticket.id } : { ok: true, ref: ticket.ref });
   } catch (cause) {

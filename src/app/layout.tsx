@@ -41,6 +41,11 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en-IN" className={`${inter.variable} ${anek.variable} ${geistMono.variable}`} suppressHydrationWarning>
+      <head>
+        {/* Before any JavaScript loads: mark first visits (no cookie choice yet), so the cookie card
+            and its blur, already in the page's HTML, show at once instead of after the app starts. */}
+        <script dangerouslySetInnerHTML={{ __html: "try{if(!localStorage.getItem('lp-consent'))document.documentElement.classList.add('lp-ask')}catch(e){}" }} />
+      </head>
       <body>
         {children}
         <ConsentBanner />

@@ -12,6 +12,10 @@ export type Consent = { analytics: boolean; recordings: boolean; at: string };
 
 const STORAGE_KEY = "lp-consent";
 export const CONSENT_EVENT = "lp-consent-change";
+const OPEN_EVENT = "lp-consent-open";
+
+// "Cookie settings" in the footer (and on the cookie policy) reopens the card on its settings view.
+export const openCookieSettings = () => window.dispatchEvent(new Event(OPEN_EVENT));
 
 export function getConsent(): Consent | null {
   try {
@@ -26,85 +30,92 @@ function saveConsent(analytics: boolean, recordings: boolean) {
   window.dispatchEvent(new CustomEvent(CONSENT_EVENT, { detail: value }));
 }
 
+// A small card in the bottom-left corner. First visit: a short note with Accept all, Reject all
+// and Cookie settings. Settings open inside the same card. The page behind is dimmed and blurred.
 export default function ConsentBanner() {
   const pathname = usePathname();
-  // "banner": first visit, no choice yet. "popup": preferences open. "closed": choice saved.
-  const [view, setView] = useState<"loading" | "banner" | "popup" | "closed">("loading");
+  // "card": first visit, no choice yet. "settings": choices open. "closed": choice saved.
+  // The card is in the server HTML from the start; CSS shows it before JavaScript runs only on
+  // first visits (the "lp-ask" class set in layout.tsx). `ready` marks when this code has taken over.
+  const [view, setView] = useState<"card" | "settings" | "closed">("card");
+  const [ready, setReady] = useState(false);
   const [analytics, setAnalytics] = useState(false);
   const [recordings, setRecordings] = useState(false);
 
   useEffect(() => {
     const saved = getConsent();
     if (saved) { setAnalytics(saved.analytics); setRecordings(saved.recordings); }
-    setView(saved ? "closed" : "banner");
+    setView(saved ? "closed" : "card");
+    setReady(true);
+    const open = () => setView("settings");
+    window.addEventListener(OPEN_EVENT, open);
+    return () => window.removeEventListener(OPEN_EVENT, open);
   }, []);
 
   useEffect(() => {
-    if (view !== "popup") return;
-    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") setView(getConsent() ? "closed" : "banner"); };
+    if (view !== "settings") return;
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") setView(getConsent() ? "closed" : "card"); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [view]);
 
-  if (view === "loading" || pathname?.startsWith("/admin")) return null;
+  if (view === "closed" || pathname?.startsWith("/admin")) return null;
 
   const choose = (nextAnalytics: boolean, nextRecordings: boolean) => {
+    try { document.documentElement.classList.remove("lp-ask"); } catch { /* Not critical. */ }
     setAnalytics(nextAnalytics); setRecordings(nextRecordings);
     saveConsent(nextAnalytics, nextRecordings);
     setView("closed");
   };
-
-  if (view === "closed") {
-    // The small reopen button is for public pages only; the dashboard stays uncluttered.
-    if (/^\/(dashboard|generator|sites|history|analytics|account|tools)(\/|$)/.test(pathname ?? "")) return null;
-    return <button type="button" className="consent-reopen" onClick={() => setView("popup")} aria-label="Privacy settings">Privacy</button>;
-  }
-
-  if (view === "banner") {
-    return (
-      <section className="consent-banner" role="region" aria-label="Privacy choices">
-        <div className="consent-banner-text">
-          <strong>Your privacy, your choice</strong>
-          <p>
-            We use essential cookies to keep you signed in and to apply free-use limits. With your permission, we&apos;d also like to
-            measure how the site is used so we can improve it. We never sell your data or record what you type.{" "}
-            <NextLink href="/privacy">Read our privacy policy</NextLink>
-          </p>
-        </div>
-        <div className="consent-banner-actions">
-          <button type="button" className="button button-ghost" onClick={() => setView("popup")}>Preferences</button>
-          <button type="button" className="button button-secondary" onClick={() => choose(false, false)}>Reject optional</button>
-          <button type="button" className="button button-primary" onClick={() => choose(true, true)}>Accept all</button>
-        </div>
-      </section>
-    );
-  }
+  const reopened = view === "settings" && !!getConsent();
 
   return (
-    // Full page: solid background, centred content, a close button in the corner.
-    <div className="consent-popup-backdrop" role="presentation">
-      <button type="button" className="consent-close" onClick={() => setView(getConsent() ? "closed" : "banner")} aria-label="Close privacy preferences">×</button>
-      <section className="consent-popup" role="dialog" aria-modal="true" aria-labelledby="consent-title">
-        <h2 id="consent-title">Privacy preferences</h2>
-        <p>Choose which optional cookies we may use. You can change this any time from the Privacy button.</p>
-        <div className="consent-option">
-          <div><strong>Essential</strong><small>Sign-in and free-use limits. The site can&apos;t work without them.</small></div>
-          <span className="consent-always">Always on</span>
-        </div>
-        <label className="consent-option">
-          <div><strong>Analytics</strong><small>Which pages and features are used, so we can improve them.</small></div>
-          <input type="checkbox" checked={analytics} onChange={event => setAnalytics(event.target.checked)} />
-        </label>
-        <label className="consent-option">
-          <div><strong>Session recordings</strong><small>Anonymous replays of clicks and scrolling. Anything you type is hidden.</small></div>
-          <input type="checkbox" checked={recordings} onChange={event => setRecordings(event.target.checked)} />
-        </label>
-        <div className="consent-popup-actions">
-          <NextLink href="/privacy" onClick={() => setView(getConsent() ? "closed" : "banner")}>Privacy policy</NextLink>
-          <button type="button" className="button button-secondary" onClick={() => choose(false, false)}>Reject optional</button>
-          <button type="button" className="button button-primary" onClick={() => choose(analytics, recordings)}>Save choices</button>
-        </div>
-      </section>
-    </div>
+    <>
+    {/* Dims and blurs the page until a choice is made, like OrderBlocks. */}
+    <div aria-hidden className="consent-backdrop" data-ready={ready || undefined} />
+    <section className="consent-banner" data-ready={ready || undefined} role="dialog" aria-modal="true" aria-label="Cookie choices" aria-live="polite">
+      {view === "settings" ? (
+        <>
+          <p className="consent-text">
+            Change your cookie preferences for each category. To find out more, read our{" "}
+            <NextLink href="/cookie-policy">Cookie policy</NextLink>.
+          </p>
+          <div className="consent-options">
+            <div className="consent-option">
+              <div><strong>Essential cookies</strong><small>Keep you signed in and apply free-use limits. The site can&apos;t work without them.</small></div>
+              <span className="consent-always">Always on</span>
+            </div>
+            <label className="consent-option">
+              <div><strong>Analytics cookies</strong><small>Show us which pages and features are used, so we can improve them.</small></div>
+              <span className="consent-on"><input type="checkbox" checked={analytics} onChange={event => setAnalytics(event.target.checked)} /> On</span>
+            </label>
+            <label className="consent-option">
+              <div><strong>Session recordings</strong><small>Anonymous replays of clicks and scrolling. Anything you type is hidden. Not used today.</small></div>
+              <span className="consent-on"><input type="checkbox" checked={recordings} onChange={event => setRecordings(event.target.checked)} /> On</span>
+            </label>
+          </div>
+          <div className="consent-actions end">
+            <button type="button" className="consent-btn" onClick={() => choose(true, true)}>Accept all</button>
+            <button type="button" className="consent-btn" onClick={() => choose(false, false)}>Reject all</button>
+            <button type="button" className="consent-btn primary" onClick={() => choose(analytics, recordings)}>Save choices</button>
+            <button type="button" className="consent-link" onClick={() => setView(reopened ? "closed" : "card")}>{reopened ? "Close" : "Back"}</button>
+          </div>
+        </>
+      ) : (
+        <>
+          <p className="consent-title">We care about your privacy</p>
+          <p className="consent-text">
+            We use cookies needed for the site to work and, with your permission, cookies that show us how the site is used.
+            We never sell your data. Read our <NextLink href="/cookie-policy">Cookie policy</NextLink>.
+          </p>
+          <div className="consent-actions">
+            <button type="button" className="consent-btn" onClick={() => choose(true, true)}>Accept all</button>
+            <button type="button" className="consent-btn" onClick={() => choose(false, false)}>Reject all</button>
+            <button type="button" className="consent-link" onClick={() => setView("settings")}>Cookie settings</button>
+          </div>
+        </>
+      )}
+    </section>
+    </>
   );
 }

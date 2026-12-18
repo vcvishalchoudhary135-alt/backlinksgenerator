@@ -2318,32 +2318,7 @@ button.audit-bar-row:hover, button.audit-bar-row:focus-visible, .audit-bar-row.a
 /* The homepage hero sits on a dark background: keep its intro paragraph light. */
 
 /* Privacy choices: big banner on the first visit, small preferences popup, small reopen button. */
-.consent-banner { position: fixed; left: 16px; right: 16px; bottom: 16px; z-index: 90; max-width: 1100px; margin: 0 auto; padding: 20px 22px; display: flex; align-items: center; gap: 22px; border-radius: 16px; background: var(--surface); color: var(--ink); border: 1px solid var(--line); box-shadow: 0 18px 50px rgba(15, 23, 42, .18); }
-.consent-banner-text { display: grid; gap: 6px; min-width: 0; }
-.consent-banner-text strong { font-size: 16px; }
-.consent-banner-text p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
-.consent-banner-text a, .consent-popup-actions a { color: var(--blue); font-weight: 700; }
-.consent-banner-actions { display: flex; gap: 8px; flex: none; }
-.consent-popup-backdrop { position: fixed; inset: 0; z-index: 95; display: grid; place-items: end start; padding: 16px; background: rgba(11, 20, 36, .35); }
-.consent-popup { width: min(400px, 100%); padding: 20px; display: grid; gap: 12px; border-radius: 16px; background: var(--surface); color: var(--ink); border: 1px solid var(--line); box-shadow: 0 18px 50px rgba(15, 23, 42, .22); }
-.consent-popup h2 { margin: 0; font-size: 17px; }
-.consent-popup > p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.55; }
-.consent-option { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 11px 12px; border: 1px solid var(--line); border-radius: 11px; cursor: pointer; }
-.consent-option div { display: grid; gap: 3px; }
-.consent-option strong { font-size: 14px; }
-.consent-option small { color: var(--muted); font-size: 12px; line-height: 1.45; }
-.consent-option input { width: 18px; height: 18px; flex: none; accent-color: var(--blue); cursor: pointer; }
-.consent-always { flex: none; font-size: 11px; font-weight: 700; color: var(--muted); }
-.consent-popup-actions { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
-.consent-popup-actions a { margin-right: auto; font-size: 13px; }
-.consent-reopen { position: fixed; left: 14px; bottom: 14px; z-index: 80; padding: 6px 11px; border-radius: 999px; font-size: 11px; font-weight: 700; color: var(--muted); background: var(--surface); border: 1px solid var(--line); box-shadow: 0 4px 12px rgba(15, 23, 42, .08); cursor: pointer; opacity: .85; }
-.consent-reopen:hover { opacity: 1; color: var(--ink); }
 @media (max-width: 760px) {
-  .consent-banner { left: 10px; right: 10px; bottom: 10px; flex-direction: column; align-items: stretch; gap: 14px; padding: 16px; }
-  .consent-banner-actions { flex-wrap: wrap; }
-  .consent-banner-actions .button { flex: 1; }
-  .consent-popup-backdrop { place-items: end center; padding: 10px; }
-  .consent-popup-actions { flex-wrap: wrap; }
 }
 
 /* ── Dashboard workspace: grouped sidebar, page headers, websites and backlink history ── */
@@ -2805,15 +2780,6 @@ a.dash-list-row:hover, a.dash-site:hover { background: color-mix(in srgb, var(--
 @media (max-width: 560px) { .sites-strip-stats > div { border-right: 0; padding-right: 0; } }
 
 /* Privacy preferences as a full page: solid background, no dim or blur, content centred. */
-.consent-popup-backdrop { place-items: center; padding: 24px; overflow-y: auto; background: #fff; backdrop-filter: none; }
-.consent-popup { width: min(560px, 100%); padding: 0; gap: 14px; border: 0; border-radius: 0; box-shadow: none; background: transparent; }
-.consent-popup h2 { font-size: 26px; letter-spacing: -.5px; }
-.consent-popup > p { font-size: 14px; }
-.consent-option { padding: 14px 16px; }
-.consent-popup-actions { margin-top: 10px; }
-.consent-close { position: fixed; top: 18px; right: 20px; width: 40px; height: 40px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--muted); font-size: 24px; line-height: 1; cursor: pointer; }
-.consent-close:hover { color: var(--ink); border-color: var(--ink); }
-@media (max-width: 760px) { .consent-popup-backdrop { place-items: start center; padding: 72px 18px 24px; } }
 
 /* Websites page, easier to read: a status on each card and one clear next step. */
 .ws-site-card { display: grid; gap: 12px; align-content: start; }
@@ -4022,3 +3988,43 @@ footer .logo-badge { color: #c3cddb; }
   .ft-links a { padding: 6px 0; }
   .ft-bottom { flex-direction: column; padding-bottom: 64px; }
 }
+
+/* Before JavaScript runs, the card shows only on first visits (html.lp-ask, see layout.tsx). */
+html:not(.lp-ask) :is(.consent-banner, .consent-backdrop):not([data-ready]) { display: none; }
+/* Cookie card: bottom-left corner over a dimmed, blurred page, like OrderBlocks. */
+.consent-backdrop { position: fixed; inset: 0; z-index: 6000; background: rgba(20, 17, 43, .25); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+.consent-banner { position: fixed; left: 16px; bottom: 16px; z-index: 6001; width: 400px; max-width: calc(100vw - 32px); max-height: 85dvh; overflow-y: auto; padding: 20px; border: 1px solid rgba(0, 0, 0, .06); border-radius: 18px; background: #fff; color: #1f2328; box-shadow: 0 8px 28px -8px rgba(0, 0, 0, .28); }
+.consent-title { margin: 0; font-size: 18px; font-weight: 700; }
+.consent-text { margin: 8px 0 0; color: #4b5563; font-size: 14px; line-height: 1.6; }
+.consent-banner .consent-title + .consent-text { margin-top: 8px; }
+.consent-banner > .consent-text:first-child { margin-top: 0; }
+.consent-text a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.consent-options { display: grid; gap: 10px; margin-top: 14px; }
+.consent-option { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; padding: 14px; border: 1px solid rgba(0, 0, 0, .1); border-radius: 12px; cursor: pointer; }
+.consent-option div { display: grid; gap: 3px; }
+.consent-option strong { font-size: 14px; }
+.consent-option small { color: #4b5563; font-size: 13px; line-height: 1.45; }
+.consent-always, .consent-on { flex: none; display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 650; }
+.consent-on input { width: 16px; height: 16px; accent-color: #14112b; cursor: pointer; }
+.consent-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; }
+.consent-actions.end { justify-content: flex-end; }
+.consent-btn { padding: 8px 16px; border: 1px solid rgba(0, 0, 0, .15); border-radius: 999px; background: #fff; color: #1f2328; font-size: 14px; font-weight: 650; cursor: pointer; transition: background .15s; }
+.consent-btn:hover { background: rgba(0, 0, 0, .05); }
+.consent-btn.primary { border-color: #14112b; background: #14112b; color: #fff; }
+.consent-btn.primary:hover { background: #000; }
+.consent-link { padding: 8px 10px; border: 0; background: none; color: #1f2328; font-size: 14px; font-weight: 650; cursor: pointer; }
+.consent-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 520px) { .consent-banner { left: 10px; right: 10px; bottom: 10px; width: auto; max-width: none; padding: 16px; } }
+
+/* Legal pages: one narrow column, like OrderBlocks. */
+.legal-doc { max-width: 768px; margin: 0 auto; padding: 56px 24px 72px; color: #14112b; }
+.legal-doc h1 { margin: 0; font-family: var(--font-anek), var(--font-inter), sans-serif; font-stretch: 92%; font-size: clamp(40px, 6vw, 60px); font-weight: 700; line-height: 1.05; letter-spacing: -.02em; text-wrap: balance; }
+.legal-doc-intro { margin: 20px 0 0; color: #3d3958; font-size: 20px; line-height: 1.6; }
+.legal-doc-note { margin: 8px 0 0; color: #6b6787; font-size: 14px; }
+.legal-doc section { margin-top: 40px; padding-top: 32px; border-top: 1px solid #e7e4f2; scroll-margin-top: 110px; }
+.legal-doc h2 { margin: 0; font-size: 24px; font-weight: 650; line-height: 1.25; letter-spacing: -.01em; }
+.legal-doc section p { margin: 8px 0 0; color: #2b2845; font-size: 18px; line-height: 1.7; }
+.legal-doc-foot { margin: 40px 0 0; padding-top: 32px; border-top: 1px solid #e7e4f2; }
+.legal-doc-foot button { padding: 10px 18px; border: 1px solid #14112b; border-radius: 999px; background: #14112b; color: #fff; font-size: 15px; font-weight: 650; cursor: pointer; }
+.footer-cookie-link { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.footer-cookie-link:hover { text-decoration: underline; }

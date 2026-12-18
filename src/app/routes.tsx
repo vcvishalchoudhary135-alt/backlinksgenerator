@@ -75,6 +75,7 @@ import { createPortal } from "react-dom";
 import type { Session } from "@supabase/supabase-js";
 import { isDisposableEmail } from "../lib/disposable-emails";
 import { api, supabase } from "../lib/supabase";
+import { openCookieSettings } from "./consent-banner";
 import { BILLING_EMAIL, DEFAULT_PERIOD, FOUNDER, GOOGLE_PARTNER_URL, FREE_LINKS, LIBRARY_LABEL, passPeriod, moreLinks, perDay, periodDays, periodLength, periodPrice, PLAN_DAYS, PLANS, PRICE_MONTHLY, SITE_NAME, SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_PHONE_HREF, TIERS, toTier, YEARLY_SAVING } from "../lib/site";
 import { youtubeId } from "../lib/youtube";
 import dynamic from "next/dynamic";
@@ -404,7 +405,7 @@ function Footer() {
         <p className="ft-note">Most links are nofollow and don’t guarantee a higher ranking. Nothing runs until you start it. Payments are handled by Razorpay.</p>
         <div className="ft-bottom">
           <span>© 2026 {SITE_NAME}</span>
-          <nav aria-label="Legal">{FOOTER_LEGAL.map(([label, href]) => <Link to={href} key={href}>{label}</Link>)}</nav>
+          <nav aria-label="Legal">{FOOTER_LEGAL.map(([label, href]) => <Link to={href} key={href}>{label}</Link>)}<button type="button" className="footer-cookie-link" onClick={openCookieSettings}>Cookie settings</button></nav>
         </div>
       </div>
     </footer>
@@ -930,15 +931,19 @@ function ContactPage() {
 
 const legalCopy = {
   privacy: {
-    title: "Privacy, explained clearly",
-    intro: "This policy describes the information Backlink Generator processes and the controls available to you.",
+    title: "Privacy policy",
+    intro: "What Backlink Generator stores about you, and why.",
     sections: [
-      ["Information we process", "For signed-in accounts, Backlink Generator processes an email address, plan status, run limits, and completed run records. Tool settings stay in your browser. To enforce free limits and the audit preview cap, we store an anonymous random device ID in a cookie (lp_did) and a one-way hash of the IP address; neither identifies a person, and they are used only for those limits and aggregate stats. Free links are limited to one daily run per account and device, and accounts made with temporary email addresses can't get it. For signed-in accounts we also keep a short description of the device you were last active on (browser, operating system and device type, such as \"Chrome · Windows · Desktop\") so our support team can help with account issues; we do not store your full browser details or IP address with your account. We keep an activity log of sign-ups, sign-ins, onboarding, runs, tool checks (with the website checked), checkouts, payments and support requests for 180 days, to run the service, answer support questions and spot abuse. When an account is deleted, its entries are no longer linked to it."],
-      ["How information is used", "Information is used to authenticate accounts, enforce plan limits, deliver allowed templates, provide run history, and administer subscriptions."],
-      ["Chrome extension", "The Backlink Generator Chrome extension runs only when you click its icon, and analyses the page you are viewing inside your browser. It does not collect or sell browsing history, page content or personal information, and has no tracking or ads. The address of the page is sent to backlinkgenerator.in only when you choose Page speed or DA / PA, to fetch those results; it is not linked to you or stored with your account. Settings such as your target keyword are kept in the extension's local storage on your device. The optional permission to access other sites is requested only when you click Check broken links, and is used only to check those links."],
-      ["Service providers", "Supabase provides authentication and database infrastructure. Razorpay processes plan payments. Backlink Generator does not store complete payment-card details."],
-      ["Your choices", "You can sign out, clear guest settings and the device cookie through browser controls, export run results, or request account deletion through the account page or support."],
-      ["Security", "Row Level Security restricts profile and run records to their owners. Raw templates are delivered only through protected server functions."],
+      ["What we store", "Your email address, your plan, how many runs you have left, and the runs you have made. If you buy a plan, we store the amount and the Razorpay payment ID. We never see or store your card or UPI details.", "For signed-in accounts we also keep a short description of the device you last used, such as \"Chrome · Windows · Desktop\", so support can help you. We don't store your full browser details or IP address with your account."],
+      ["Free-use limits", "To apply free limits, we store a random device ID in a cookie (lp_did) and a one-way hash of your IP address. Neither can identify you, and we use them only for those limits and overall counts. Accounts made with temporary email addresses don't get free links."],
+      ["Activity log", "We keep a log of sign-ups, sign-ins, onboarding, runs, tool checks (with the website checked), checkouts, payments and support requests for 180 days. It helps us run the service, answer support questions and stop abuse. When an account is deleted, its entries are no longer linked to it."],
+      ["Why we store it", "To sign you in, apply plan limits, run your backlinks and tools, show your run history and check payments."],
+      ["Chrome extension", "The extension runs only when you click its icon and looks at the page you have open, inside your browser. It doesn't collect your browsing history, page content or personal details, and has no tracking or ads.", "It sends the page address to backlinkgenerator.in only when you choose Page speed or DA / PA, to get those results; that address isn't linked to you. Your settings stay on your device. Access to other sites is asked for only when you click Check broken links, and used only for that."],
+      ["Cookies", "The lp_did cookie and the storage that keeps you signed in are always on. Analytics is optional and stays off unless you allow it. See the cookie policy."],
+      ["Sharing", "We don't sell personal data. Supabase hosts our sign-in and database, Razorpay handles payments, and Google handles sign-in with Google. Each only gets what it needs to do that job."],
+      ["Security", "Each account can read only its own profile and runs. The link templates are sent only through protected server functions."],
+      ["Your rights", "You can ask what we hold about you, and ask us to correct or delete it, from the account page or by email. You can export your run results at any time. We may have to keep payment records for tax law."],
+      ["Grievance officer", `Email ${SUPPORT_EMAIL}. We reply within 15 days.`],
     ],
   },
   terms: {
@@ -994,21 +999,30 @@ const legalCopy = {
       ["Optional analytics", "With your permission, we may use Google Analytics cookies to see which pages and features are used. They stay off unless you accept them."],
       ["Session recordings", "We don't record sessions today. If we add this later, it will run only for visitors who have allowed it."],
       ["Other companies", "Google (when you sign in with Google), Razorpay (when you pay) and the websites opened during a backlink run may set their own cookies, under their own policies."],
-      ["Your choices", "Use the Privacy button at the bottom of our public pages to change your choice at any time. You can also delete cookies and site data in your browser settings, which signs you out."],
+      ["Your choices", "Use Cookie settings at the bottom of any page to change your choice at any time. You can also delete cookies and site data in your browser settings, which signs you out."],
     ],
   },
 };
 
 // Pages changed since the shared date shown on the rest.
-const LEGAL_UPDATED: Partial<Record<keyof typeof legalCopy, string>> = { privacy: "November 30, 2026", shipping: "December 4, 2026", disclaimer: "December 4, 2026", cookies: "December 4, 2026" };
+const LEGAL_UPDATED: Partial<Record<keyof typeof legalCopy, string>> = { privacy: "December 18, 2026", shipping: "December 4, 2026", disclaimer: "December 4, 2026", cookies: "December 4, 2026" };
 
 function LegalPage({ type }: { type: keyof typeof legalCopy }) {
   const content = legalCopy[type];
+  // One narrow column: title, one-line intro, date, then short sections split by thin lines.
   return (
-    <div className="inner-page legal-page">
-      <InnerHero title={content.title} description={content.intro} />
-      <section className="inner-section"><div className="container legal-layout"><aside><strong>Last updated</strong><span>{LEGAL_UPDATED[type] ?? "October 3, 2026"}</span><Link to="/contact">Contact support</Link></aside><article>{content.sections.map(([title, body]) => <section id={title.toLowerCase().replace(/\s+/g, "-")} key={title}><h2>{title}</h2><p>{body}</p></section>)}</article></div></section>
-    </div>
+    <article className="legal-doc">
+      <h1>{content.title}</h1>
+      <p className="legal-doc-intro">{content.intro}</p>
+      <p className="legal-doc-note">Last updated {LEGAL_UPDATED[type] ?? "October 3, 2026"}</p>
+      {content.sections.map(([title, ...body]) => (
+        <section id={title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")} key={title}>
+          <h2>{title}</h2>
+          {body.map(text => <p key={text}>{text}</p>)}
+        </section>
+      ))}
+      {type === "cookies" && <p className="legal-doc-foot"><button type="button" onClick={openCookieSettings}>Change your cookie settings</button></p>}
+    </article>
   );
 }
 

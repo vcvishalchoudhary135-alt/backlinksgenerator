@@ -1051,7 +1051,32 @@ function safeNext(value: string | null) {
 // Google sends a failed sign-in back as #error_description=...; read it before Supabase or the router clears it.
 const returnedAuthError = typeof window === "undefined" ? "" : new URLSearchParams(window.location.hash.slice(1)).get("error_description") ?? "";
 
-// Sign-in popup shown before a guest's free run. `next` is where they land after signing in.
+// Progress bar shared by the sign-in step and onboarding, so the two read as one flow.
+const FLOW_SECTIONS = ["Account", "Your site", "Your goals", "Your plan"];
+function FlowProgress({ current, fill, step, total }: { current: number; fill: number; step: number; total: number }) {
+  return (
+    <>
+      <div className="ob-progress" aria-label={`Step ${step} of ${total}`}>
+        {FLOW_SECTIONS.map((name, i) => (
+          <div key={name} className="ob-seg"><span className={i < current ? "done" : i === current ? "current" : ""}>{i < current && <Check />}</span><div><i style={{ width: `${i < current ? 100 : i === current ? fill : 0}%` }} /></div></div>
+        ))}
+      </div>
+      <p className="ob-section">{FLOW_SECTIONS[current]} · {step}/{total}</p>
+    </>
+  );
+}
+
+// The link a guest gave before signing in, so onboarding can skip asking for it again.
+const GIVEN_SITE_KEY = "linkpulse-given-site";
+function readGivenSite() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(GIVEN_SITE_KEY) || "null");
+    return saved && typeof saved.url === "string" && Date.now() - saved.at < 3600_000 ? saved.url as string : "";
+  } catch { return ""; }
+}
+
+// Sign-in, shown to guests as the first step of onboarding (same screen, same progress bar).
+// `next` is where they land after signing in; onboarding then carries on from there.
 export function SignInGate({ title, copy, next, onClose, site, perks, ready = "Ready to audit" }: { title: string; copy: string; next: string; onClose: () => void; site?: string; perks?: [ReactNode, string, string][]; ready?: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(returnedAuthError && `Google sign-in did not finish: ${returnedAuthError}`);
@@ -1061,6 +1086,11 @@ export function SignInGate({ title, copy, next, onClose, site, perks, ready = "R
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
+  // A single site (not the Authority checker's list) is kept so onboarding doesn't ask for it again.
+  useEffect(() => {
+    if (!site || /[,\s]/.test(site.trim())) return;
+    try { localStorage.setItem(GIVEN_SITE_KEY, JSON.stringify({ url: site.trim(), at: Date.now() })); } catch { /* Storage can be blocked. */ }
+  }, [site]);
   const google = async () => {
     setBusy(true);
     setError("");
@@ -1079,39 +1109,52 @@ export function SignInGate({ title, copy, next, onClose, site, perks, ready = "R
   if (site && /[,\s]/.test(site.trim())) host = site.trim();
   // Rendered into <body> so it sits above the dashboard header and sidebar.
   return createPortal(
-    <div className="modal-backdrop sn-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
-      <section className="sn" role="dialog" aria-modal="true" aria-labelledby="signin-gate-title">
-        <button type="button" className="sn-close" onClick={onClose} aria-label="Close"><X /></button>
-        <div className="sn-side">
-          <h2 id="signin-gate-title">{title}</h2>
-          <p>{copy}</p>
-          {perks && perks.length > 0 && (
-            <ul>
-              {perks.map(([icon, head, text]) => <li key={head}>{icon}<span><strong>{head}</strong><small>{text}</small></span></li>)}
-            </ul>
-          )}
-        </div>
-        <div className="sn-main">
+    <div className="ob ob-signin" role="dialog" aria-modal="true" aria-labelledby="signin-gate-title">
+      <div className="ob-head">
+        <span />
+        <span className="logo"><span className="logo-mark"><Activity size={18} /></span><span>Backlink <span>Generator</span></span></span>
+        <button type="button" className="ob-link" onClick={onClose} aria-label="Close"><X /> Close</button>
+      </div>
+      <FlowProgress current={0} fill={50} step={1} total={5} />
+      <div className="ob-main">
+        <aside className="ob-side">
           {host && (
-            <div className="sn-site">
+            <div className="ob-card sn-site">
               <img src={`https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64`} alt="" width={36} height={36} />
               <span><strong>{host}</strong><small>{ready}</small></span>
             </div>
           )}
-          {error && <div className="sn-error" role="alert">{error}</div>}
-          <button type="button" className="sn-btn sn-google" onClick={google} disabled={busy}>{busy ? <LoaderCircle className="spin" /> : <i><GoogleLogo /></i>} {busy ? "Opening Google…" : "Continue with Google"}</button>
-          <Link className="sn-btn sn-email" to={`/login?mode=signup&next=${target}`}><MailIcon /> Sign up with email</Link>
-          <p className="sn-note">Creating an account is free</p>
-          <p className="sn-have">Already have an account? <Link to={`/login?next=${target}`}>Sign in</Link></p>
+        </aside>
+        <div className="ob-center">
+          <div className="ob-step">
+            <h1 id="signin-gate-title">{title}</h1>
+            <p className="ob-hint">{copy}</p>
+            <div className="ob-body ob-signin-body">
+              {error && <div className="sn-error" role="alert">{error}</div>}
+              <button type="button" className="sn-btn sn-google" onClick={google} disabled={busy}>{busy ? <LoaderCircle className="spin" /> : <i><GoogleLogo /></i>} {busy ? "Opening Google…" : "Continue with Google"}</button>
+              <Link className="sn-btn sn-email" to={`/login?mode=signup&next=${target}`}><MailIcon /> Sign up with email</Link>
+              <p className="sn-note">Creating an account is free</p>
+              <p className="sn-have">Already have an account? <Link to={`/login?next=${target}`}>Sign in</Link></p>
+            </div>
+          </div>
         </div>
-      </section>
+        <aside className="ob-side">
+          {perks && perks.length > 0 && (
+            <div className="ob-card ob-signin-perks">
+              <ul>
+                {perks.map(([icon, head, text]) => <li key={head}>{icon}<span><strong>{head}</strong><small>{text}</small></span></li>)}
+              </ul>
+            </div>
+          )}
+        </aside>
+      </div>
     </div>,
     document.body,
   );
 }
 
-// How long a signed-out visitor sees a tool's result before the sign-in popup.
-const PREVIEW_MS = 2000;
+// How long a signed-out visitor sees a tool's result before sign-in opens: straight away.
+const PREVIEW_MS = 0;
 
 // Wraps a tool's result. Guests see it for PREVIEW_MS, then it blurs and the sign-in popup opens;
 // `next` brings them back to the same result. Signed-in users are never interrupted.
@@ -1832,20 +1875,20 @@ function Generator() {
   // The free run is used: show the plans.
   const blockedByLimit = () => setGate(true);
   // Guests sign in first. The URL they typed is kept, and the run starts on its own after login.
-  const askToSignIn = () => {
-    try { localStorage.setItem("linkpulse-hero-intent", JSON.stringify({ url, keyword, category, autoStart: true })); } catch { /* Storage can be blocked. */ }
+  const askToSignIn = (target = url) => {
+    try { localStorage.setItem("linkpulse-hero-intent", JSON.stringify({ url: target, keyword, category, autoStart: true })); } catch { /* Storage can be blocked. */ }
     setSignIn(true);
   };
 
-  const validate = () => {
+  const validate = (target: string) => {
     try {
-      const parsed = new URL(url);
+      const parsed = new URL(target);
       if (!["http:", "https:"].includes(parsed.protocol)) throw new Error();
-      if (type === "youtube" && !youtubeId(url)) {
+      if (type === "youtube" && !youtubeId(target)) {
         return "Use a valid YouTube video link.";
       }
       return "";
-    } catch { return "Enter a complete URL beginning with http:// or https://."; }
+    } catch { return "That doesn't look like a link. Try something like yourwebsite.com."; }
   };
 
   // Saves how far the run has got, so it can be resumed later. keepalive lets
@@ -1894,23 +1937,27 @@ function Generator() {
   }, [authLoading, session?.access_token]);
 
   const generate = async () => {
-    const validation = validate();
+    // "example.com" works too: https:// is added when the link has no http:// or https://.
+    const typed = url.trim();
+    const target = typed && !/^[a-z][a-z\d+.-]*:\/\//i.test(typed) ? `https://${typed.replace(/^\/+/, "")}` : typed;
+    if (target !== url) changeUrl(target);
+    const validation = validate(target);
     if (validation) return setError(validation);
-    if (!session) return askToSignIn();
+    if (!session) return askToSignIn(target);
     if (!pro && usage?.remaining === 0) return blockedByLimit();
     setError("");
     setResults([]);
     try {
       const data = await api<{ links: string[]; ranks?: (number | null)[]; available: number; usage?: Usage; runId?: string | null }>("/get-templates", {
         method: "POST",
-        body: JSON.stringify({ targetUrl: url, type, shuffle, keyword, siteCategory: category, limit: pro ? runSize : undefined }),
+        body: JSON.stringify({ targetUrl: target, type, shuffle, keyword, siteCategory: category, limit: pro ? runSize : undefined }),
       });
       if (!data.links.length) throw new Error("No active templates are available.");
       if (data.usage) setUsage(data.usage);
       if (session) refresh();
       startRun(data);
     } catch (cause) {
-      if ((cause as { status?: number }).status === 401) return askToSignIn();
+      if ((cause as { status?: number }).status === 401) return askToSignIn(target);
       if ((cause as { status?: number }).status === 402) {
         api<Usage>("/get-templates").then(setUsage).catch(() => undefined);
         return blockedByLimit();
@@ -2007,11 +2054,11 @@ function Generator() {
                 <button className={type === "youtube" ? "active" : ""} onClick={() => setType("youtube")}><Youtube /> YouTube video</button>
               </div>
               <div className="url-row">
-                <div className="url-field"><Globe2 /><input value={url} onChange={e => changeUrl(e.target.value)} placeholder={type === "youtube" ? "https://youtube.com/watch?v=..." : "https://yourwebsite.com"} aria-label="Target URL" /></div>
+                <div className="url-field"><Globe2 /><input value={url} onChange={e => changeUrl(e.target.value)} placeholder={type === "youtube" ? "youtube.com/watch?v=..." : "yourwebsite.com"} aria-label="Target URL" /></div>
                 <Button className="generate-button" onClick={generate} disabled={status === "running" || status === "paused"}><Sparkles /> Generate backlinks</Button>
               </div>
               {error && <div className="inline-error"><CircleHelp /> {error}</div>}
-              <div className="gen-hero-meta">{!pro && <div className="runs-left"><span><Zap size={17} /></span><div><strong>{runsLeft ? "3 free links today" : "Today's free links used"}</strong><small>{!runsLeft ? <button type="button" className="link-button" onClick={() => setGate(true)}>See plans</button> : session ? "Ready to use" : <button type="button" className="link-button" onClick={askToSignIn}>Sign in to start</button>}</small></div></div>}</div>
+              <div className="gen-hero-meta">{!pro && <div className="runs-left"><span><Zap size={17} /></span><div><strong>{runsLeft ? "3 free links today" : "Today's free links used"}</strong><small>{!runsLeft ? <button type="button" className="link-button" onClick={() => setGate(true)}>See plans</button> : session ? "Ready to use" : <button type="button" className="link-button" onClick={() => askToSignIn()}>Sign in to start</button>}</small></div></div>}</div>
             </div>
             <ul className="audit-hero-proof">
               <li><CheckCircle2 /> Every link in a live log</li>
@@ -3543,14 +3590,16 @@ const ONBOARDING_ICONS: Record<string, typeof Search> = {
   "experience:new": Sparkles, "experience:free": Zap, "experience:paid": Crown,
   "source:google": Search, "source:youtube": Youtube, "source:ai": Sparkles, "source:friend": Users, "source:social": MessageCircle, "source:other": Globe,
 };
-// Progress bar sections. Screen 0 is the website URL, 1..5 are QUESTIONS, 6 is the plan.
-const ONBOARDING_SECTIONS = [{ name: "Your site", from: 0, to: 1 }, { name: "Your goals", from: 2, to: 3 }, { name: "Almost done", from: 4, to: 5 }, { name: "Your plan", from: 6, to: 6 }];
+// Progress bar sections (after Account, the sign-in step). Screen 0 is the website URL,
+// 1 the goal, 2 the growth chart, 3 the plan. Names match FLOW_SECTIONS after "Account".
+const ONBOARDING_SECTIONS = [{ name: "Your site", from: 0, to: 0 }, { name: "Your goals", from: 1, to: 2 }, { name: "Your plan", from: 3, to: 3 }];
 
 // A screen in the flow that isn't a question: the 30-day growth chart. Kept out of QUESTIONS
 // (src/lib/onboarding.ts), which the admin Onboarding tab also reads.
 type GrowthScreen = { key: "growth"; title: string; help: string; multi?: undefined };
 const GROWTH_SCREEN: GrowthScreen = { key: "growth", title: "Watch your links add up", help: "Links sent to your site over 30 days, by plan." };
-const ONBOARDING_SCREENS: (Question | GrowthScreen)[] = [...QUESTIONS.filter(q => q.key !== "source"), GROWTH_SCREEN, ...QUESTIONS.filter(q => q.key === "source")];
+// Only the goal is asked; the other QUESTIONS stay for answers already saved (admin tab).
+const ONBOARDING_SCREENS: (Question | GrowthScreen)[] = [...QUESTIONS.filter(q => q.key === "goal"), GROWTH_SCREEN];
 
 // Links each plan sends in 30 days, week by week: Free is FREE_LINKS a day; paid plans
 // assume one run a week (the weekly run). These are the plan's own numbers, not a traffic forecast.
@@ -3671,11 +3720,8 @@ function OnboardingGrowth({ host }: { host: string }) {
 // The tip shown beside each screen on large displays.
 const ONBOARDING_TIPS: { title: string; text: string }[] = [
   { title: "Why we ask", text: "Your first run starts with this address, so you don't have to type it again." },
-  { title: "Every site is different", text: "Blogs, stores and channels each get found in different ways. We'll point you to the right first step." },
   { title: "One goal at a time", text: "Sites that focus on one goal first see results sooner. You can change it later." },
-  { title: "No jargon", text: "New to backlinks? We'll explain each step in plain language as you go." },
   { title: "Steady beats once", text: "Search engines keep coming back to sites that keep getting new links. One run is a start; weekly runs keep it going." },
-  { title: "Last question", text: "This helps us know where people find us. Thanks for taking a minute." },
   { title: "Ready to go", text: `Your free plan sends ${FREE_LINKS} links every day and shows every page live, so you can check each one.` },
 ];
 
@@ -3791,7 +3837,9 @@ function Onboarding({ onDone, pendingRun }: { onDone: () => void; pendingRun: st
       const local = JSON.parse(localStorage.getItem(progressKey) || "null");
       if (local && typeof local.step === "number") return { step: Math.min(Math.max(0, local.step), total), answers: { trust: [], ...local.answers } };
     } catch { /* Storage can be blocked. */ }
-    return { step: 0, answers: { trust: [], ...(pendingRun && !youtubeId(pendingRun) ? { url: pendingRun } : {}) } };
+    // A link given before sign-in (generator, home page or a tool) skips the website question.
+    const given = pendingRun || readGivenSite();
+    return { step: given ? 1 : 0, answers: { trust: [], ...(given && !youtubeId(given) ? { url: given } : {}) } };
   });
   const [step, setStep] = useState(initial.step);
   const [direction, setDirection] = useState(1);
@@ -3800,7 +3848,7 @@ function Onboarding({ onDone, pendingRun }: { onDone: () => void; pendingRun: st
   useEffect(() => {
     try { localStorage.setItem(progressKey, JSON.stringify({ step, answers })); } catch { /* Storage can be blocked. */ }
   }, [progressKey, step, answers]);
-  const forgetProgress = () => { try { localStorage.removeItem(progressKey); } catch { /* Storage can be blocked. */ } };
+  const forgetProgress = () => { try { localStorage.removeItem(progressKey); localStorage.removeItem(GIVEN_SITE_KEY); } catch { /* Storage can be blocked. */ } };
   const question = step >= 1 ? ONBOARDING_SCREENS[step - 1] : undefined;
   const done = step >= total;
 
@@ -3815,6 +3863,7 @@ function Onboarding({ onDone, pendingRun }: { onDone: () => void; pendingRun: st
     } else if (question?.multi && !answers.trust?.length && !answers.blocker?.trim()) {
       return setError("Pick at least one option, or tell us in the box below.");
     }
+    if (step === total - 1) save(answers, false);
     goTo(step + 1);
   };
   // completed: false keeps onboarding open after a refresh until a plan is paid for.
@@ -3891,7 +3940,7 @@ function Onboarding({ onDone, pendingRun }: { onDone: () => void; pendingRun: st
   const label = (key: "site" | "goal" | "experience") => QUESTIONS.find(q => q.key === key)?.options.find(([v]) => v === answers[key])?.[1];
   // Each row shows the icon of the answer picked, or a faded default until it is answered.
   const answerIcon = (key: "site" | "goal" | "experience", fallback: typeof Search) => ONBOARDING_ICONS[`${key}:${answers[key]}`] ?? fallback;
-  const setup: [string, string | undefined, typeof Search][] = [["Website", answers.url, Globe2], ["Promoting", label("site"), answerIcon("site", Briefcase)], ["Main goal", label("goal"), answerIcon("goal", BarChart3)], ["Experience", label("experience"), answerIcon("experience", Sparkles)]];
+  const setup: [string, string | undefined, typeof Search][] = [["Website", answers.url, Globe2], ["Main goal", label("goal"), answerIcon("goal", BarChart3)]];
 
   let title = "";
   let hint = "";
@@ -3999,13 +4048,8 @@ function Onboarding({ onDone, pendingRun }: { onDone: () => void; pendingRun: st
         {!done ? <button type="button" className="ob-link" onClick={skip} disabled={saving}>Skip questions</button> : <span />}
       </div>
 
-      <div className="ob-progress" aria-label={`Step ${step + 1} of ${total + 1}`}>
-        {ONBOARDING_SECTIONS.map((s, i) => {
-          const fill = i < sectionIndex ? 100 : i === sectionIndex ? Math.round(((step - s.from + 1) / (s.to - s.from + 1)) * 100) : 0;
-          return <div key={s.name} className="ob-seg"><span className={i < sectionIndex ? "done" : i === sectionIndex ? "current" : ""}>{i < sectionIndex && <Check />}</span><div><i style={{ width: `${fill}%` }} /></div></div>;
-        })}
-      </div>
-      <p className="ob-section">{ONBOARDING_SECTIONS[sectionIndex]?.name} · {Math.min(step + 1, total + 1)}/{total + 1}</p>
+      {/* Account (sign-in) is the first section, already done here. */}
+      <FlowProgress current={sectionIndex + 1} fill={Math.round(((step - (ONBOARDING_SECTIONS[sectionIndex]?.from ?? 0) + 1) / ((ONBOARDING_SECTIONS[sectionIndex]?.to ?? 0) - (ONBOARDING_SECTIONS[sectionIndex]?.from ?? 0) + 1)) * 100)} step={Math.min(step + 1, total + 1) + 1} total={total + 2} />
 
       <div className="ob-main">
         <aside className="ob-side">

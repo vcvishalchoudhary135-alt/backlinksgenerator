@@ -151,3 +151,4 @@ body:has(.ob, .pw) :is(.consent-banner, .consent-backdrop) { display: none; }
 .ob-signin-perks li strong { font-size: 14px; font-weight: 650; line-height: 1.35; }
 .ob-signin-perks li small { color: #3d3958; font-size: 13px; line-height: 1.4; }
 .ob-signin .ob-card small { text-transform: none; letter-spacing: 0; font-weight: 500; }
+.ob-pay-note { margin: 0; color: #3d3958; font-size: 13px; text-align: center; }

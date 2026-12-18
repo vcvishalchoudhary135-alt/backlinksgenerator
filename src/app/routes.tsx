@@ -4004,11 +4004,8 @@ function Onboarding({ onDone, pendingRun }: { onDone: () => void; pendingRun: st
   } else {
     const chosen = PLANS[chosenTier];
     title = "You're all set! Pick your plan";
-    const ours = periodPrice(chosenTier, period);
-    // Other tools are priced for 30 days or a year, so compare our cost over the same time.
-    const compared = passPeriod(chosenTier, period);
-    const oursCompared = compared === "yearly" ? ours : ours * 30 / periodDays(chosenTier, period);
-    hint = "One-time payment · no auto-renewal";
+    // Kept short on purpose: the price comparison with other tools lives on the Pricing page.
+    // One line on top; the payment terms sit under the Pay button.
     body = (
       <div className="ob-plan">
         <PeriodToggle period={period} onChange={value => { setPeriod(value); setPayError(""); }} />
@@ -4021,7 +4018,7 @@ function Onboarding({ onDone, pendingRun }: { onDone: () => void; pendingRun: st
                 <span className="ob-radio">{active && <Check />}</span>
                 <span className="ob-plan-info">
                   <strong>{p.name}{ONBOARDING_BADGES[tier] && <em>{ONBOARDING_BADGES[tier]}</em>}</strong>
-                  <small>{p.links ? `Up to ${p.linksLabel} links per run` : `Every link in the ${LIBRARY_LABEL} library`} · unlimited runs</small>
+                  <small>{p.links ? `Up to ${p.linksLabel} links per run` : `All ${LIBRARY_LABEL} links`}</small>
                 </span>
                 <span className="ob-plan-price"><b>₹{periodPrice(tier, period).toLocaleString("en-IN")}</b><small>{periodLength(tier, period)} · ₹{perDay(tier, period)}/day</small>{moreLinks(tier) && <span className="more-links">{moreLinks(tier)}</span>}</span>
               </button>
@@ -4029,17 +4026,6 @@ function Onboarding({ onDone, pendingRun }: { onDone: () => void; pendingRun: st
           })}
         </div>
         <div className="plan-tools-inline"><PlanTools tier={chosenTier} /></div>
-        <div className="ob-plan-perks">
-          <p>What other backlink tools charge {compared === "yearly" ? "for a year" : "for 30 days"}</p>
-          <ul className="ob-rivals">
-            {RIVALS.map(r => {
-              const less = Math.floor((1 - oursCompared / rivalCost(r, compared)) * 100);
-              return <li key={r.name}><span><b>{r.name}</b><s>{rivalPrice(r, compared)}</s>{less > 0 && <em className="ob-save">{less}% less</em>}</span><small>{r.note}</small></li>;
-            })}
-          </ul>
-          <strong>{SITE_NAME} {PLANS[chosenTier].name}: ₹{ours.toLocaleString("en-IN")} for {periodLength(chosenTier, period)} · online, nothing to install</strong>
-          <small>Prices from each tool's own website, Nov 2026 (₹ at ~₹88/$).</small>
-        </div>
         {payError && <p className="ob-error" role="alert">{payError}</p>}
       </div>
     );
@@ -4048,6 +4034,7 @@ function Onboarding({ onDone, pendingRun }: { onDone: () => void; pendingRun: st
         <button type="button" className="ob-continue pw-btn" onClick={pay} disabled={saving || paying}>
           {paying ? <><LoaderCircle className="spin" /> Opening Razorpay…</> : <>{payLabel(chosenTier, period)} <span aria-hidden="true">→</span></>}
         </button>
+        <p className="ob-pay-note">One-time payment · unlimited runs · no auto-renewal</p>
         {/* A plan is required to continue; only accounts that already pay can carry on. */}
         {paid && <button type="button" className="ob-link" onClick={finish} disabled={saving || paying}>{`Continue with your ${planName(profile)} plan`}</button>}
       </>

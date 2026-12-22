@@ -1,4 +1,5 @@
-import { fail, HttpError } from "../../../../lib/server/supabase-admin";
+import { fail, HttpError, optionalUser } from "../../../../lib/server/supabase-admin";
+import { consumeTool } from "../../../../lib/server/tool-quota";
 import { logToolUse } from "../../../../lib/server/tool-log";
 import { attr, decode, metaContent, pageTitle, plain } from "../../../../lib/server/html";
 import { linkStatus, parseUserUrl, readText, registrableDomain, safeFetch } from "../../../../lib/server/web";
@@ -39,6 +40,9 @@ export async function POST(request: Request) {
     const body = await request.json().catch(() => ({}));
     const pageUrl = parseUserUrl(String(body.url ?? "").slice(0, 2000));
     const checkStatus = body.checkStatus === true;
+    // Link checks need an account: guests are stopped before any page is fetched.
+    const user = await optionalUser(request);
+    if (!user) throw new HttpError(401, "Sign in free to check links.");
 
     let page;
     try {
@@ -46,6 +50,14 @@ export async function POST(request: Request) {
     } catch (cause) {
       if (cause instanceof HttpError) throw cause;
       throw new HttpError(422, "Couldn't load that page. The site may be down, slow or blocking automated visits.");
+    }
+    // Charged only once the page loads, so typos and unreachable sites don't use up a check.
+    let usage;
+    try {
+      usage = await consumeTool(request, "link-check", user);
+    } catch (cause) {
+      page.res.body?.cancel().catch(() => {});
+      throw cause;
     }
     const { res, url: finalUrl } = page;
     if (!(res.headers.get("content-type") || "text/html").includes("html")) {
@@ -102,8 +114,9 @@ export async function POST(request: Request) {
     }
 
     const count = (test: (link: Link) => boolean) => links.filter(test).length;
-    await logToolUse(request, "link-check", pageUrl.href);
+    await logToolUse(request, "link-check", pageUrl.href, user);
     return Response.json({
+      usage,
       url: pageUrl.href,
       finalUrl: finalUrl.href,
       httpStatus: res.status,

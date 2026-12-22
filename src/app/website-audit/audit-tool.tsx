@@ -4,14 +4,14 @@ import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { guestCheckUsed, markGuestCheck, TOOL_PATHS } from "../../lib/tool-intent";
+import { TOOL_PATHS } from "../../lib/tool-intent";
 import {
   Accessibility, Bot, Check, CircleAlert, CircleCheck, CircleX, Crown, Download, ExternalLink, FileDown, FileText, Gauge, Globe, Info, Link2,
   ListTree, LoaderCircle, Lock, RotateCcw, ScanSearch, Share2, Shield, Sparkles, Zap,
 } from "lucide-react";
 import { supabase } from "../../lib/supabase";
 import { LIBRARY_LABEL, PRICE_MONTHLY, PRICE_MONTHLY_REGULAR } from "../../lib/site";
-import { ResultLock, SignInGate, UpgradeModal, useAuth } from "../routes";
+import { ResultLock, SignInGate, UpgradeModal, useAuth, useOnboardingPending } from "../routes";
 import { Bot as BotIcon, Gauge as GaugeIcon, Wrench as WrenchIcon, Columns3, Files, ListPlus, FileSearch, Image as ImageIcon, X as XIcon } from "lucide-react";
 import AuditModes, { type BatchMode, type PageReport } from "./audit-modes";
 import { BuiltWith, ChecksDonut, IssuesByArea, IssuesByImpact, PageMakeup } from "./audit-charts";
@@ -89,7 +89,7 @@ const VITALS = {
   cls: { name: "Cumulative Layout Shift", short: "CLS", zones: [10, 25, 50], format: (v: number) => (v / 100).toFixed(2) },
 } as const;
 const LIMIT_UPSELL: Upsell = {
-  title: "You've used your free audit",
+  title: "You've used today's free audits",
   copy: `Pick a paid plan for unlimited audits, branded PDF reports with screenshots, up to ${LIBRARY_LABEL} backlink sources and full YouTube runs.`,
 };
 const PRO_UPSELL: Upsell = {
@@ -287,6 +287,8 @@ const GATE_PERKS: [ReactNode, string, string][] = [
 export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" }) {
   const router = useRouter();
   const { session, profile, loading: authLoading } = useAuth();
+  // New accounts finish onboarding before an audit they were sent with runs.
+  const onboarding = useOnboardingPending();
   const [url, setUrl] = useState("");
   const [withSpeed, setWithSpeed] = useState(true);
   const [loading, setLoading] = useState(false);
@@ -350,19 +352,19 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
     setSignIn(true);
   };
   useEffect(() => {
-    if (mode === "form" || !session || resumed.current) return;
+    if (mode === "form" || !session || onboarding || resumed.current) return;
     let target = "";
     try { target = localStorage.getItem("linkpulse-audit-intent") || ""; localStorage.removeItem("linkpulse-audit-intent"); } catch { /* Storage can be blocked. */ }
     if (!target) return;
     resumed.current = true;
     setUrl(target);
     runAudit(target);
-  }, [session]);
+  }, [session, onboarding]);
 
   // Links like /tools/audit?url=example.com (from the Chrome extension) fill in the site and run it in the
   // dashboard. On the public page the link only fills in the box: the audit itself runs in the dashboard.
-  // Signed-out visitors get one audit, shown for a moment before the sign-in popup; after that they see the site filled in and the sign-in popup, and after
-  // signing in they come back to this same link and the audit runs.
+  // Signed-out visitors see the site filled in and the sign-in popup; after signing in (and, for new
+  // accounts, onboarding) they come back to this same link and the audit runs.
   const linkTarget = useRef<string | null>(null);
   const linkRan = useRef(false);
   useEffect(() => {
@@ -385,19 +387,20 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
       }
     }
     if (!target || mode === "form" || linkRan.current) return;
-    if (!session && guestCheckUsed("audit")) { setSignInNext(`${TOOL_PATHS.audit}?url=${encodeURIComponent(target)}`); setSignIn(true); return; }
+    if (!session) { setSignInNext(`${TOOL_PATHS.audit}?url=${encodeURIComponent(target)}`); setSignIn(true); return; }
+    if (onboarding) return;
     linkRan.current = true; resumed.current = true;
     setSignIn(false);
     runAudit(target);
-  }, [authLoading, session]);
+  }, [authLoading, session, onboarding]);
 
   function submit(event: FormEvent) {
     event.preventDefault();
     // Public page: the audit runs in the dashboard, which opens with the URL filled in
-    // (guests get one audit there before the sign-in popup).
+    // (signed-out visitors sign in there first).
     const next = `${TOOL_PATHS.audit}?url=${encodeURIComponent(url.trim())}`;
     if (mode === "form") { router.push(next); return; }
-    if (!session && guestCheckUsed("audit")) { setSignInNext(next); setSignIn(true); return; }
+    if (!session) { setSignInNext(next); setSignIn(true); return; }
     runAudit(url);
   }
 
@@ -412,7 +415,7 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
     setError("");
     setPaywall("");
     if (usage && !usage.pro && usage.remaining === 0) {
-      setPaywall("You've used your free audit.");
+      setPaywall("You've used today's 3 free audits. They come back tomorrow.");
       setUpsell(LIMIT_UPSELL);
       return;
     }
@@ -422,7 +425,6 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
     try {
       const data = await post<Report>("/api/tools/site-audit", { url: target });
       setReport(data);
-      if (!session) markGuestCheck("audit");
       if (mode === "full") { saveSession({ report: data, speed: null, guest: !session }); recordHistory(data); }
       if (data.usage) setUsage(data.usage);
       setStatus("issues");
@@ -434,7 +436,7 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
       if (cause instanceof ApiError && cause.status === 402) {
         setPaywall(cause.message);
         loadUsage();
-      } else if (cause instanceof ApiError && (cause.status === 401 || (cause.status === 429 && !session))) {
+      } else if (cause instanceof ApiError && cause.status === 401) {
         setError(cause.message);
         askToSignIn();
       } else setError((cause as Error).message);
@@ -536,9 +538,9 @@ export default function AuditTool({ mode = "full" }: { mode?: "form" | "full" })
                 </label>
                 <span className={`audit-quota ${pro ? "pro" : usage?.remaining === 0 ? "empty" : ""}`}>
                   {pro ? <><Crown /> Paid plan · unlimited audits</>
-                    : usage?.remaining === 0 && session ? <><Lock /> Free audit used · paid plans are unlimited</>
-                    : session ? <><Zap /> 1 free full audit</>
-                    : usage && guestCheckUsed("audit") ? <><Zap /> Sign in free for your next audit</> : <><Zap /> Free audit · sign in to see the full report</>}
+                    : usage?.remaining === 0 && session ? <><Lock /> Today's free audits used · paid plans are unlimited</>
+                    : session ? <><Zap /> {usage?.remaining ?? 3} of {usage?.limit ?? 3} free audits left today</>
+                    : <><Zap /> Sign in free · 3 audits a day</>}
                 </span>
               </div>
               {loading && (

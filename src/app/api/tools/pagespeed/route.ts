@@ -1,4 +1,4 @@
-import { fail, HttpError } from "../../../../lib/server/supabase-admin";
+import { fail, HttpError, requireUser } from "../../../../lib/server/supabase-admin";
 import { logToolUse } from "../../../../lib/server/tool-log";
 import { parseUserUrl } from "../../../../lib/server/web";
 
@@ -13,6 +13,8 @@ type Field = { percentile?: number; category?: string };
 
 export async function POST(request: Request) {
   try {
+    // Part of the Website Audit, so it needs an account too (the audit itself counts the use).
+    await requireUser(request);
     const body = await request.json().catch(() => ({}));
     const url = parseUserUrl(String(body.url ?? "").slice(0, 2000));
     const api = new URL("https://www.googleapis.com/pagespeedonline/v5/runPagespeed");

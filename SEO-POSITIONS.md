@@ -11,54 +11,54 @@ To update, run `python scripts/seo-positions.py` about once every two weeks.
 How to read it: `9 (4)` means average position 9, shown 4 times. `–` means Google didn't report it. With fewer than about 10 views, a position is only a hint. The first column is before the 30 October drop.
 
 <!-- positions:start -->
-Last updated: 04 December 2026
+Last updated: 22 December 2026
 
-| Whole site | 9 Oct – 29 Oct | 20 Nov – 3 Dec |
-|---|---|---|
-| Clicks from Google | 24 | 5 |
-| Times shown in Google | 3612 | 348 |
+| Whole site | 9 Oct – 29 Oct | 20 Nov – 3 Dec | 7 Dec – 20 Dec |
+|---|---|---|---|
+| Clicks from Google | 24 | 5 | 71 |
+| Times shown in Google | 3612 | 348 | 2554 |
 
 ### 1. YouTube (best chance)
 
-| Keyword | Page that should rank | 9 Oct – 29 Oct | 20 Nov – 3 Dec |
-|---|---|---|---|
-| youtube backlink generator | `/youtube-backlink-generator` | 34 (40) | 9 (4) |
-| youtube video backlink generator | `/youtube-backlink-generator` | 39 (1) | – |
-| youtube back link generator | `/youtube-backlink-generator` | 9 (4) | – |
-| youtube backlink | `/youtube-backlink-generator` | 30 (3) | – |
-| how to promote youtube shorts for free | `/blog/promote-youtube-video-free` | – | 1 (1) |
-| free promotion youtube | `/blog/promote-youtube-video-free` | – | 19 (1) |
-| youtube video promotion free | `/blog/promote-youtube-video-free` | 7 (3) | 47 (1) |
-| promote youtube channel free | `/blog/promote-youtube-video-free` | – | 48 (5) |
+| Keyword | Page that should rank | 9 Oct – 29 Oct | 20 Nov – 3 Dec | 7 Dec – 20 Dec |
+|---|---|---|---|---|
+| youtube backlink generator | `/youtube-backlink-generator` | 34 (40) | 9 (4) | 12 (102) |
+| youtube video backlink generator | `/youtube-backlink-generator` | 39 (1) | – | 16 (1) |
+| youtube back link generator | `/youtube-backlink-generator` | 9 (4) | – | – |
+| youtube backlink | `/youtube-backlink-generator` | 30 (3) | – | – |
+| how to promote youtube shorts for free | `/blog/promote-youtube-video-free` | – | 1 (1) | – |
+| free promotion youtube | `/blog/promote-youtube-video-free` | – | 19 (1) | 67 (5) |
+| youtube video promotion free | `/blog/promote-youtube-video-free` | 7 (3) | 47 (1) | 8 (2) |
+| promote youtube channel free | `/blog/promote-youtube-video-free` | – | 48 (5) | 18 (3) |
 
 ### 2. Backlink checkers
 
-| Keyword | Page that should rank | 9 Oct – 29 Oct | 20 Nov – 3 Dec |
-|---|---|---|---|
-| free backlink checker tools | `/blog/best-free-backlink-checkers` | 90 (9) | 19 (1) |
-| free online backlink checker | `/blog/best-free-backlink-checkers` | – | 20 (1) |
-| check site backlinks free | `/blog/best-free-backlink-checkers` | – | 16 (1) |
+| Keyword | Page that should rank | 9 Oct – 29 Oct | 20 Nov – 3 Dec | 7 Dec – 20 Dec |
+|---|---|---|---|---|
+| free backlink checker tools | `/blog/best-free-backlink-checkers` | 90 (9) | 19 (1) | 64 (7) |
+| free online backlink checker | `/blog/best-free-backlink-checkers` | – | 20 (1) | 10 (1) |
+| check site backlinks free | `/blog/best-free-backlink-checkers` | – | 16 (1) | – |
 
 ### 3. Free tools
 
-| Keyword | Page that should rank | 9 Oct – 29 Oct | 20 Nov – 3 Dec |
-|---|---|---|---|
-| da pa checker | `/domain-authority-checker` | 90 (2) | 71 (16) |
-| da pa spam score checker | `/domain-authority-checker` | – | 64 (3) |
-| domain authority checker | `/domain-authority-checker` | – | 77 (4) |
-| free website indexing | `/website-indexing-tool` | 6 (4) | – |
-| free seo tools | `/free-seo-tools` | – | 66 (3) |
-| website seo audit | `/website-audit` | – | – |
+| Keyword | Page that should rank | 9 Oct – 29 Oct | 20 Nov – 3 Dec | 7 Dec – 20 Dec |
+|---|---|---|---|---|
+| da pa checker | `/domain-authority-checker` | 90 (2) | 71 (16) | 70 (135) |
+| da pa spam score checker | `/domain-authority-checker` | – | 64 (3) | 74 (28) |
+| domain authority checker | `/domain-authority-checker` | – | 77 (4) | 48 (7) |
+| free website indexing | `/website-indexing-tool` | 6 (4) | – | – |
+| free seo tools | `/free-seo-tools` | – | 66 (3) | – |
+| website seo audit | `/website-audit` | – | – | – |
 
 ### 4. Main keywords (hardest)
 
-| Keyword | Page that should rank | 9 Oct – 29 Oct | 20 Nov – 3 Dec |
-|---|---|---|---|
-| backlink generator | `/` | 26 (94) | 66 (25) |
-| free backlink generator | `/` | 39 (55) | 66 (24) |
-| backlink generator online | `/` | 44 (18) | 70 (12) |
-| backlinks generator | `/` | 28 (16) | 91 (8) |
-| backlink maker | `/` | 74 (13) | 74 (3) |
+| Keyword | Page that should rank | 9 Oct – 29 Oct | 20 Nov – 3 Dec | 7 Dec – 20 Dec |
+|---|---|---|---|---|
+| backlink generator | `/` | 26 (94) | 66 (25) | 28 (256) |
+| free backlink generator | `/` | 39 (55) | 66 (24) | 25 (158) |
+| backlink generator online | `/` | 44 (18) | 70 (12) | 39 (121) |
+| backlinks generator | `/` | 28 (16) | 91 (8) | 15 (61) |
+| backlink maker | `/` | 74 (13) | 74 (3) | 17 (10) |
 <!-- positions:end -->
 
 ## Why other sites rank above us

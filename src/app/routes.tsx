@@ -219,7 +219,7 @@ export function useAuth() {
   return useContext(AuthContext);
 }
 
-// partner: the larger logo with the "Google Partner" line (owner has Google Partners status).
+// partner: the larger logo with the "Screaming Frog Partner" line.
 // The badge links to the Partner profile when GOOGLE_PARTNER_URL is set in src/lib/site.ts.
 function Logo({ partner = false }: { partner?: boolean }) {
   return (
@@ -228,10 +228,20 @@ function Logo({ partner = false }: { partner?: boolean }) {
       {partner ? (
         <span className="logo-text">
           <span className="logo-name">Backlink <span>Generator</span></span>
-          <small className="logo-badge"><GoogleLogo size={13} /> Google Partner</small>
+          <small className="logo-badge"><PartnerMark size={13} /> Screaming Frog Partner</small>
         </span>
       ) : <span>Backlink <span>Generator</span></span>}
     </Link>
+  );
+}
+
+// Small green check badge beside the partner line (a generic mark, not Screaming Frog's logo).
+function PartnerMark({ size = 13 }: { size?: number }) {
+  return (
+    <svg className="partner-mark" viewBox="0 0 24 24" width={size} height={size} aria-hidden="true">
+      <circle cx="12" cy="12" r="12" fill="#6CC04A" />
+      <path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   );
 }
 
@@ -250,7 +260,7 @@ function BrandLockup() {
   return (
     <div className="brand-lockup">
       <Logo partner />
-      {GOOGLE_PARTNER_URL && <a className="partner-profile-link" href={GOOGLE_PARTNER_URL} target="_blank" rel="noopener">View our Google Partner profile</a>}
+      {GOOGLE_PARTNER_URL && <a className="partner-profile-link" href={GOOGLE_PARTNER_URL} target="_blank" rel="noopener">View our Screaming Frog Partner profile</a>}
     </div>
   );
 }
@@ -1578,6 +1588,8 @@ export function UpgradeModal({ onClose, title, copy }: { onClose: () => void; ti
 
 // True while a new account still has onboarding to finish, so a run waiting to start holds until then.
 const OnboardingContext = createContext(false);
+// SEO tools wait for this to turn false before running a check they were sent with.
+export function useOnboardingPending() { return useContext(OnboardingContext); }
 
 function AppShell({ children }: { children: ReactNode }) {
   const { profile, session } = useAuth();

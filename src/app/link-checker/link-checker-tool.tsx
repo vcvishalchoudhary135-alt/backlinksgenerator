@@ -4,8 +4,9 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { guestCheckUsed, markGuestCheck, takeToolIntent, TOOL_PATHS } from "../../lib/tool-intent";
-import { ResultLock, SignInGate, useAuth } from "../routes";
+import { takeToolIntent, TOOL_PATHS } from "../../lib/tool-intent";
+import { api } from "../../lib/supabase";
+import { ResultLock, SignInGate, UpgradeModal, useAuth, useOnboardingPending } from "../routes";
 import { AlertTriangle, Check, CheckCircle2, Copy, Download, ExternalLink, Link2, LoaderCircle, Search, ShieldCheck, Unlink, X } from "lucide-react";
 
 type Link = { href: string; text: string; type: "internal" | "external"; rel: string[]; follow: boolean; status?: number | null };
@@ -114,9 +115,12 @@ export default function LinkCheckerTool({ mode = "full", hero = false }: { mode?
   const [query, setQuery] = useState("");
 
   // Dashboard: run what was entered on the public page (/tools/links?url=...&broken=1), or sent from
-  // another tool. Signed-out visitors get one check, then the sign-in popup (see ResultLock).
+  // another tool. Signed-out visitors see the sign-in popup first; new accounts finish onboarding,
+  // then the check runs. Free accounts get 3 checks a day, then the upgrade popup.
   const { session, loading: authLoading } = useAuth();
+  const onboarding = useOnboardingPending();
   const [signInNext, setSignInNext] = useState("");
+  const [upgrade, setUpgrade] = useState("");
   const linkTarget = useRef<{ url: string; broken: boolean } | null>(null);
   const started = useRef(false);
   useEffect(() => {
@@ -130,18 +134,19 @@ export default function LinkCheckerTool({ mode = "full", hero = false }: { mode?
     }
     const target = linkTarget.current;
     if (!target.url || started.current) return;
-    if (!session && guestCheckUsed("links")) { setSignInNext(toolLink(target.url, target.broken)); return; }
+    if (!session) { setSignInNext(toolLink(target.url, target.broken)); return; }
+    if (onboarding) return;
     started.current = true;
     setSignInNext("");
     run(target.url, target.broken);
-  }, [mode, authLoading, session]);
+  }, [mode, authLoading, session, onboarding]);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     // Public page: the check runs in the dashboard.
     const next = toolLink(url.trim(), checkStatus);
     if (mode === "form") { setLoading(true); router.push(next); return; }
-    if (!session && guestCheckUsed("links")) { setSignInNext(next); return; }
+    if (!session) { setSignInNext(next); return; }
     run(url, checkStatus);
   }
 
@@ -149,15 +154,14 @@ export default function LinkCheckerTool({ mode = "full", hero = false }: { mode?
     setLoading(true);
     setError("");
     try {
-      const res = await fetch("/api/tools/link-check", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: target, checkStatus: withStatus }) });
-      const data = await res.json().catch(() => ({ error: "The server sent an unexpected response." }));
-      if (!res.ok) throw new Error(data.error || `Request failed (${res.status}).`);
-      setReport(data);
-      if (!session) markGuestCheck("links");
+      setReport(await api<Report>("/tools/link-check", { method: "POST", body: JSON.stringify({ url: target, checkStatus: withStatus }) }));
       setFilter("all");
       setQuery("");
     } catch (cause) {
-      setError((cause as Error).message);
+      const { status, message } = cause as Error & { status?: number };
+      if (status === 401) setSignInNext(toolLink(target.trim(), withStatus));
+      else if (status === 402) setUpgrade(message);
+      else setError(message);
     } finally {
       setLoading(false);
     }
@@ -270,7 +274,8 @@ export default function LinkCheckerTool({ mode = "full", hero = false }: { mode?
           </div>
         </section>
         {report && s && <ResultLock next={toolLink(url.trim(), checkStatus)} site={report.finalUrl} perks={GATE_PERKS}><div className="panel ws-tool-panel"><div className="tool-app">{results}</div></div></ResultLock>}
-        {signInNext && !session && <SignInGate title="Sign in to check links" copy="Create your account and pick a plan. Your check then starts right here." site={url} perks={GATE_PERKS} ready="Ready to check" next={signInNext} onClose={() => setSignInNext("")} />}
+        {upgrade && <UpgradeModal title="Unlimited link checks" copy={`${upgrade} Every paid plan checks links without a daily limit.`} onClose={() => setUpgrade("")} />}
+        {signInNext && !session && <SignInGate title="Sign in to check links" copy="Create your free account. Your check then starts right here, with 3 free checks a day." site={url} perks={GATE_PERKS} ready="Ready to check" next={signInNext} onClose={() => setSignInNext("")} />}
       </>
     );
   }

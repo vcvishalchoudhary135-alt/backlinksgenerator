@@ -1,12 +1,12 @@
-// Free-use limits for the generator and the Website Audit, hard to dodge with extra accounts.
+// Free-use limits for the generator and the SEO tools, hard to dodge with extra accounts.
 //
-//   Guests:        generator: must sign in first (401). Audit: full report without signing in,
-//                  capped at TEASERS_DAILY per IP.
-//   Free accounts: generator: one free run of FREE_LINKS links per DAY, per account AND per
-//                  device (resets at midnight UTC); audit: FREE_RUNS free use, ever. Then Pro.
-//   Per IP:        at most IP_DAILY free uses a day, which stops incognito / cookie-clearing
-//                  loops while leaving room for a few people on one shared mobile IP (CGNAT).
-//   Pro:           unlimited, on any device or network.
+//   Guests:        nothing runs until they sign in (401) and finish onboarding (403).
+//   Free accounts: generator: one free run of FREE_LINKS links a day; Website Audit, Domain
+//                  Authority Checker and Link Checker: CHECKS_DAILY each a day. Counted per
+//                  account AND per device, reset at midnight UTC. Then a paid plan.
+//   Per IP:        a cap on free uses a day, which stops incognito / extra-account loops while
+//                  leaving room for a few people on one shared mobile IP (CGNAT).
+//   Paid:          unlimited, on any device or network.
 //
 // A use is allowed only when every key that applies is under its limit, and all of them are
 // counted together in one database call (lp_consume_free), so the check can't be raced.
@@ -17,19 +17,22 @@ import type { User } from "@supabase/supabase-js";
 import { db, getProfile, HttpError, optionalUser } from "./supabase-admin";
 import { clientIp, hit } from "./rate-limit";
 import { isDisposableEmail } from "../disposable-emails";
+import { onboardingDone } from "../onboarding";
 
 export const FREE_RUNS = 1;
+export const CHECKS_DAILY = 3;
 export const IP_DAILY = 3;
-export const TEASERS_DAILY = 5;
-// Lifetime counters are stored under this fixed "day".
-const LIFETIME = "2000-01-01";
 const DEVICE_RE = /^[a-f0-9]{32}$/;
 
-export type Tool = "generator" | "site-audit";
+export type Tool = "generator" | "site-audit" | "authority" | "link-check";
+
+// Free uses a day for one account (and device); the IP allows three accounts' worth.
+export const freeLimit = (tool: Tool) => tool === "generator" ? FREE_RUNS : CHECKS_DAILY;
+const ipLimit = (tool: Tool) => IP_DAILY * freeLimit(tool);
 export type ToolUsage = {
   pro: boolean;
   signedIn: boolean;
-  /** "free": the free allowance (generator: daily; audit: once); "pro": unlimited. */
+  /** "free": the daily free allowance; "pro": unlimited. */
   scope: "free" | "pro";
   limit: number;
   used: number;
@@ -58,55 +61,62 @@ async function identity(request: Request, user?: User | null) {
   return { user: signedInUser, pro: profile?.plan === "pro", device: deviceId(request), ip: ipHash(request) };
 }
 
-// The keys that apply to this visitor, prefixed by tool so generator and audit allowances are separate.
+// The keys that apply to this visitor, prefixed by tool so each tool's allowance is separate.
 function keysFor(tool: Tool, id: Awaited<ReturnType<typeof identity>>): Key[] {
-  // The generator's free run comes back every day; the audit's free report is once only.
-  const daily = tool === "generator";
-  const day = daily ? today() : LIFETIME;
+  const day = today();
+  const limit = freeLimit(tool);
   const keys: Key[] = [
     // Without a cookie (blocked), the IP stands in for the device.
     id.device
-      ? { key: `device:${id.device}`, day, limit: FREE_RUNS, daily }
-      : { key: `ip-once:${id.ip}`, day, limit: FREE_RUNS, daily },
-    ...(id.user ? [{ key: `user:${id.user.id}`, day, limit: FREE_RUNS, daily }] : []),
-    { key: `ip:${id.ip}`, day: today(), limit: IP_DAILY, daily: true },
+      ? { key: `device:${id.device}`, day, limit, daily: true }
+      : { key: `ip-once:${id.ip}`, day, limit, daily: true },
+    ...(id.user ? [{ key: `user:${id.user.id}`, day, limit, daily: true }] : []),
+    { key: `ip:${id.ip}`, day, limit: ipLimit(tool), daily: true },
   ];
   return keys.map(k => ({ ...k, key: `${tool}:${k.key}` }));
 }
 
+const TOOL_NAMES: Record<Tool, string> = { generator: "links", "site-audit": "audits", authority: "authority checks", "link-check": "link checks" };
+
 function blocked(tool: Tool) {
   return new HttpError(402, tool === "generator"
     ? "You've used today's free links. They come back tomorrow, or upgrade for unlimited runs with far more links."
-    : "You've used your free audit. Upgrade to a paid plan for unlimited audits and PDF reports.");
+    : `You've used today's ${CHECKS_DAILY} free ${TOOL_NAMES[tool]}. They come back tomorrow, or upgrade to a paid plan for unlimited use.`);
 }
 
-const usageOf = (signedIn: boolean, used: number): ToolUsage =>
-  ({ pro: false, signedIn, scope: "free", limit: FREE_RUNS, used, remaining: Math.max(FREE_RUNS - used, 0) });
+const usageOf = (tool: Tool, signedIn: boolean, used: number): ToolUsage =>
+  ({ pro: false, signedIn, scope: "free", limit: freeLimit(tool), used, remaining: Math.max(freeLimit(tool) - used, 0) });
 
 // The visitor's free allowance, without counting a use.
 export async function toolUsage(request: Request, tool: Tool): Promise<ToolUsage> {
   const id = await identity(request);
-  if (id.pro) return { pro: true, signedIn: true, scope: "pro", limit: FREE_RUNS, used: 0, remaining: null };
+  if (id.pro) return { pro: true, signedIn: true, scope: "pro", limit: freeLimit(tool), used: 0, remaining: null };
   const keys = keysFor(tool, id);
+  const limit = freeLimit(tool);
   try {
     const { data, error } = await db().from("lp_tool_usage").select("key, day, count").in("key", keys.map(k => k.key)).in("day", [...new Set(keys.map(k => k.day))]);
     if (error) throw error;
     const count = (k: Key) => data?.find(row => row.key === k.key && row.day === k.day)?.count ?? 0;
     // Remaining is the tightest of all the keys.
-    const remaining = Math.min(FREE_RUNS, ...keys.map(k => Math.max(0, k.limit - count(k))));
-    return usageOf(!!id.user, FREE_RUNS - remaining);
+    const remaining = Math.min(limit, ...keys.map(k => Math.max(0, k.limit - count(k))));
+    return usageOf(tool, !!id.user, limit - remaining);
   } catch {
-    return usageOf(!!id.user, 0);
+    return usageOf(tool, !!id.user, 0);
   }
 }
 
-// Counts one use. Throws 401 for guests (sign in first) and 402 (upgrade to Pro) when the free use is gone.
+// Counts one use. Throws 401 for guests (sign in first), 403 until onboarding is finished
+// (SEO tools) and 402 (upgrade) when the free uses are gone.
 // Pass `user` when the caller already resolved it, to skip a second auth lookup.
 export async function consumeTool(request: Request, tool: Tool, user?: User | null): Promise<ToolUsage> {
   const id = await identity(request, user);
-  if (id.pro) return { pro: true, signedIn: true, scope: "pro", limit: FREE_RUNS, used: 0, remaining: null };
-  if (!id.user) throw new HttpError(401, tool === "generator" ? "Sign in free to get your 3 free backlinks for today." : "Sign in free to see the full audit.");
-  if (id.user && isDisposableEmail(id.user.email ?? "")) {
+  if (!id.user) throw new HttpError(401, tool === "generator" ? "Sign in free to get your 3 free backlinks for today." : "Sign in free to use this tool.");
+  // The generator holds a waiting run until onboarding ends in the browser; the SEO tools check here.
+  if (tool !== "generator" && !onboardingDone(id.user.user_metadata?.onboarding)) {
+    throw new HttpError(403, "Finish setting up your account first, then run this again.");
+  }
+  if (id.pro) return { pro: true, signedIn: true, scope: "pro", limit: freeLimit(tool), used: 0, remaining: null };
+  if (isDisposableEmail(id.user.email ?? "")) {
     throw new HttpError(403, "The free run needs a permanent email address. Sign in with your real email, or choose a paid plan.");
   }
   const keys = keysFor(tool, id);
@@ -119,23 +129,11 @@ export async function consumeTool(request: Request, tool: Tool, user?: User | nu
     if (cause instanceof HttpError) throw cause;
     console.warn("[tool-quota] lp_consume_free unavailable, using the in-memory counter.");
     const DAY = 24 * 60 * 60 * 1000;
-    const results = keys.map(k => hit(`free:${k.key}:${k.day}`, k.limit, k.daily ? DAY : 365 * DAY));
+    const results = keys.map(k => hit(`free:${k.key}:${k.day}`, k.limit, DAY));
     used = results.every(r => r.allowed) ? keys[0].limit - results[0].remaining : null;
   }
   if (used === null) throw blocked(tool);
-  return usageOf(!!id.user, used);
-}
-
-// Guest audit teasers (score + top issues), capped per IP so they can't be farmed. Returns false when used up.
-export async function consumeTeaser(request: Request, tool: Tool) {
-  const key = `${tool}:teaser-ip:${ipHash(request)}`;
-  try {
-    const { data, error } = await db().rpc("lp_consume_free", { p_keys: [key], p_days: [today()], p_limits: [TEASERS_DAILY] });
-    if (error) throw error;
-    return data !== null;
-  } catch {
-    return hit(`teaser:${key}`, TEASERS_DAILY, 24 * 60 * 60 * 1000).allowed;
-  }
+  return usageOf(tool, !!id.user, used);
 }
 
 // Anonymous identifiers for the usage log (admin: unique devices, guest → signup → Pro).

@@ -6,9 +6,9 @@ export const SUPPORT_EMAIL = "vdvishalwebdev@gmail.com";
 export const BILLING_EMAIL = "vdvishalwebdev@gmail.com";
 export const SUPPORT_PHONE = "+91 98055 59015";
 export const SUPPORT_PHONE_HREF = "tel:+919805559015";
-// Google Partners badge in the logo. The owner confirmed Google Partners status (2026-11-30).
-// Paste the public Partner profile link here so the badge links to it, as Google's badge rules
-// expect; while empty, the badge shows without a link.
+// "Screaming Frog Partner" badge in the logo (changed from Google Partner on 2026-12-22).
+// Paste the public Partner profile link here so the badge links to it; while empty, the badge
+// shows without a link.
 export const GOOGLE_PARTNER_URL = "";
 
 // Chrome Web Store link for the extension. Paste it here after publishing; while empty, the

@@ -1008,7 +1008,7 @@ td strong .rank-badge, .log-row strong .rank-badge { margin-left: 6px; }
 .purchase-paid { color: var(--success); font-size: 11px; font-weight: 700; }
 .purchase-empty { margin: 0; color: var(--muted); font-size: 13px; }
 
-/* Brand lockup: logo centered with a tidy "Google Partner" pill beneath */
+/* Brand lockup: logo centered with a tidy "Screaming Frog Partner" pill beneath */
 .brand-lockup { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
 .brand-lockup .logo { justify-content: center; line-height: 1; }
 .google-compatibility { margin-left: 0; padding: 3px 11px 3px 9px; gap: 6px; border: 1px solid var(--line); border-radius: 999px; background: color-mix(in srgb, var(--surface-solid, var(--surface)) 80%, transparent); color: var(--muted); font-size: 11px; font-weight: 600; line-height: 1.3; }
@@ -1016,7 +1016,7 @@ td strong .rank-badge, .log-row strong .rank-badge { margin-left: 6px; }
 footer .brand-lockup { align-items: flex-start; }
 footer .google-compatibility { color: var(--muted); }
 
-/* Header: logo and Google Partner pill on one centered line */
+/* Header: logo and partner pill on one centered line */
 .nav-row > .brand-lockup { flex-direction: row; align-items: center; gap: 14px; align-self: center; }
 @media (max-width: 1280px) { .nav-row > .brand-lockup .google-compatibility { display: none; } }
 
@@ -2246,20 +2246,20 @@ button.audit-bar-row:hover, button.audit-bar-row:focus-visible, .audit-bar-row.a
 .subscription-box .plan-badge { position: static; margin-left: 0; }
 .subscription-name { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 
-/* Header: the Google Partner pill sits right beside the logo, with room before the menu. */
+/* Header: the partner pill sits right beside the logo, with room before the menu. */
 .nav-row > .brand-lockup { gap: 8px; margin-right: 18px; }
-/* Dashboard sidebar: Google Partner pill under the logo. */
+/* Dashboard sidebar: partner pill under the logo. */
 .dash-brand { display: grid; justify-items: start; gap: 8px; }
 .dash-brand .google-compatibility { display: inline-flex; align-items: center; font-size: 10.5px; padding: 2px 9px 2px 7px; }
 
-/* Logo with a "Google Partner" line under the name (AutoApply CV style) */
+/* Logo with a "Screaming Frog Partner" line under the name (AutoApply CV style) */
 .logo-partner { gap: 10px; }
 .logo-partner .logo-mark { width: 40px; height: 40px; border-radius: 12px; }
 .logo-text { display: grid; gap: 3px; line-height: 1; }
 .logo-name { white-space: nowrap; font-size: 18px; }
 .logo-name > span { color: var(--blue); }
 .logo-badge { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 600; letter-spacing: 0; color: var(--muted); white-space: nowrap; }
-.logo-badge .google-logo { flex: none; }
+.logo-badge .google-logo, .logo-badge .partner-mark { flex: none; }
 .nav-row > .brand-lockup { gap: 0; margin-right: 18px; }
 .dash-brand .logo-name { font-size: 16px; }
 @media (max-width: 560px) { .logo-name { font-size: 16px; } .logo-partner .logo-mark { width: 34px; height: 34px; } }
@@ -3276,7 +3276,7 @@ a.dash-list-row:hover, a.dash-site:hover { background: color-mix(in srgb, var(--
 .tool-upsell { margin-top: 14px; padding: 12px 16px; border-radius: 12px; font-size: 14px; color: var(--ink); background: var(--blue-soft); border: 1px solid color-mix(in srgb, var(--blue) 25%, var(--line)); }
 .tool-upsell a { color: var(--blue); font-weight: 800; }
 
-/* Sidebar logo: "Google Partner" starts under the name (an older .dash-brand small rule indented it 44px). */
+/* Sidebar logo: "Screaming Frog Partner" starts under the name (an older .dash-brand small rule indented it 44px). */
 .dash-brand .logo-badge { margin-left: 0; justify-self: start; }
 
 /* Footer is always dark (#0c1420): the logo name and badge need light text there. */

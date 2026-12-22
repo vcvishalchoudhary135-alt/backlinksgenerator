@@ -1,4 +1,5 @@
-import { db, fail, HttpError } from "../../../../lib/server/supabase-admin";
+import { db, fail, HttpError, optionalUser } from "../../../../lib/server/supabase-admin";
+import { consumeTool } from "../../../../lib/server/tool-quota";
 import { mozApi, mozApiEnabled } from "../../../../lib/server/moz";
 import { logToolUse } from "../../../../lib/server/tool-log";
 import { registrableDomain, UA } from "../../../../lib/server/web";
@@ -178,6 +179,10 @@ export async function POST(request: Request) {
     const invalid = inputs.filter(d => !parseDomain(d));
     if (!domains.length) throw new HttpError(400, "Please enter at least one valid domain, like example.com.");
     if (domains.length > MAX_DOMAINS) throw new HttpError(400, `You can check up to ${MAX_DOMAINS} domains at a time.`);
+    // One check (up to MAX_DOMAINS domains) uses one of the free account's daily checks.
+    const user = await optionalUser(request);
+    if (!user) throw new HttpError(401, "Sign in free to check domain authority.");
+    const usage = await consumeTool(request, "authority", user);
 
     const cached = await readCache(domains);
     const fresh = domains.filter(d => !cached.has(d));
@@ -208,8 +213,9 @@ export async function POST(request: Request) {
     const all = new Map([...cached, ...rows.map(row => [row.domain, row] as const)]);
     // The extension doesn't show Moz's logo, which its terms need next to the scores.
     const live = mozApiEnabled() && !request.headers.get("origin")?.startsWith("chrome-extension:") ? await mozApi(request, domains) : null;
-    await logToolUse(request, "authority", domains.length > 1 ? `${domains[0]} +${domains.length - 1} more` : domains[0]);
+    await logToolUse(request, "authority", domains.length > 1 ? `${domains[0]} +${domains.length - 1} more` : domains[0], user);
     return Response.json({
+      usage,
       openPageRank: opr.error ?? "ok",
       mozSource: live?.scores.size ? "moz-api" : null,
       mozMetrics: live ? live.status : !fresh.length ? "ok" : moz.find(m => m.error)?.error ?? "ok",

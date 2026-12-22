@@ -3,8 +3,9 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { guestCheckUsed, markGuestCheck, takeToolIntent, TOOL_PATHS } from "../../lib/tool-intent";
-import { ResultLock, SignInGate, useAuth } from "../routes";
+import { takeToolIntent, TOOL_PATHS } from "../../lib/tool-intent";
+import { api } from "../../lib/supabase";
+import { ResultLock, SignInGate, UpgradeModal, useAuth, useOnboardingPending } from "../routes";
 import { ToolPromos } from "../website-audit/audit-extras";
 import { CheckCircle2, Clock3, Download, Gauge, Globe, Info, LoaderCircle, ShieldCheck } from "lucide-react";
 
@@ -118,9 +119,11 @@ export default function AuthorityTool({ mode = "full", hero = false }: { mode?: 
   const count = input.split(/[\n,]+/).filter(line => line.trim()).length;
 
   // Dashboard: run what was entered on the public page (/tools/authority?domains=...), or a site's
-  // "Check authority" button. Signed-out visitors get one check; after that they see the
-  // domains filled in and the sign-in popup, and the check runs when they come back signed in.
+  // "Check authority" button. Signed-out visitors see the domains filled in and the sign-in popup;
+  // new accounts finish onboarding, then the check runs. Free accounts get 3 checks a day.
   const { session, loading: authLoading } = useAuth();
+  const onboarding = useOnboardingPending();
+  const [upgrade, setUpgrade] = useState("");
   const [signIn, setSignIn] = useState(false);
   const [signInNext, setSignInNext] = useState<string>(TOOL_PATHS.authority);
   const linkTarget = useRef<string | null>(null);
@@ -135,11 +138,12 @@ export default function AuthorityTool({ mode = "full", hero = false }: { mode?: 
     }
     const target = linkTarget.current;
     if (!target || linkRan.current) return;
-    if (!session && guestCheckUsed("authority")) { askSignIn(target); return; }
+    if (!session) { askSignIn(target); return; }
+    if (onboarding) return;
     linkRan.current = true;
     setSignIn(false);
     run(target);
-  }, [mode, authLoading, session]);
+  }, [mode, authLoading, session, onboarding]);
 
   function askSignIn(domains: string) {
     setSignInNext(`${TOOL_PATHS.authority}?domains=${encodeURIComponent(domains)}`);
@@ -154,7 +158,7 @@ export default function AuthorityTool({ mode = "full", hero = false }: { mode?: 
       router.push(`${TOOL_PATHS.authority}?domains=${encodeURIComponent(input.trim())}`);
       return;
     }
-    if (!session && guestCheckUsed("authority")) { askSignIn(input.trim()); return; }
+    if (!session) { askSignIn(input.trim()); return; }
     run(input);
   }
 
@@ -162,13 +166,12 @@ export default function AuthorityTool({ mode = "full", hero = false }: { mode?: 
     setLoading(true);
     setError("");
     try {
-      const res = await fetch("/api/tools/authority", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ domains }) });
-      const body = await res.json().catch(() => ({ error: "The server sent an unexpected response." }));
-      if (body.error && !body.results?.length) throw new Error(body.error);
-      setData(body);
-      if (!session) markGuestCheck("authority");
+      setData(await api<Checked>("/tools/authority", { method: "POST", body: JSON.stringify({ domains }) }));
     } catch (cause) {
-      setError((cause as Error).message);
+      const { status, message } = cause as Error & { status?: number };
+      if (status === 401) askSignIn(domains.trim());
+      else if (status === 402) setUpgrade(message);
+      else setError(message);
     } finally {
       setLoading(false);
     }
@@ -273,10 +276,11 @@ export default function AuthorityTool({ mode = "full", hero = false }: { mode?: 
     </>
   );
 
+  const upgradePopup = upgrade && <UpgradeModal title="Unlimited authority checks" copy={`${upgrade} Every paid plan checks authority without a daily limit.`} onClose={() => setUpgrade("")} />;
   const gate = signIn && (
     <SignInGate
       title="Sign in to check authority"
-      copy="Create your account and pick a plan. Your check then starts right here."
+      copy="Create your free account. Your check then starts right here, with 3 free checks a day."
       site={input.split(/[\n,]+/).map(d => d.trim()).filter(Boolean).slice(0, 3).join(", ") + (count > 3 ? ` +${count - 3} more` : "")}
       perks={GATE_PERKS}
       ready={count > 1 ? `${count} domains ready to check` : "Ready to check"}
@@ -307,6 +311,7 @@ export default function AuthorityTool({ mode = "full", hero = false }: { mode?: 
         </section>
         {data && <ResultLock next={`${TOOL_PATHS.authority}?domains=${encodeURIComponent(data.results.map(r => r.domain).join("\n"))}`} site={data.results.slice(0, 3).map(r => r.domain).join(", ")} perks={GATE_PERKS}><div className="panel ws-tool-panel"><div className="tool-app">{results}</div></div></ResultLock>}
         {gate}
+        {upgradePopup}
       </>
     );
   }
@@ -318,6 +323,7 @@ export default function AuthorityTool({ mode = "full", hero = false }: { mode?: 
 
       {results}
       {gate}
+      {upgradePopup}
     </div>
   );
 }

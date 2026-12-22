@@ -2,7 +2,7 @@ import { connect } from "node:tls";
 import { fail, HttpError, isAdmin, optionalUser } from "../../../../lib/server/supabase-admin";
 import { logToolUse } from "../../../../lib/server/tool-log";
 import { attr, decode, metaContent, pageTitle, plain, visibleText } from "../../../../lib/server/html";
-import { consumeTeaser, consumeTool, toolUsage } from "../../../../lib/server/tool-quota";
+import { consumeTool, toolUsage } from "../../../../lib/server/tool-quota";
 import { batchAllows } from "../../../../lib/server/audit-batch";
 import { detectTech } from "../../../../lib/tech-detect";
 import { assertPublic, linkStatus, parseUserUrl, readText, registrableDomain, safeFetch } from "../../../../lib/server/web";
@@ -180,6 +180,9 @@ export async function POST(request: Request) {
   try {
     const body = await request.json().catch(() => ({}));
     const pageUrl = parseUserUrl(String(body.url ?? "").slice(0, 2000));
+    // Audits need an account: guests are stopped before any page is fetched.
+    const user = await optionalUser(request);
+    if (!user) throw new HttpError(401, "Sign in free to run the audit.");
 
     const started = Date.now();
     let page;
@@ -197,16 +200,14 @@ export async function POST(request: Request) {
       throw new HttpError(422, `${pageUrl.hostname} has a bot firewall turned on (${page.res.headers.get("x-vercel-challenge-token") || /vercel/i.test(page.res.headers.get("server") || "") ? "Vercel Security Checkpoint" : "a challenge page"}), so our checker only sees a "verify you are human" page. Allow SEO tools in the firewall (or turn off Attack Challenge Mode) and run the audit again. This didn't use up an audit.`);
     }
     // Charged only once the page loads, so typos and unreachable sites don't use up an audit.
-    // Guests get the full report too, capped at TEASERS_DAILY audits a day per IP.
-    const user = await optionalUser(request);
+    // Free accounts get CHECKS_DAILY audits a day (after onboarding); paid plans are unlimited.
     let usage = null;
     try {
       // The admin's weekly re-audits of saved sites don't use up any quota.
-      if (user && isAdmin(user)) usage = null;
+      if (isAdmin(user)) usage = null;
       // Pages of a multi-page audit: the batch already counted the one use.
-      else if (user && batchAllows(body.batch, user.id, pageUrl.href)) usage = null;
-      else if (user) usage = await consumeTool(request, "site-audit", user);
-      else if (!(await consumeTeaser(request, "site-audit"))) throw new HttpError(429, "You've seen today's free previews. Sign in free to run your full audit.");
+      else if (batchAllows(body.batch, user.id, pageUrl.href)) usage = null;
+      else usage = await consumeTool(request, "site-audit", user);
     } catch (cause) {
       page.res.body?.cancel().catch(() => {});
       throw cause;

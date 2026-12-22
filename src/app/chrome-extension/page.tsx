@@ -7,7 +7,7 @@ const published = !!CHROME_EXTENSION_URL;
 const page: IntentPage = {
   path: "/chrome-extension",
   title: "Free SEO Chrome Extension – SEO Checker, Authority, AI & Sitemap Check",
-  description: "Free SEO Chrome extension: one-click SEO check of any page, AI search readiness, technology detection, page speed, authority, Google results and Google Maps checks. No login needed.",
+  description: "Free SEO Chrome extension: one-click SEO check of any page, AI search readiness, technology detection, Google results and Google Maps checks, with page speed and authority one click away on our site.",
   h1: "SEO checks for any page, in one click",
   lead: "Click the Backlink Generator icon on any website, Google search page or Google Maps listing. See the SEO score, what to fix, how AI search sees the page, what the site is built with and how strong it is.",
   cta: published ? { label: "Add to Chrome – it's free", href: CHROME_EXTENSION_URL } : { label: "Coming soon · try the free audit", href: "/website-audit" },
@@ -30,18 +30,18 @@ const page: IntentPage = {
 - **Fixes:** every issue in plain English with how to fix it, sorted by importance.
 - **AI / AEO:** whether ChatGPT, Perplexity, Claude, Google and Bing crawlers are allowed, llms.txt, content visible without JavaScript, answer-ready schema, author and dates.
 - **Tech:** 120+ technologies with their logos, from WordPress, Shopify and Next.js to Razorpay, Instamojo, Cloudflare and Google Analytics.
-- **Speed:** Google PageSpeed score and Core Web Vitals, only when you ask, saved for your session.
-- **Authority:** an estimated authority score, Tranco rank and domain age.
+- **Speed:** one click opens Google PageSpeed and Core Web Vitals for the page in our free Website Audit.
+- **Authority:** one click opens our free authority checker with the site filled in.
 - **Details:** Google snippet preview, heading outline (click a heading to find it on the page), image list, link highlighting, structured data and standard pages like Privacy and Contact.
 
 ## On Google search and Google Maps
 
-- **Google results:** every organic result gets a small strip with its position, a one-click authority check and a link to a full SEO check.
+- **Google results:** every organic result gets a small strip with its position, a one-click link to the authority checker and a link to a full SEO check.
 - **Google Maps:** a local SEO checklist for any business listing: category, website, phone, hours, photos, rating, reviews and whether the profile is claimed.
 
 ## Private by design
 
-The extension only reads a page when you click its icon. Checks run in your browser. It sends a domain to backlinkgenerator.in only when you ask for authority or page speed, and it never collects your browsing history.
+The extension only reads a page when you click its icon. Checks run in your browser, and the extension never sends anything to our server or collects your browsing history. Authority and page speed open on backlinkgenerator.in in a new tab.
 
 ## Related tools
 
@@ -51,9 +51,9 @@ The extension only reads a page when you click its icon. Checks run in your brow
 - [All free SEO tools](/free-seo-tools)
 `,
   faqs: [
-    ["Is the extension free?", "Yes. Every check in the extension is free and works without an account."],
+    ["Is the extension free?", "Yes. Every check inside the extension is free and works without an account. Authority and page speed open on our website, where a free account gets 3 checks a day."],
     ["Does it work on any website?", "It works on any normal web page. Chrome doesn't let extensions read its own pages, such as chrome:// pages and the Chrome Web Store."],
-    ["Does it collect my data?", "No. Pages are only read when you click the icon, and checks run in your browser. Domains are sent to our server only when you ask for authority or page speed."],
+    ["Does it collect my data?", "No. Pages are only read when you click the icon, and checks run in your browser. The extension sends nothing to our server."],
     ["Why does it ask for permission to read websites?", "Only for checks that need to fetch other pages, like broken links. Chrome asks you first, and you can say no."],
     ["How is it different from the website audit?", "The extension checks the page you're on instantly, including content added by JavaScript. The website audit runs 65+ server-side checks and gives you a shareable PDF report."],
   ],

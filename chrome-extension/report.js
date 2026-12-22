@@ -1,6 +1,6 @@
 // Full-tab report: checks every page in a sitemap (or a custom list of URLs) with the same engine as
 // the popup, and says whether each page is indexable and why not. Requests go straight from the
-// browser to the site being checked; only page speed uses backlinkgenerator.in's API.
+// browser to the site being checked; it never calls backlinkgenerator.in's API.
 // SITE comes from config.js
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -14,8 +14,6 @@ function setMode(m) {
   for (const b of document.querySelectorAll(".mode")) b.classList.toggle("active", b.dataset.mode === m);
   for (const p of document.querySelectorAll("[data-for]")) p.hidden = p.dataset.for !== m;
 }
-chrome.storage.local.get("reportSpeed").then(({ reportSpeed }) => { $("speed").checked = !!reportSpeed; });
-$("speed").addEventListener("change", e => chrome.storage.local.set({ reportSpeed: e.target.checked }));
 
 const given = new URLSearchParams(location.search).get("url");
 if (given) {
@@ -63,7 +61,6 @@ async function start() {
       msg(`Sitemap: ${found.sources.join(", ")}${found.total > urls.length ? ` · ${found.total} URLs found, checking the first ${urls.length}` : ` · ${urls.length} URLs`}`, "info");
     }
     await crawl(urls);
-    if ($("speed").checked && !stopped) await speedPass();
     progress(rows.length, rows.length, stopped ? `Stopped after ${rows.length} pages` : `Done: ${rows.length} pages checked`);
   } catch (error) {
     msg(error.message); $("progress").hidden = true;
@@ -182,21 +179,6 @@ async function crawl(urls) {
 }
 
 // PageSpeed is limited to 10 tests per 10 minutes, so only the first 10 HTML pages.
-async function speedPass() {
-  const targets = rows.filter(r => r.score !== null).slice(0, 10);
-  for (const [n, row] of targets.entries()) {
-    if (stopped) break;
-    progress(n, targets.length, `Page speed ${n + 1} / ${targets.length}…`);
-    row.speed = "…"; renderRows();
-    try {
-      const res = await fetch(`${SITE}/api/tools/pagespeed`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: row.finalUrl }) });
-      const d = await res.json().catch(() => ({}));
-      if (!res.ok) { row.speed = null; msg(d.error || "Page speed limit reached. Try again in a few minutes.", "info"); break; }
-      row.speed = d.score ?? null;
-    } catch { row.speed = null; }
-    renderRows();
-  }
-}
 
 // ── Render ──
 function dupeTitles() {

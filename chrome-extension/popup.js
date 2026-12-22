@@ -93,9 +93,7 @@ async function pageView(url) {
     $("page-error").hidden = false;
     $("page-error").textContent = /Cannot access|chrome:\/\/|webstore|gallery/i.test(String(error?.message)) ? "Chrome doesn't allow extensions to read this page." : "Couldn't read this page. Reload it and try again.";
   }
-  const { autoSpeed } = await chrome.storage.local.get("autoSpeed");
-  $("auto-speed").checked = !!autoSpeed;
-  if (!(await loadSavedSpeed()) && autoSpeed) runSpeed();
+  await loadSavedSpeed();
 }
 
 function renderPage() {
@@ -302,7 +300,6 @@ async function checkBroken() {
 }
 
 // Page speed: only when asked (button), or automatically if the toggle is on.
-$("auto-speed").addEventListener("change", e => chrome.storage.local.set({ autoSpeed: e.target.checked }));
 $("speed-btn").addEventListener("click", runSpeed);
 // Results are kept for this browser session (per page URL), so reopening the popup shows them
 // without running Google's test again. "Run again" refreshes.
@@ -333,58 +330,14 @@ async function loadSavedSpeed() {
   if (saved?.d) { renderSpeed(saved.d, saved.at); return true; }
   return false;
 }
-async function runSpeed() {
-  if (!tab?.url) return;
-  $("speed-btn").disabled = true; $("speed-loading").hidden = false; $("speed-error").hidden = true;
-  try {
-    const res = await fetch(`${SITE}/api/tools/pagespeed`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: tab.url }) });
-    const d = await res.json();
-    if (!res.ok) throw new Error(d.error || "PageSpeed test failed.");
-    const at = Date.now();
-    chrome.storage.session?.set({ [speedKey()]: { d, at } }).catch(() => {});
-    renderSpeed(d, at);
-  } catch (error) {
-    $("speed-error").hidden = false; $("speed-error").textContent = error.message;
-  } finally { $("speed-btn").disabled = false; $("speed-loading").hidden = true; }
+// The extension never calls backlinkgenerator.in's API: page speed and authority open the
+// website's tools in a new tab, where the visitor signs in and uses their account's allowance.
+function runSpeed() {
+  if (tab?.url) openReport(tab.url);
 }
 
-// Authority (DA/PA, or an estimate when Moz data isn't available).
-function gauge(id, value) {
-  const el = $(`${id}-gauge`).querySelector(".gauge-ring");
-  $(id).textContent = value ?? "–";
-  const v = typeof value === "number" ? Math.max(0, Math.min(100, value)) : 0;
-  el.style.setProperty("--c", v >= 50 ? "#16a34a" : v >= 20 ? "#6a59f0" : "#f59e0b");
-  requestAnimationFrame(() => el.style.setProperty("--v", v));
-}
-async function authority(domains) {
-  const res = await fetch(`${SITE}/api/tools/authority`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ domains: domains.join("\n") }) });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok || !data.results) throw new Error(data.error || "Couldn't check authority right now.");
-  return data.results;
-}
-$("check").addEventListener("click", async () => {
-  $("check").disabled = true; $("result").hidden = true; $("loading").hidden = false; $("status").textContent = ""; $("status").className = "status";
-  try {
-    const [row] = await authority([host]);
-    $("loading").hidden = true; $("result").hidden = false;
-    $("auth-intro").hidden = true;
-    const hasMoz = row.moz_da !== null;
-    $("da-gauge").querySelector("small").textContent = hasMoz ? "Domain Authority" : "Authority score (est.)";
-    gauge("da", hasMoz ? Math.round(row.moz_da) : row.score);
-    $("pa-gauge").hidden = row.moz_pa === null;
-    $("result").querySelector(".gauges").classList.toggle("single", row.moz_pa === null);
-    if (row.moz_pa !== null) gauge("pa", Math.round(row.moz_pa));
-    const spam = row.spam_score === null ? null : Math.round(row.spam_score);
-    $("spam").textContent = spam === null ? "–" : `${spam}%`; $("spam").className = `pill ${spam === null ? "" : spam <= 30 ? "low" : spam <= 60 ? "medium" : "high"}`;
-    $("spam").parentElement.hidden = spam === null;
-    $("opr").textContent = row.open_page_rank === null ? "–" : `${row.open_page_rank}/10`; $("opr").parentElement.hidden = row.open_page_rank === null;
-    $("tranco").textContent = row.tranco_rank ? `#${Number(row.tranco_rank).toLocaleString()}` : "Not top 1M";
-    $("age").textContent = row.registered_at ? `${Math.max(0, Math.floor((Date.now() - new Date(row.registered_at).getTime()) / 31557600000))} yrs` : "–";
-    if (!hasMoz) { $("status").textContent = "Moz DA/PA isn't available right now, so this shows an estimated authority score."; $("status").className = "status info"; }
-    $("check").querySelector("span").textContent = "Check again";
-  } catch (error) { $("loading").hidden = true; $("status").textContent = error.message; }
-  finally { $("check").disabled = false; }
-});
+const openAuthority = domains => openTab(`${SITE}/tools/authority?domains=${encodeURIComponent(domains.join("\n"))}&ref=extension`);
+$("check").addEventListener("click", () => { if (host) openAuthority([host]); });
 
 $("generate").addEventListener("click", () => origin && openTab(`${SITE}/generator?url=${encodeURIComponent(origin + "/")}&ref=extension`));
 $("open-report").addEventListener("click", () => openReport(origin));
@@ -419,16 +372,8 @@ function renderSerp(metrics = {}) {
   }).join("");
   for (const b of $("serp-list").querySelectorAll("button[data-url]")) b.addEventListener("click", () => openReport(b.dataset.url));
 }
-$("serp-check").addEventListener("click", async () => {
-  $("serp-check").disabled = true; $("serp-status").hidden = false; $("serp-status").className = "status info"; $("serp-status").textContent = "Checking authority…";
-  try {
-    const domains = [...new Set(serp.map(r => new URL(r.url).hostname.replace(/^www\./, "")))].slice(0, 10);
-    const rows = await authority(domains);
-    const map = {}; rows.forEach((r, i) => { map[domains[i]] = r; });
-    renderSerp(map);
-    $("serp-status").textContent = rows.some(r => r.moz_da === null) ? "~ means an estimated authority score (Moz DA unavailable)." : "Moz Domain Authority for each result.";
-  } catch (error) { $("serp-status").className = "status"; $("serp-status").textContent = error.message; }
-  finally { $("serp-check").disabled = false; }
+$("serp-check").addEventListener("click", () => {
+  openAuthority([...new Set(serp.map(r => new URL(r.url).hostname.replace(/^www\./, "")))].slice(0, 10));
 });
 
 

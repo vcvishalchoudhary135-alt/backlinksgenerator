@@ -53,6 +53,10 @@ A YouTube video backlink generator creates **discovery links**: public pages suc
 
 It can't buy views, likes or subscribers, and it doesn't change the signals YouTube ranks on: click-through rate, watch time and audience retention. Use it next to good titles, thumbnails and promotion, not instead of them. Our guide [do YouTube backlinks work?](/blog/do-youtube-backlinks-work) explains the research behind this.
 
+## A YouTube Shorts backlink generator too
+
+Shorts work exactly like long videos. Paste the youtube.com/shorts/ link as it is, and we read the video ID from it and send it to the same public video pages. That gives a new Short more paths to be found outside the Shorts feed, which matters most in its first days.
+
 ## Who it's for
 
 - **New channels** that want their first videos found outside YouTube search.

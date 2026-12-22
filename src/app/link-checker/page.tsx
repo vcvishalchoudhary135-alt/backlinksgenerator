@@ -22,7 +22,7 @@ const faqs = [
   ["What is the difference between internal and external links?", "Internal links point to other pages on the same website, including its subdomains. External links point to a different website. Internal links help visitors and search engines move around your site; external links send them elsewhere."],
   ["What do dofollow and nofollow mean?", "A dofollow link is a normal link. A link with rel=\"nofollow\", \"sponsored\" or \"ugc\" tells search engines not to treat it as an endorsement. If the page itself has a robots nofollow rule, every link on it counts as nofollow, and the checker tells you so."],
   ["Can I use it to verify a backlink?", "Yes. Enter the page that should link to you, choose the External filter and search for your domain. You will see whether the link exists, its anchor text and whether it is dofollow."],
-  ["Is it free?", "Yes. Listing links and finding broken ones are both free with an account (Google or email, no credit card). Without an account you see a short preview of the result. Each check reads one page and up to 1,000 links. To keep the tool fast for everyone, each visitor can run 15 checks every 10 minutes."],
+  ["Is it free?", "Yes. Listing links and finding broken ones are both free with an account (Google or email, no credit card). A free account gets 3 checks a day, and paid plans can check without a daily limit. Each check reads one page and up to 1,000 links."],
 ];
 
 const body = `

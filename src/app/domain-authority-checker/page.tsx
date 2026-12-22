@@ -6,8 +6,8 @@ import { SITE_NAME, SITE_URL } from "../../lib/site";
 import AuthorityTool from "./authority-tool";
 
 const path = "/domain-authority-checker";
-const title = "Free Domain Authority Checker – Estimated Scores for 10 Sites";
-const description = "Compare up to 10 websites at once, free. See an estimated authority score, Tranco popularity rank and domain age for each one. Free with an account, no credit card.";
+const title = "Free Domain Authority Checker (DA Checker) – Compare 10 Sites";
+const description = "Free DA checker: compare the authority of up to 10 websites at once, with an estimated score, Tranco popularity rank and domain age. 3 free checks a day, no credit card.";
 
 export const metadata: Metadata = {
   title: { absolute: title },
@@ -23,7 +23,8 @@ const faqs = [
   ["How is the score calculated?", "If the website is in the Tranco list of popular sites, its rank sets the score. Smaller sites aren't in that list, so they get 1 to 20 based on the age of the domain. If link data from Open PageRank is available, we use that instead. Every estimate is marked “Est.”."],
   ["What is Tranco rank?", "Tranco is a research ranking of popular websites, combining several popularity lists over 30 days. A lower number means a more popular website. Most small and new websites are unranked, which is normal."],
   ["Why does domain age matter?", "Domain age is the time since the domain was first registered, read from public RDAP records. Older domains have had more time to earn links. Age alone doesn't make a site trustworthy, but a very new domain with a high score deserves a closer look."],
-  ["Is it free?", "Yes. You can check up to 10 domains at once with a free account (Google or email, no credit card). Without an account you see a short preview of the result. Each visitor can run 15 checks every 10 minutes."],
+  ["Does it show Moz DA, PA and spam score?", "Not at the moment. Domain Authority, Page Authority and Spam Score are Moz's own metrics, and we only show them when live Moz data is available. Otherwise you get our estimated authority score, marked “Est.”, which works well for comparing sites with each other."],
+  ["Is it free?", "Yes. A free account (Google or email, no credit card) gets 3 checks a day, each with up to 10 domains. Paid plans can check without a daily limit."],
 ];
 
 const body = `
@@ -32,6 +33,10 @@ const body = `
 1. **Enter up to 10 domains or URLs**, one per line. Paths are ignored, and subdomains are checked as their main domain.
 2. **Click Check authority.** Each domain takes about a second.
 3. **Compare the results** and download them as a CSV.
+
+## A free DA checker for comparing sites
+
+People often search for a "DA checker" or "DA PA checker" when they want to know how strong a website is before asking it for a link, or to see how they compare with competitors. This tool answers that question with an estimated authority score you can use side by side for up to 10 domains. It isn't Moz's Domain Authority, and the numbers will differ, so compare sites within this tool rather than against a Moz score.
 
 ## What the numbers mean
 
@@ -85,7 +90,7 @@ export default function DomainAuthorityChecker() {
         <section className="inner-hero tool-hero">
           <div className="container">
             <h1>Free Domain Authority Checker</h1>
-            <p>Compare up to 10 websites with an estimated authority score, popularity rank and domain age. Free with an account, no credit card.</p>
+            <p>A free DA checker: compare up to 10 websites with an estimated authority score, popularity rank and domain age. 3 free checks a day, no credit card.</p>
           </div>
         </section>
         <section className="tool-section">
